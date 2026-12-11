@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, InviteController, NotificationController, PaymentController, ProfileController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
+use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -8,6 +8,10 @@ Route::redirect('/', '/dashboard');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:login');
+    Route::get('/forgot-password', [PasswordResetController::class, 'request']);
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->middleware('throttle:5,1');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'form']);
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:10,1');
     Route::get('/invite/{token}', [InviteController::class, 'show']);
     Route::post('/invite/{token}', [InviteController::class, 'accept'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister']);
