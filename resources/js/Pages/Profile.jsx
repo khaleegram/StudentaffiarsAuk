@@ -5,7 +5,7 @@ import { Badge, Button, Card, Field, Input, PageTitle, Section } from '../Compon
 const ROLE = { student: 'Student', leader: 'Student leader', coordinator: 'Programme coordinator', admin: 'Student Affairs admin' };
 
 export default function Profile({ profile }) {
-    const info = useForm({ name: profile.name, phone: profile.phone ?? '' });
+    const info = useForm({ name: profile.name, phone: profile.phone ?? '', student_id: '' });
     const pw = useForm({ current_password: '', password: '', password_confirmation: '' });
     return (
         <>
@@ -16,7 +16,7 @@ export default function Profile({ profile }) {
                 <form onSubmit={(e) => { e.preventDefault(); info.put('/profile'); }} className="space-y-4">
                     <Field label="Full name" error={info.errors.name}><Input value={info.data.name} onChange={(e) => info.setData('name', e.target.value)} /></Field>
                     <Field label="Phone" error={info.errors.phone}><Input type="tel" inputMode="tel" value={info.data.phone} onChange={(e) => info.setData('phone', e.target.value)} /></Field>
-                    {profile.student_id && <Field label="Student ID"><Input value={profile.student_id} disabled /></Field>}
+                    {profile.student_id ? <Field label="Registration number" hint="Ask Student Affairs if this needs to change."><Input value={profile.student_id} disabled /></Field> : profile.role === 'student' && <Field label="Registration number" error={info.errors.student_id} hint="Needed for requests and programmes."><Input value={info.data.student_id} onChange={(e) => info.setData('student_id', e.target.value)} placeholder="AUK/2024/0001" /></Field>}
                     <Button disabled={info.processing} className="w-full">Save</Button>
                 </form>
             </Section>

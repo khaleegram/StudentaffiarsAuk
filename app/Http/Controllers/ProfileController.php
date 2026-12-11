@@ -21,7 +21,12 @@ class ProfileController extends Controller
 
     public function update(Request $request)
     {
-        $request->user()->update($request->validate(['name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30']));
+        $u = $request->user();
+        $rules = ['name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30'];
+        if (blank($u->student_id)) {
+            $rules['student_id'] = 'nullable|string|max:30|unique:users,student_id';
+        }
+        $u->update($request->validate($rules));
 
         return back()->with('success', 'Profile saved.');
     }

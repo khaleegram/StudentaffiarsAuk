@@ -5,7 +5,7 @@ import { AuthShell } from './Login';
 const ROLE = { student: 'Student', leader: 'Student Leader', coordinator: 'Programme Coordinator', admin: 'Student Affairs Admin' };
 
 export default function Invite({ token, invite }) {
-    const { data, setData, post, processing, errors } = useForm({ name: '', phone: '', password: '', password_confirmation: '' });
+    const { data, setData, post, processing, errors } = useForm({ name: '', student_id: '', phone: '', password: '', password_confirmation: '' });
     if (!invite) {
         return (
             <AuthShell title="Link expired" subtitle="AUK Student Affairs">
@@ -25,6 +25,7 @@ export default function Invite({ token, invite }) {
             </div>
             <form onSubmit={(e) => { e.preventDefault(); post(`/invite/${token}`); }} className="space-y-4">
                 <Field label="Your full name" error={errors.name}><Input autoComplete="name" value={data.name} onChange={(e) => setData('name', e.target.value)} /></Field>
+                {invite.role === 'student' && <Field label="Registration number" error={errors.student_id}><Input value={data.student_id} onChange={(e) => setData('student_id', e.target.value)} placeholder="AUK/2024/0001" /></Field>}
                 <Field label="Phone (optional)" error={errors.phone}><Input type="tel" inputMode="tel" value={data.phone} onChange={(e) => setData('phone', e.target.value)} /></Field>
                 <Field label="Choose a password" hint="At least 8 characters." error={errors.password}><Input type="password" autoComplete="new-password" value={data.password} onChange={(e) => setData('password', e.target.value)} /></Field>
                 <Field label="Type it again"><Input type="password" autoComplete="new-password" value={data.password_confirmation} onChange={(e) => setData('password_confirmation', e.target.value)} /></Field>

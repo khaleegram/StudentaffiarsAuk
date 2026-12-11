@@ -32,14 +32,19 @@ class InviteController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30',
             'password' => ['required', 'confirmed', Password::min(8)],
+            'student_id' => ['nullable', 'string', 'max:30', 'unique:users,student_id'],
         ]);
+        $needsReg = Invitation::where('token_hash', Invitation::hash($token))->first()?->role === \App\Enums\Role::Student;
+        if ($needsReg && blank($data['student_id'] ?? null)) {
+            return back()->withErrors(['student_id' => 'Your registration number is required.']);
+        }
 
         $user = DB::transaction(function () use ($token, $data) {
             $inv = Invitation::where('token_hash', Invitation::hash($token))->lockForUpdate()->first();
             abort_unless($inv && $inv->isUsable(), 410, 'This invitation is no longer valid.');
             abort_if(User::where('email', $inv->email)->exists(), 422, 'An account with this email already exists.');
 
-            $user = User::create(['name' => $data['name'], 'email' => $inv->email, 'phone' => $data['phone'] ?? null, 'password' => $data['password'], 'role' => $inv->role, 'is_active' => true]);
+            $user = User::create(['name' => $data['name'], 'email' => $inv->email, 'phone' => $data['phone'] ?? null, 'student_id' => $data['student_id'] ?? null, 'password' => $data['password'], 'role' => $inv->role, 'is_active' => true]);
             if ($inv->association_id) {
                 AssociationMembership::create(['association_id' => $inv->association_id, 'user_id' => $user->id, 'position' => $inv->position ?: 'Executive', 'is_executive' => true, 'tenure_start' => now()]);
             }
@@ -49,7 +54,7 @@ class InviteController extends Controller
             return $user;
         });
 
-        Auth::login($user);
+        Auth::login($user, true);
         $request->session()->regenerate();
 
         return redirect('/')->with('success', 'Welcome aboard! Your account is ready.');

@@ -11,13 +11,13 @@ export default function Register() {
             <form onSubmit={(e) => { e.preventDefault(); post('/register'); }} className="space-y-4">
                 <Field label="Full name" error={errors.name}><Input autoComplete="name" {...f('name')} /></Field>
                 <Field label="Email" error={errors.email}><Input type="email" inputMode="email" autoComplete="email" {...f('email')} /></Field>
-                <Field label="Student ID (optional)" error={errors.student_id}><Input {...f('student_id')} placeholder="AUK/2024/0001" /></Field>
+                <Field label="Registration number" error={errors.student_id}><Input {...f('student_id')} placeholder="AUK/2024/0001" hint="This is your identity on every request." /></Field>
                 <Field label="Phone (optional)" error={errors.phone}><Input type="tel" inputMode="tel" autoComplete="tel" {...f('phone')} /></Field>
                 <Field label="Password" error={errors.password} hint="At least 8 characters"><Input type="password" autoComplete="new-password" {...f('password')} /></Field>
                 <Field label="Repeat password"><Input type="password" autoComplete="new-password" {...f('password_confirmation')} /></Field>
                 <Button disabled={processing} className="w-full">Create account</Button>
             </form>
-            <p className="mt-5 text-center text-gray-500">Already have one? <Link href="/login" className="font-bold text-indigo-600">Sign in</Link></p>
+            <p className="mt-5 text-center text-gray-500">Already have one? <Link href="/login" className="font-semibold text-amber-600">Sign in</Link></p>
         </AuthShell>
     );
 }

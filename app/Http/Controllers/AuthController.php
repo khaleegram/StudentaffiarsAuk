@@ -20,7 +20,7 @@ class AuthController extends Controller
     {
         $credentials = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
 
-        if (! Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))) {
+        if (! Auth::attempt([...$credentials, 'is_active' => true], true)) {
             return back()->withErrors(['email' => 'Wrong email or password. Please try again.'])->onlyInput('email');
         }
 
@@ -40,13 +40,13 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|max:190|unique:users',
-            'student_id' => 'nullable|string|max:30|unique:users',
+            'student_id' => 'required|string|max:30|unique:users',
             'phone' => 'nullable|string|max:30',
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
         $user = User::create([...$data, 'role' => Role::Student]);
-        Auth::login($user);
+        Auth::login($user, true);
         $request->session()->regenerate();
 
         return redirect('/dashboard')->with('success', 'Welcome! Your account is ready.');

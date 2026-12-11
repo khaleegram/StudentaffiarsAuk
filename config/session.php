@@ -32,7 +32,7 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    'lifetime' => (int) env('SESSION_LIFETIME', 2628000), // ~5 years: signed in until the user logs out
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

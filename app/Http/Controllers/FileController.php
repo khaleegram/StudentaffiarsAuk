@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Proposal, StoredFile};
+use App\Models\{Proposal, StoredFile, StudentRequest};
 use App\Services\FileService;
 use Illuminate\Http\Request;
 
@@ -16,7 +16,8 @@ class FileController extends Controller
             abort_unless($u, 401);
             $owner = $file->attachable;
             $allowed = $u->isAdmin() || $file->uploaded_by === $u->id
-                || ($owner instanceof Proposal && $u->can('view', $owner));
+                || ($owner instanceof Proposal && $u->can('view', $owner))
+                || ($owner instanceof StudentRequest && $u->can('view', $owner));
             abort_unless($allowed, 403);
         }
 

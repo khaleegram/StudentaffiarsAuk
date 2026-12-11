@@ -59,7 +59,12 @@ class CommunicationAndFilesTest extends TestCase
         $admin = User::factory()->create(['role' => Role::Admin]);
         $s = User::factory()->create();
 
-        $this->actingAs($s)->post('/requests', ['type' => 'complaint', 'subject' => 'Broken fan', 'body' => 'Hall A'])->assertRedirect();
+        $this->actingAs($s)->post('/requests', ['type' => 'complaint', 'category' => 'hostel', 'priority' => 'urgent', 'subject' => 'Broken fan', 'body' => 'Hall A is very hot', 'student_id' => 'AUK/2024/0042'])->assertRedirect();
+        $req = \App\Models\StudentRequest::latest('id')->first();
+        $this->assertSame('AUK/2024/0042', $req->requester_reg_no);
+        $this->assertSame($s->name, $req->requester_name);
+        $this->assertSame('urgent', $req->priority);
+        $this->assertSame('AUK/2024/0042', $s->fresh()->student_id);
         $r = StudentRequest::first();
         $this->assertSame(1, $admin->notifications()->count());
 
@@ -178,7 +183,7 @@ class CommunicationAndFilesTest extends TestCase
 
     public function test_registration_and_login_create_students_only(): void
     {
-        $this->post('/register', ['name' => 'New', 'email' => 'n@x.test', 'password' => 'password123', 'password_confirmation' => 'password123', 'role' => 'admin'])->assertRedirect('/dashboard');
+        $this->post('/register', ['name' => 'New', 'email' => 'n@x.test', 'password' => 'password123', 'password_confirmation' => 'password123', 'role' => 'admin', 'student_id' => 'AUK/2025/0100'])->assertRedirect('/dashboard');
         $this->assertSame(Role::Student, User::where('email', 'n@x.test')->first()->role);
     }
 }
