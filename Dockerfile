@@ -9,7 +9,7 @@ COPY public ./public
 RUN npm run build
 
 # ---- Production image ----
-FROM dunglas/frankenphp:1-php8.3 AS app
+FROM dunglas/frankenphp:1-php8.4 AS app
 RUN install-php-extensions pdo_mysql pcntl opcache intl zip gd bcmath \
  && apt-get update && apt-get install -y --no-install-recommends default-mysql-client && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
