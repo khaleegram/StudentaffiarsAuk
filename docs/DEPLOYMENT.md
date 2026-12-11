@@ -4,7 +4,7 @@
 1. **MySQL**: add Railway's MySQL service with a volume. The app connects over the private network:
    `DB_HOST=${{MySQL.MYSQLHOST}}`, `DB_PORT=${{MySQL.MYSQLPORT}}`, `DB_DATABASE=${{MySQL.MYSQLDATABASE}}`, `DB_USERNAME=${{MySQL.MYSQLUSER}}`, `DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}`.
 2. **App service**: deploy from GitHub using `railway.json` (Dockerfile build, `php artisan migrate --force` as pre-deploy command, `/up` health check, 1 replica).
-3. **Cron service** (same repo): set its config path to `railway.cron.json`. It runs every 5 minutes: `schedule:run` then `queue:work --stop-when-empty`. This is what sends queued push notifications and the nightly backup. Same variables as the app service.
+3. **Scheduler and queue** run inside the app container (`docker/start.sh`): every minute it runs `schedule:run` and `queue:work --stop-when-empty`. No separate cron service. Set `RUN_SCHEDULER=false` to turn it off.
 
 ## 2. Environment variables (Railway → Variables)
 `APP_KEY` (`php artisan key:generate --show`), `APP_URL=https://studentaffairs.auk.edu.ng`, `APP_ENV=production`, `APP_DEBUG=false`,
@@ -37,4 +37,4 @@ Ask AUK ICT for a CNAME `studentaffairs.auk.edu.ng` → the Railway-provided tar
 Android Chrome: works in browser or installed. **iPhone: the user must Add to Home Screen first**, open from the icon, then tap "Turn on alerts" (Profile or Alerts tab). Test on a real iPhone before launch. The Alerts tab always holds every notification.
 
 ## 8. After launch
-Watch Railway's usage page for a week; the app, MySQL and cron share the $5 allowance.
+Watch Railway's usage page for a week; the app and MySQL share the $5 allowance.

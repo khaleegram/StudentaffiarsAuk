@@ -23,5 +23,5 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
  && chmod -R ug+rwX storage bootstrap/cache
 ENV SERVER_NAME=":${PORT:-8080}" APP_ENV=production APP_DEBUG=false
 EXPOSE 8080
-# Config/route/view caching happens at start-up so Railway env vars are available.
-CMD ["sh", "-c", "if [ \"$RUN_MIGRATIONS\" = \"true\" ]; then php artisan migrate --force; fi && php artisan config:cache && php artisan route:cache && php artisan view:cache && php artisan event:cache && exec frankenphp php-server --root public/ --listen :${PORT:-8080}"]
+# Start-up script: migrations (if RUN_MIGRATIONS=true), caches, scheduler/queue loop, web server.
+CMD ["sh", "docker/start.sh"]
