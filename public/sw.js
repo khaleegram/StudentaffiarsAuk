@@ -1,13 +1,13 @@
 /* Student Affairs service worker.
  * Caches only the offline fallback and public static assets (/build, /icons).
  * Authenticated pages, Inertia XHR responses, payments and admin actions are never cached. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `static-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(STATIC_CACHE).then((c) => c.addAll([OFFLINE_URL, '/icons/icon-192.png'])).then(() => self.skipWaiting())
+        caches.open(STATIC_CACHE).then((c) => c.addAll([OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png'])).then(() => self.skipWaiting())
     );
 });
 
@@ -50,6 +50,8 @@ self.addEventListener('push', (event) => {
             body: data.body || '',
             icon: '/icons/icon-192.png',
             badge: '/icons/icon-192.png',
+            tag: data.tag || undefined,
+            lang: 'en',
             data: { url: data.url || '/notifications' },
         })
     );
@@ -65,3 +67,6 @@ self.addEventListener('notificationclick', (event) => {
         })
     );
 });
+
+// Lets the page activate an updated worker immediately.
+self.addEventListener('message', (event) => { if (event.data === 'SKIP_WAITING') self.skipWaiting(); });

@@ -1,2 +1,6 @@
 User-agent: *
-Disallow:
+Allow: /login
+Allow: /register
+Disallow: /
+
+Sitemap: https://studentaffairs.loomis.digital/sitemap.xml

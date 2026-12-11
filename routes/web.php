@@ -5,6 +5,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
 
+// Only the public sign-in pages are listed; everything else is private and noindex.
+Route::get('/sitemap.xml', fn () => response(
+    '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+    .collect(['/login', '/register'])->map(fn ($p) => '<url><loc>'.e(url($p)).'</loc><changefreq>monthly</changefreq></url>')->implode('')
+    .'</urlset>', 200, ['Content-Type' => 'application/xml'])
+);
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:login');

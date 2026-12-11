@@ -2,6 +2,8 @@ import './../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import AppLayout from './Layouts/AppLayout';
+import { InstallBanner } from './Components/PwaBanners';
+import './lib/pwa';
 
 createInertiaApp({
     title: (title) => (title ? `${title} · Student Affairs` : 'Student Affairs'),
@@ -9,7 +11,7 @@ createInertiaApp({
     resolve: async (name) => {
         const pages = import.meta.glob('./Pages/**/*.jsx');
         const page = await pages[`./Pages/${name}.jsx`]();
-        page.default.layout ??= name.startsWith('Auth/') ? undefined : (p) => <AppLayout>{p}</AppLayout>;
+        page.default.layout ??= name.startsWith('Auth/') ? (p) => <><div className="bg-[#faf8f4] px-4 pt-4"><div className="mx-auto max-w-sm"><InstallBanner /></div></div>{p}</> : (p) => <AppLayout>{p}</AppLayout>;
         return page;
     },
     setup({ el, App, props }) {

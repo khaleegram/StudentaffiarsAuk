@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
 import { Icon } from '../Components/ui';
 
 const TABS = {
@@ -46,6 +47,8 @@ export default function AppLayout({ children }) {
         <div className="min-h-screen bg-[#faf8f4] pb-32">
             {!online && <div role="status" className="bg-amber-600 px-4 py-2 text-center text-sm font-semibold text-white">No internet. You can read this page, but changes need a connection.</div>}
             <div className="mx-auto max-w-2xl px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+                <InstallBanner />
+                <AlertsBanner />
                 <header className="hero relative overflow-hidden rounded-[2rem] p-5">
                     <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/50" />
                     <div className="relative flex items-center justify-between">

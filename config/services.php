@@ -36,6 +36,11 @@ return [
     ],
 
 
+    'google' => [
+        // Optional HTML-tag verification for Search Console (DNS TXT verification needs no value here).
+        'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+    ],
+
     'paystack' => [
         'secret_key' => env('PAYSTACK_SECRET_KEY'),
         'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),

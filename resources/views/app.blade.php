@@ -4,13 +4,32 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title inertia>{{ config('app.name') }}</title>
+    <meta name="description" content="Student affairs, associations, programmes and communication for Al-Qalam University, Katsina. Sign in to see announcements, join programmes and get help.">
+    <link rel="canonical" href="{{ url(request()->path() === '/' ? '/login' : request()->path()) }}">
+    @unless (in_array(request()->path(), ['login', 'register']))
+    <meta name="robots" content="noindex, nofollow">
+    @endunless
+    @if (config('services.google.site_verification'))
+    <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
+    @endif
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AUK Student Affairs">
+    <meta property="og:title" content="AUK Student Affairs">
+    <meta property="og:description" content="Student affairs, associations and programmes for Al-Qalam University, Katsina.">
+    <meta property="og:image" content="{{ url('/icons/icon-512.png') }}">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta name="twitter:card" content="summary">
     <meta name="theme-color" content="#047857">
+    <meta name="application-name" content="Student Affairs">
+    <meta name="format-detection" content="telephone=no">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" href="/icons/icon-192.png">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/png" href="/icons/favicon-48.png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Student Affairs">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
     @inertiaHead
