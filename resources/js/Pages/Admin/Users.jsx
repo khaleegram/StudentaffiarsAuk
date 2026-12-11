@@ -28,7 +28,7 @@ export default function Users({ users, filters, roles }) {
                 ))}</List>
             </div>
             <Pager data={users} />
-            <div className="mt-6"><Button href="/admin/invitations" className="w-full">Invite someone by email ✉️</Button></div>
+            <div className="mt-6"><Button href="/admin/invitations" className="w-full">Invite someone by email</Button></div>
         </>
     );
 }

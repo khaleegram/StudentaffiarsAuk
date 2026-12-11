@@ -2,33 +2,137 @@
 
 @theme {
     --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --color-brand-50: #f5f3ff;
-    --color-brand-100: #ede9fe;
-    --color-brand-500: #8b5cf6;
-    --color-brand-600: #7c3aed;
-    --color-brand-700: #6d28d9;
-    --color-brand-900: #2e1065;
-    --animate-float: float 9s ease-in-out infinite;
-    --animate-float-slow: float 14s ease-in-out infinite reverse;
-    --animate-pop: pop .5s cubic-bezier(.2, 1.4, .4, 1) both;
-    --animate-shine: shine 6s linear infinite;
-    @keyframes float { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(30px, 24px, 0) scale(1.15); } }
-    @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
-    @keyframes shine { to { background-position: 200% center; } }
+    --color-ink: #1c2434;
+    --color-paper: #faf8f4;
+    --color-indigo-50: #f1f4fa;
+    --color-indigo-100: #e6ecf8;
+    --color-indigo-200: #cfd9ee;
+    --color-indigo-300: #a9bbdf;
+    --color-indigo-400: #7e96c8;
+    --color-indigo-500: #5f7aae;
+    --color-indigo-600: #4f6b9c;
+    --color-indigo-700: #3f5580;
+    --color-indigo-800: #344669;
+    --color-indigo-900: #2b3a58;
+    --color-violet-50: #f6f3fa;
+    --color-violet-100: #eeeaf8;
+    --color-violet-200: #dcd4ee;
+    --color-violet-300: #c1b3dd;
+    --color-violet-400: #a08cc6;
+    --color-violet-500: #8470ae;
+    --color-violet-600: #6f5a98;
+    --color-violet-700: #5b4a7d;
+    --color-violet-800: #493c65;
+    --color-violet-900: #3a3050;
+    --color-fuchsia-50: #faf2f6;
+    --color-fuchsia-100: #f6e9ee;
+    --color-fuchsia-200: #ecd0dd;
+    --color-fuchsia-300: #dcabc0;
+    --color-fuchsia-400: #c484a2;
+    --color-fuchsia-500: #a8678a;
+    --color-fuchsia-600: #8f5673;
+    --color-fuchsia-700: #744559;
+    --color-fuchsia-800: #5f3a4a;
+    --color-fuchsia-900: #4a2d3a;
+    --color-rose-50: #fbf1f1;
+    --color-rose-100: #f6e4e4;
+    --color-rose-200: #eec8c8;
+    --color-rose-300: #e2a0a0;
+    --color-rose-400: #d07474;
+    --color-rose-500: #bb5555;
+    --color-rose-600: #a14444;
+    --color-rose-700: #823636;
+    --color-rose-800: #6b2f2f;
+    --color-rose-900: #582b2b;
+    --color-emerald-50: #f1f7f0;
+    --color-emerald-100: #e5efe3;
+    --color-emerald-200: #c9ddc9;
+    --color-emerald-300: #a0c3a5;
+    --color-emerald-400: #74a27c;
+    --color-emerald-500: #528459;
+    --color-emerald-600: #3f6b4a;
+    --color-emerald-700: #34573d;
+    --color-emerald-800: #2c4733;
+    --color-emerald-900: #25392a;
+    --color-teal-50: #f1f7f0;
+    --color-teal-100: #e5efe3;
+    --color-teal-200: #c9ddc9;
+    --color-teal-300: #a0c3a5;
+    --color-teal-400: #74a27c;
+    --color-teal-500: #528459;
+    --color-teal-600: #3f6b4a;
+    --color-teal-700: #34573d;
+    --color-teal-800: #2c4733;
+    --color-teal-900: #25392a;
+    --color-amber-50: #fef7ee;
+    --color-amber-100: #fdeedd;
+    --color-amber-200: #f4d6ae;
+    --color-amber-300: #e8b97c;
+    --color-amber-400: #d49a4f;
+    --color-amber-500: #bb7d36;
+    --color-amber-600: #a8682b;
+    --color-amber-700: #8a5423;
+    --color-amber-800: #6f451f;
+    --color-amber-900: #5a391c;
+    --color-orange-50: #fef7ee;
+    --color-orange-100: #fdeedd;
+    --color-orange-200: #f4d6ae;
+    --color-orange-300: #e8b97c;
+    --color-orange-400: #d49a4f;
+    --color-orange-500: #bb7d36;
+    --color-orange-600: #a8682b;
+    --color-orange-700: #8a5423;
+    --color-orange-800: #6f451f;
+    --color-orange-900: #5a391c;
+    --color-sky-50: #f0f6fa;
+    --color-sky-100: #e3eef7;
+    --color-sky-200: #c4d9ea;
+    --color-sky-300: #99bad8;
+    --color-sky-400: #6f9bc2;
+    --color-sky-500: #5180ab;
+    --color-sky-600: #416992;
+    --color-sky-700: #365679;
+    --color-sky-800: #2f4766;
+    --color-sky-900: #283a54;
+    --color-blue-50: #f1f4fa;
+    --color-blue-100: #e6ecf8;
+    --color-blue-200: #cfd9ee;
+    --color-blue-300: #a9bbdf;
+    --color-blue-400: #7e96c8;
+    --color-blue-500: #5f7aae;
+    --color-blue-600: #4f6b9c;
+    --color-blue-700: #3f5580;
+    --color-blue-800: #344669;
+    --color-blue-900: #2b3a58;
+    --color-gray-50: #faf8f4;
+    --color-gray-100: #f3f0ea;
+    --color-gray-200: #e8e4db;
+    --color-gray-300: #d5d0c5;
+    --color-gray-400: #a5a095;
+    --color-gray-500: #727a8a;
+    --color-gray-600: #5b6577;
+    --color-gray-700: #434c5e;
+    --color-gray-800: #2a3245;
+    --color-gray-900: #1c2434;
+    --color-slate-50: #faf8f4;
+    --color-slate-100: #f3f0ea;
+    --color-slate-200: #e8e4db;
+    --color-slate-300: #d5d0c5;
+    --color-slate-400: #a5a095;
+    --color-slate-500: #727a8a;
+    --color-slate-600: #5b6577;
+    --color-slate-700: #434c5e;
+    --color-slate-800: #2a3245;
+    --color-slate-900: #1c2434;
+    --animate-pop: pop .35s ease-out both;
+    @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 }
 
-html { background: #0b0720; }
-body { background: #0b0720; -webkit-tap-highlight-color: transparent; }
+html, body { background: #faf8f4; color: #1c2434; -webkit-tap-highlight-color: transparent; }
 
-/* Aurora: the colourful backdrop behind the header. Pure CSS, no images. */
-.aurora { background:
-    radial-gradient(60% 80% at 15% 10%, #7c3aed 0%, transparent 60%),
-    radial-gradient(50% 70% at 90% 0%, #ec4899 0%, transparent 55%),
-    radial-gradient(45% 60% at 60% 100%, #f59e0b 0%, transparent 60%),
-    #1e0a4a; }
-.sheet { background: linear-gradient(180deg, #faf5ff 0%, #ffffff 35%, #fff7ed 100%); }
-.glow-card { box-shadow: 0 14px 40px -16px rgba(124, 58, 237, .45), 0 2px 6px rgba(15, 23, 42, .06); }
-.shine-text { background: linear-gradient(90deg, #7c3aed, #ec4899, #f59e0b, #7c3aed); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: var(--animate-shine); }
+/* Soft hero gradient, like the reference: mint into cream. */
+.hero { background: linear-gradient(135deg, #e5efe3 0%, #f3f1e8 55%, #f8eddc 100%); }
+.soft-shadow { box-shadow: 0 1px 2px rgba(28, 36, 52, .04), 0 8px 24px -12px rgba(28, 36, 52, .12); }
 
 @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { animation: none !important; transition: none !important; }

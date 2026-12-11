@@ -10,7 +10,7 @@ export default function Invitations({ roles, associations, invitations }) {
         <>
             <Head title="Invite people" />
             <PageTitle title="Invite people" back="/admin" subtitle="We email them a link to create their own account" />
-            <form onSubmit={(e) => { e.preventDefault(); f.post('/admin/invitations', { preserveScroll: true, onSuccess: () => f.reset('email', 'position') }); }} className="glow-card space-y-3 rounded-3xl bg-white p-4 ring-1 ring-violet-100">
+            <form onSubmit={(e) => { e.preventDefault(); f.post('/admin/invitations', { preserveScroll: true, onSuccess: () => f.reset('email', 'position') }); }} className="soft-shadow space-y-3 rounded-3xl bg-white p-4 ring-1 ring-gray-200">
                 <Field label="Their email" error={f.errors.email}><Input type="email" inputMode="email" value={f.data.email} onChange={(e) => f.setData('email', e.target.value)} placeholder="name@example.com" /></Field>
                 <Field label="Role" error={f.errors.role}><Select value={f.data.role} onChange={(e) => f.setData('role', e.target.value)}>{roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</Select></Field>
                 {f.data.role === 'leader' && (
@@ -21,7 +21,7 @@ export default function Invitations({ roles, associations, invitations }) {
                         {f.data.association_id && <Field label="Position" error={f.errors.position}><Input value={f.data.position} onChange={(e) => f.setData('position', e.target.value)} placeholder="e.g. President" /></Field>}
                     </>
                 )}
-                <Button disabled={f.processing} className="w-full">Send invitation ✉️</Button>
+                <Button disabled={f.processing} className="w-full">Send invitation</Button>
             </form>
             <Section title="Sent invitations">
                 {invitations.length === 0 ? <Empty icon="send" title="Nothing sent yet" hint="Invitations you send will show up here." /> : (

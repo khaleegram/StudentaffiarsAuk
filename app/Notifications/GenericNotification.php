@@ -23,8 +23,7 @@ class GenericNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject($this->title)->greeting("Hello {$notifiable->name},")->line($this->body)
-            ->action('Open the app', url($this->url));
+        return (new MailMessage)->subject($this->title)->view('mail.notification', ['title' => $this->title, 'body' => $this->body, 'name' => $notifiable->name, 'link' => url($this->url)]);
     }
 
     public function toArray(object $notifiable): array

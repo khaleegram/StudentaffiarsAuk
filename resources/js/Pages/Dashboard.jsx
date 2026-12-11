@@ -3,7 +3,7 @@ import { Badge, Button, Card, Empty, Icon, List, Row, Section, StatusBadge, Stat
 
 function Dues({ dues }) {
     return dues.map((d) => (
-        <Link key={d.id} href={d.href} className="mb-3 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 p-4 ring-1 ring-amber-200">
+        <Link key={d.id} href={d.href} className="mb-3 flex items-center gap-3 rounded-2xl bg-amber-100 p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><Icon name="wallet" /></span>
             <span className="flex-1 text-base font-semibold text-amber-950">{d.text}</span>
             <span className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-bold text-white">Pay</span>
@@ -12,12 +12,12 @@ function Dues({ dues }) {
 }
 
 function NextUp({ next, empty }) {
-    if (!next) return empty ? <div className="rounded-3xl bg-gradient-to-br from-indigo-500 to-violet-700 p-5 text-white shadow-lg"><div className="text-sm font-semibold text-indigo-100">Next up</div><div className="mt-1 text-lg font-bold">Nothing scheduled yet</div><div className="mt-1 text-indigo-100">{empty}</div></div> : null;
+    if (!next) return empty ? <div className="rounded-3xl bg-emerald-700 p-5 text-white"><div className="text-sm font-semibold text-emerald-100">Next up</div><div className="mt-1 text-lg font-bold">Nothing scheduled yet</div><div className="mt-1 text-emerald-100">{empty}</div></div> : null;
     return (
-        <div className="rounded-3xl bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-600 p-5 text-white shadow-lg shadow-indigo-500/30">
-            <div className="text-sm font-semibold text-indigo-100">Next up</div>
-            <div className="mt-1 text-xl font-extrabold">{next.title}</div>
-            <div className="mt-3 space-y-1.5 text-indigo-50">
+        <div className="rounded-3xl bg-emerald-700 p-5 text-white">
+            <div className="text-sm font-semibold text-emerald-100">Next up</div>
+            <div className="mt-1 text-xl font-bold">{next.title}</div>
+            <div className="mt-3 space-y-1.5 text-emerald-50">
                 <div className="flex items-center gap-2"><Icon name="clock" className="h-5 w-5" />{next.when}</div>
                 {next.where && <div className="flex items-center gap-2"><Icon name="pin" className="h-5 w-5" />{next.where}</div>}
             </div>
@@ -37,8 +37,6 @@ function News({ news }) {
 function StudentHome({ p, name }) {
     return (
         <>
-            <h1 className="text-2xl font-extrabold text-gray-900">Hello, {name.split(' ')[0]} 👋</h1>
-            <p className="mb-5 mt-1 text-gray-500">Here is what is happening for you.</p>
             <Dues dues={p.dues} />
             <NextUp next={p.next} empty="Join a programme and your sessions will appear here." />
             <Section title="What do you want to do?">
@@ -61,8 +59,6 @@ function StudentHome({ p, name }) {
 function LeaderHome({ p, name }) {
     return (
         <>
-            <h1 className="text-2xl font-extrabold text-gray-900">Hello, {name.split(' ')[0]} 👋</h1>
-            <p className="mb-5 mt-1 text-gray-500">{p.associations.length ? p.associations.map((a) => a.name).join(' · ') : 'You are not an executive of any association yet.'}</p>
             <Dues dues={p.dues} />
             <div className="grid grid-cols-2 gap-3">
                 <Stat value={p.counts.programmes} label="Programmes" tone="emerald" icon="grid" />
@@ -87,8 +83,6 @@ function LeaderHome({ p, name }) {
 function CoordinatorHome({ p, name }) {
     return (
         <>
-            <h1 className="text-2xl font-extrabold text-gray-900">Hello, {name.split(' ')[0]} 👋</h1>
-            <p className="mb-5 mt-1 text-gray-500">Your programmes at a glance.</p>
             <div className="mb-5 grid grid-cols-2 gap-3">
                 <Stat value={p.counts.programmes} label="Programmes" tone="sky" icon="grid" />
                 <Stat value={p.counts.participants} label="Participants" tone="emerald" icon="users" />
@@ -112,7 +106,7 @@ function CoordinatorHome({ p, name }) {
 function AdminHome({ p }) {
     return (
         <>
-            <h1 className="text-2xl font-extrabold text-gray-900">Student Affairs</h1>
+            <h1 className="text-2xl font-bold text-gray-900">Student Affairs</h1>
             <p className="mb-5 mt-1 text-gray-500">Overview of the platform.</p>
             <div className="grid grid-cols-2 gap-3">
                 <Stat value={p.counts.students} label="Students" tone="emerald" icon="users" />

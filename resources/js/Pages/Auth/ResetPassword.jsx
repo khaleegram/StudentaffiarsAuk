@@ -12,7 +12,7 @@ export default function ResetPassword({ token, email }) {
                 <Field label="New password" hint="At least 8 characters." error={errors.password}><Input type="password" autoComplete="new-password" value={data.password} onChange={(e) => setData('password', e.target.value)} /></Field>
                 <Field label="Type it again"><Input type="password" autoComplete="new-password" value={data.password_confirmation} onChange={(e) => setData('password_confirmation', e.target.value)} /></Field>
                 <Button disabled={processing} className="w-full">Save new password</Button>
-                <p className="text-center"><Link href="/forgot-password" className="text-sm font-bold text-violet-600">Need a new link?</Link></p>
+                <p className="text-center"><Link href="/forgot-password" className="text-sm font-semibold text-amber-600">Need a new link?</Link></p>
             </form>
         </AuthShell>
     );
