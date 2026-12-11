@@ -1,13 +1,12 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Badge, Button, Card, Field, Icon, Input, List, PageTitle, Pager, Row, Section, Select } from '../../Components/ui';
+import { Button, Icon, List, PageTitle, Pager, Select } from '../../Components/ui';
 
 const ROLE = { student: 'Student', leader: 'Leader', coordinator: 'Coordinator', admin: 'Admin' };
 
 export default function Users({ users, filters, roles }) {
     const [q, setQ] = useState(filters.q);
-    const f = useForm({ name: '', email: '', role: 'student', password: '' });
-    const go = (extra = {}) => router.get('/admin/users', { q, role: filters.role, ...extra }, { preserveState: true, replace: true });
+        const go = (extra = {}) => router.get('/admin/users', { q, role: filters.role, ...extra }, { preserveState: true, replace: true });
     return (
         <>
             <Head title="People" />
@@ -29,15 +28,7 @@ export default function Users({ users, filters, roles }) {
                 ))}</List>
             </div>
             <Pager data={users} />
-            <Section title="Add a person">
-                <form onSubmit={(e) => { e.preventDefault(); f.post('/admin/users', { preserveScroll: true, onSuccess: () => f.reset() }); }} className="space-y-3">
-                    <Field label="Full name" error={f.errors.name}><Input value={f.data.name} onChange={(e) => f.setData('name', e.target.value)} /></Field>
-                    <Field label="Email" error={f.errors.email}><Input type="email" value={f.data.email} onChange={(e) => f.setData('email', e.target.value)} /></Field>
-                    <Field label="Role"><Select value={f.data.role} onChange={(e) => f.setData('role', e.target.value)}>{roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</Select></Field>
-                    <Field label="Password (optional)" hint="Leave empty to generate a temporary one."><Input type="text" value={f.data.password} onChange={(e) => f.setData('password', e.target.value)} /></Field>
-                    <Button variant="indigo" disabled={f.processing} className="w-full">Create account</Button>
-                </form>
-            </Section>
+            <div className="mt-6"><Button href="/admin/invitations" className="w-full">Invite someone by email ✉️</Button></div>
         </>
     );
 }

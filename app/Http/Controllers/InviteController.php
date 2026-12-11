@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\{AssociationMembership, AuditLog, Invitation, User};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{Auth, DB};
+use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+
+class InviteController extends Controller
+{
+    private function find(string $token): ?Invitation
+    {
+        $inv = Invitation::with('association')->where('token_hash', Invitation::hash($token))->first();
+
+        return $inv && $inv->isUsable() ? $inv : null;
+    }
+
+    public function show(string $token)
+    {
+        $inv = $this->find($token);
+
+        return Inertia::render('Auth/Invite', [
+            'token' => $token,
+            'invite' => $inv ? ['email' => $inv->email, 'role' => $inv->role->value, 'association' => $inv->association?->name] : null,
+        ]);
+    }
+
+    public function accept(Request $request, string $token)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30',
+            'password' => ['required', 'confirmed', Password::min(8)],
+        ]);
+
+        $user = DB::transaction(function () use ($token, $data) {
+            $inv = Invitation::where('token_hash', Invitation::hash($token))->lockForUpdate()->first();
+            abort_unless($inv && $inv->isUsable(), 410, 'This invitation is no longer valid.');
+            abort_if(User::where('email', $inv->email)->exists(), 422, 'An account with this email already exists.');
+
+            $user = User::create(['name' => $data['name'], 'email' => $inv->email, 'phone' => $data['phone'] ?? null, 'password' => $data['password'], 'role' => $inv->role, 'is_active' => true]);
+            if ($inv->association_id) {
+                AssociationMembership::create(['association_id' => $inv->association_id, 'user_id' => $user->id, 'position' => $inv->position ?: 'Executive', 'is_executive' => true, 'tenure_start' => now()]);
+            }
+            $inv->update(['accepted_at' => now()]);
+            AuditLog::record('invite.accepted', $user, ['role' => $inv->role->value]);
+
+            return $user;
+        });
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect('/')->with('success', 'Welcome aboard! Your account is ready.');
+    }
+}

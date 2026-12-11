@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Notifications\Channels\WebPushChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /** In-app notification (always stored) plus Web Push (best effort). The notification centre is the source of truth. */
@@ -16,7 +17,14 @@ class GenericNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['database', WebPushChannel::class];
+        // Email as a third route when a real mailer is configured (the in-app centre stays the source of truth).
+        return config('mail.default') === 'log' ? ['database', WebPushChannel::class] : ['database', WebPushChannel::class, 'mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)->subject($this->title)->greeting("Hello {$notifiable->name},")->line($this->body)
+            ->action('Open the app', url($this->url));
     }
 
     public function toArray(object $notifiable): array

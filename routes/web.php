@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, NotificationController, PaymentController, ProfileController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
+use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, InviteController, NotificationController, PaymentController, ProfileController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -8,6 +8,8 @@ Route::redirect('/', '/dashboard');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:login');
+    Route::get('/invite/{token}', [InviteController::class, 'show']);
+    Route::post('/invite/{token}', [InviteController::class, 'accept'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister']);
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 });
@@ -71,6 +73,9 @@ Route::middleware('auth')->group(function () {
     // Student Affairs administration
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'index']);
+        Route::get('/invitations', [AdminController::class, 'invitations']);
+        Route::post('/invitations', [AdminController::class, 'invite'])->middleware('throttle:30,1');
+        Route::delete('/invitations/{invitation}', [AdminController::class, 'revokeInvite']);
         Route::get('/users', [AdminController::class, 'users']);
         Route::post('/users', [AdminController::class, 'storeUser']);
         Route::put('/users/{user}', [AdminController::class, 'updateUser']);

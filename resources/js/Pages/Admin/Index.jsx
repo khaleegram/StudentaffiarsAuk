@@ -7,6 +7,7 @@ export default function Index({ counts }) {
             <Head title="Admin" />
             <PageTitle title="Administration" subtitle="Manage people, associations and reports" />
             <div className="grid grid-cols-2 gap-3">
+                <Tile href="/admin/invitations" icon="send" tone="violet" label="Invite" hint="Email a sign-up link" />
                 <Tile href="/admin/users" icon="users" tone="indigo" label="People" hint={`${counts.users} accounts`} />
                 <Tile href="/admin/associations" icon="heart" tone="rose" label="Associations" hint={`${counts.associations} groups`} />
                 <Tile href="/admin/coordinators" icon="user" tone="sky" label="Coordinators" hint="Appoint to programmes" />

@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Models\{Association, AssociationMembership, AuditLog, Payment, Programme, Proposal, Registration, StudentRequest, User};
+use App\Mail\InvitationMail;
+use App\Models\Invitation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -49,6 +52,49 @@ class AdminController extends Controller
         AuditLog::record('user.created', $user, ['role' => $data['role']]);
 
         return back()->with('success', "Account created. Temporary password: {$temp}");
+    }
+
+    public function invitations()
+    {
+        return Inertia::render('Admin/Invitations', [
+            'roles' => array_map(fn ($r) => $r->value, Role::cases()),
+            'associations' => Association::orderBy('name')->get(['id', 'name']),
+            'invitations' => Invitation::with('association')->latest()->limit(50)->get()->map(fn ($i) => [
+                'id' => $i->id, 'email' => $i->email, 'role' => $i->role->value, 'association' => $i->association?->name,
+                'status' => $i->accepted_at ? 'accepted' : ($i->expires_at->isPast() ? 'expired' : 'pending'),
+                'expires' => $i->expires_at->format('j M Y'),
+            ]),
+        ]);
+    }
+
+    public function invite(Request $request)
+    {
+        $data = $request->validate([
+            'email' => 'required|email|max:190|unique:users,email', 'role' => ['required', Rule::enum(Role::class)],
+            'association_id' => 'nullable|exists:associations,id', 'position' => 'nullable|string|max:80',
+        ]);
+        Invitation::where('email', $data['email'])->whereNull('accepted_at')->delete();
+        $token = Str::random(48);
+        $inv = Invitation::create([...$data, 'token_hash' => Invitation::hash($token), 'invited_by' => $request->user()->id, 'expires_at' => now()->addDays(7)]);
+        $link = url('/invite/'.$token);
+        AuditLog::record('invite.sent', $inv, ['email' => $data['email'], 'role' => $data['role']]);
+
+        try {
+            Mail::to($data['email'])->send(new InvitationMail($inv->load('association'), $link));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('success', "Email could not be sent. Share this link yourself (valid 7 days): {$link}");
+        }
+
+        return back()->with('success', "Invitation sent to {$data['email']}.");
+    }
+
+    public function revokeInvite(Invitation $invitation)
+    {
+        $invitation->delete();
+
+        return back()->with('success', 'Invitation cancelled.');
     }
 
     public function updateUser(Request $request, User $user)

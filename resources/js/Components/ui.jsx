@@ -42,26 +42,26 @@ export const feeLabel = (kobo, period) => (kobo > 0 ? `${naira(kobo)}${period ==
 
 /* Colour tones. Full class names so Tailwind can see them. */
 export const TONES = {
-    emerald: { soft: 'bg-emerald-100 text-emerald-700', solid: 'bg-emerald-600 text-white', grad: 'from-emerald-600 to-teal-700', ring: 'ring-emerald-200' },
-    indigo: { soft: 'bg-indigo-100 text-indigo-700', solid: 'bg-indigo-600 text-white', grad: 'from-indigo-500 to-violet-700', ring: 'ring-indigo-200' },
+    emerald: { soft: 'bg-emerald-100 text-emerald-700', solid: 'bg-emerald-600 text-white', grad: 'from-emerald-400 to-teal-600', ring: 'ring-emerald-200' },
+    indigo: { soft: 'bg-indigo-100 text-indigo-700', solid: 'bg-indigo-600 text-white', grad: 'from-violet-500 to-indigo-700', ring: 'ring-indigo-200' },
     amber: { soft: 'bg-amber-100 text-amber-700', solid: 'bg-amber-500 text-white', grad: 'from-amber-400 to-orange-500', ring: 'ring-amber-200' },
-    rose: { soft: 'bg-rose-100 text-rose-700', solid: 'bg-rose-600 text-white', grad: 'from-rose-500 to-pink-600', ring: 'ring-rose-200' },
+    rose: { soft: 'bg-rose-100 text-rose-700', solid: 'bg-rose-600 text-white', grad: 'from-pink-500 to-rose-600', ring: 'ring-rose-200' },
     sky: { soft: 'bg-sky-100 text-sky-700', solid: 'bg-sky-600 text-white', grad: 'from-sky-500 to-blue-600', ring: 'ring-sky-200' },
-    violet: { soft: 'bg-violet-100 text-violet-700', solid: 'bg-violet-600 text-white', grad: 'from-violet-500 to-fuchsia-600', ring: 'ring-violet-200' },
+    violet: { soft: 'bg-violet-100 text-violet-700', solid: 'bg-violet-600 text-white', grad: 'from-fuchsia-500 to-purple-700', ring: 'ring-violet-200' },
     gray: { soft: 'bg-gray-100 text-gray-700', solid: 'bg-gray-700 text-white', grad: 'from-gray-600 to-gray-800', ring: 'ring-gray-200' },
 };
 
 export function Card({ className = '', children, ...p }) {
-    return <div className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 ${className}`} {...p}>{children}</div>;
+    return <div className={`glow-card animate-pop rounded-3xl bg-white p-4 ring-1 ring-violet-100 ${className}`} {...p}>{children}</div>;
 }
 
 export function PageTitle({ title, subtitle, back, action }) {
     return (
         <div className="mb-5">
-            {back && <Link href={back} className="mb-2 -ml-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-gray-500"><Icon name="back" className="h-5 w-5" />Back</Link>}
+            {back && <Link href={back} className="mb-2 -ml-1 inline-flex min-h-10 items-center gap-1 text-sm font-bold text-violet-600"><Icon name="back" className="h-5 w-5" />Back</Link>}
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-gray-900">{title}</h1>
+                    <h1 className="text-3xl font-black tracking-tight text-gray-900">{title}</h1>
                     {subtitle && <p className="mt-1 text-gray-500">{subtitle}</p>}
                 </div>
                 {action}
@@ -74,8 +74,8 @@ export function Section({ title, action, children }) {
     return (
         <section className="mt-7">
             <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-bold text-gray-900">{title}</h2>
-                {action && <Link href={action.href} className="text-sm font-semibold text-indigo-600">{action.label}</Link>}
+                <h2 className="flex items-center gap-2 text-xl font-black tracking-tight text-gray-900"><span className="h-5 w-1.5 rounded-full bg-gradient-to-b from-violet-500 to-fuchsia-500" />{title}</h2>
+                {action && <Link href={action.href} className="text-sm font-bold text-fuchsia-600">{action.label}</Link>}
             </div>
             {children}
         </section>
@@ -100,24 +100,24 @@ export function StatusBadge({ status }) {
 /* Minimum 48px tall so thumbs hit it easily. */
 export function Button({ href, variant = 'primary', className = '', children, ...p }) {
     const v = {
-        primary: 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20 active:opacity-90',
-        indigo: 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/20 active:opacity-90',
-        amber: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25 active:opacity-90',
-        soft: 'bg-indigo-50 text-indigo-700 active:bg-indigo-100',
+        primary: 'bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-500 text-white shadow-lg shadow-fuchsia-500/30 active:scale-[0.97]',
+        indigo: 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg shadow-indigo-500/30 active:scale-[0.97]',
+        amber: 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-lg shadow-orange-500/30 active:scale-[0.97]',
+        soft: 'bg-violet-100 text-violet-700 active:bg-violet-200',
         outline: 'bg-white text-gray-700 ring-1 ring-gray-300 active:bg-gray-50',
         danger: 'bg-rose-50 text-rose-700 active:bg-rose-100',
         light: 'bg-white/20 text-white active:bg-white/30',
     }[variant];
-    const cls = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-bold transition disabled:opacity-60 ${v} ${className}`;
+    const cls = `inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-base font-extrabold transition duration-150 disabled:opacity-60 ${v} ${className}`;
     return href ? <Link href={href} className={cls} {...p}>{children}</Link> : <button className={cls} {...p}>{children}</button>;
 }
 
 export function Tile({ href, icon, label, hint, tone = 'emerald', badge }) {
     return (
-        <Link href={href} className="relative flex flex-col items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 transition active:scale-[0.97]">
-            <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md ${TONES[tone].grad}`}><Icon name={icon} /></span>
+        <Link href={href} className="glow-card animate-pop relative flex flex-col items-start gap-3 overflow-hidden rounded-3xl bg-white p-4 ring-1 ring-violet-100 transition active:scale-[0.95]">
+            <span className={`flex h-14 w-14 -rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${TONES[tone].grad}`}><Icon name={icon} /></span>
             <span>
-                <span className="block text-base font-bold text-gray-900">{label}</span>
+                <span className="block text-base font-black text-gray-900">{label}</span>
                 <span className="block text-sm text-gray-500">{hint}</span>
             </span>
             {badge > 0 && <span className="absolute right-3 top-3 min-w-6 rounded-full bg-rose-500 px-1.5 py-0.5 text-center text-xs font-bold text-white">{badge}</span>}
@@ -127,9 +127,9 @@ export function Tile({ href, icon, label, hint, tone = 'emerald', badge }) {
 
 export function Stat({ value, label, tone = 'emerald', icon }) {
     return (
-        <div className={`rounded-2xl bg-gradient-to-br p-4 text-white shadow-md ${TONES[tone].grad}`}>
+        <div className={`animate-pop rounded-3xl bg-gradient-to-br p-4 text-white shadow-lg ${TONES[tone].grad}`}>
             {icon && <Icon name={icon} className="mb-2 h-6 w-6 opacity-80" />}
-            <div className="text-3xl font-extrabold">{value}</div>
+            <div className="text-4xl font-black">{value}</div>
             <div className="text-sm font-medium opacity-90">{label}</div>
         </div>
     );
@@ -158,8 +158,8 @@ export function List({ children }) {
 
 export function Empty({ icon = 'grid', title, hint, action }) {
     return (
-        <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-gray-200 px-6 py-10 text-center">
-            <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400"><Icon name={icon} className="h-7 w-7" /></span>
+        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-violet-200 bg-violet-50/50 px-6 py-10 text-center">
+            <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-500"><Icon name={icon} className="h-7 w-7" /></span>
             <div className="font-bold text-gray-800">{title}</div>
             {hint && <div className="mt-1 text-sm text-gray-500">{hint}</div>}
             {action && <div className="mt-4">{action}</div>}
@@ -178,7 +178,7 @@ export function Pager({ data }) {
 }
 
 /* ---- Forms: large inputs, labels always visible, errors in plain words ---- */
-const input = 'w-full rounded-xl border-0 bg-white px-4 py-3 text-base text-gray-900 shadow-sm ring-1 ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-indigo-500 outline-none';
+const input = 'w-full rounded-2xl border-0 bg-white px-4 py-3.5 text-base text-gray-900 shadow-sm ring-1 ring-violet-200 placeholder:text-gray-400 focus:ring-2 focus:ring-fuchsia-500 outline-none';
 
 export function Field({ label, error, hint, children }) {
     return (
@@ -196,9 +196,9 @@ export const Select = ({ children, ...p }) => <select className={input} {...p}>{
 
 export function Segmented({ options, value, onChange }) {
     return (
-        <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
+        <div className="flex gap-1 rounded-2xl bg-violet-100/70 p-1">
             {options.map(([v, l]) => (
-                <button type="button" key={v} onClick={() => onChange(v)} className={`min-h-10 flex-1 rounded-lg px-2 text-sm font-bold transition ${value === v ? 'bg-white text-indigo-700 shadow' : 'text-gray-500'}`}>{l}</button>
+                <button type="button" key={v} onClick={() => onChange(v)} className={`min-h-10 flex-1 rounded-lg px-2 text-sm font-bold transition ${value === v ? 'bg-white text-fuchsia-700 shadow' : 'text-gray-500'}`}>{l}</button>
             ))}
         </div>
     );
