@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Role;
+use App\Models\{Announcement, Association, Programme, ProgrammeSession, Proposal, Registration, StudentRequest, User};
+use App\Services\PaymentService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class DashboardController extends Controller
+{
+    public function __invoke(Request $request, PaymentService $payments)
+    {
+        $u = $request->user();
+        $props = ['role' => $u->role->value, 'dues' => [], 'news' => $this->news($u)];
+
+        switch ($u->role) {
+            case Role::Student:
+                $props['dues'] = $payments->duesFor($u);
+                $props['next'] = $this->nextSession($u);
+                $props['programmes'] = Registration::with('programme:id,title,starts_at,fee_kobo,billing_period')->where('user_id', $u->id)->whereIn('status', ['confirmed', 'pending_payment'])->latest()->limit(5)->get()
+                    ->map(fn ($r) => ['id' => $r->programme_id, 'title' => $r->programme->title, 'meta' => $r->programme->starts_at?->format('D, j M · g:i A') ?? 'Date to be announced', 'status' => $r->status]);
+                $props['unread'] = $u->unreadNotifications()->count();
+                break;
+            case Role::Leader:
+                $ids = $u->executiveAssociationIds();
+                $props['associations'] = Association::whereIn('id', $ids)->get(['id', 'name']);
+                $props['programmes'] = Programme::whereIn('association_id', $ids)->latest()->limit(5)->get(['id', 'title', 'status']);
+                $props['counts'] = ['proposals_pending' => Proposal::whereIn('association_id', $ids)->where('status', 'submitted')->count(), 'programmes' => Programme::whereIn('association_id', $ids)->count()];
+                $props['dues'] = $payments->duesFor($u);
+                break;
+            case Role::Coordinator:
+                $mine = Programme::where('coordinator_id', $u->id);
+                $props['programmes'] = (clone $mine)->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])])->latest()->limit(8)->get(['id', 'title', 'status']);
+                $props['next'] = $this->nextSession($u);
+                $props['counts'] = ['programmes' => (clone $mine)->count(), 'participants' => Registration::whereIn('programme_id', (clone $mine)->select('id'))->where('status', 'confirmed')->count()];
+                break;
+            case Role::Admin:
+                $props['counts'] = ['students' => User::where('role', Role::Student)->count(), 'programmes' => Programme::count(), 'pending_proposals' => Proposal::where('status', 'submitted')->count(), 'open_requests' => StudentRequest::where('status', 'open')->count()];
+                $props['proposals'] = Proposal::with('association:id,name')->where('status', 'submitted')->latest()->limit(4)->get()->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'meta' => $p->association->name]);
+                $props['requests'] = StudentRequest::with('user:id,name')->where('status', 'open')->latest()->limit(4)->get()->map(fn ($r) => ['id' => $r->id, 'title' => $r->subject, 'meta' => $r->user->name.' · '.ucfirst($r->type)]);
+                break;
+        }
+
+        return Inertia::render('Dashboard', $props);
+    }
+
+    private function nextSession(User $u): ?array
+    {
+        $ids = Registration::where('user_id', $u->id)->where('status', 'confirmed')->pluck('programme_id')->merge(Programme::where('coordinator_id', $u->id)->pluck('id'));
+        $s = ProgrammeSession::with('programme:id,title')->whereIn('programme_id', $ids)->where('starts_at', '>=', now())->orderBy('starts_at')->first();
+
+        return $s ? ['id' => $s->programme_id, 'title' => $s->programme->title.' · '.$s->title, 'when' => ($s->starts_at->isToday() ? 'Today' : $s->starts_at->format('D, j M')).', '.$s->starts_at->format('g:i A'), 'where' => $s->venue] : null;
+    }
+
+    private function news(User $u)
+    {
+        return Announcement::visibleTo($u)->with('author:id,name')->latest()->limit(3)->get()->map(fn ($a) => ['id' => $a->id, 'title' => $a->title, 'meta' => $a->author->name.' · '.$a->created_at->diffForHumans()]);
+    }
+}

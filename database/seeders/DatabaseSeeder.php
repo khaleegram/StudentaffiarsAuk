@@ -1,0 +1,45 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\Role;
+use App\Models\{Announcement, Association, AssociationMembership, Programme, Registration, User};
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Demo data for local development only. In production create the first admin with: php artisan app:create-admin
+        if (app()->isProduction()) {
+            return;
+        }
+        $u = [];
+        foreach (Role::cases() as $role) {
+            $u[$role->value] = User::updateOrCreate(['email' => "{$role->value}@example.test"], ['name' => ucfirst($role->value).' Demo', 'password' => 'password', 'role' => $role]);
+        }
+        $u['student']->update(['name' => 'Aisha Bello', 'student_id' => 'AUK/2024/0001']);
+
+        $debate = Association::firstOrCreate(['slug' => 'debate-society'], ['name' => 'Debate Society', 'description' => 'Public speaking and debate.']);
+        Association::firstOrCreate(['slug' => 'sports-association'], ['name' => 'Sports Association', 'description' => 'Inter-faculty sports.']);
+        AssociationMembership::firstOrCreate(['association_id' => $debate->id, 'user_id' => $u['leader']->id, 'position' => 'President'], ['is_executive' => true, 'tenure_start' => now()->toDateString()]);
+
+        $progs = [
+            ['Debate Society Weekly Meeting', 'Open to all students. Practice rounds and public speaking tips.', 'open', 0, null, 'Lecture Hall B', $debate->id, now()->addDay()->setTime(16, 0)],
+            ['Coding Bootcamp', 'Four weeks of hands-on web development for beginners.', 'open', 2000_00, null, 'ICT Lab 2', null, now()->addDays(4)->setTime(10, 0)],
+            ['Entrepreneurship Club Dues', 'Monthly club membership dues.', 'open', 500_00, 'monthly', 'Student Centre', null, now()->addDays(9)->setTime(14, 0)],
+            ['Sports Week', 'Registration for inter-faculty sports week.', 'open', 0, null, 'Sports Complex', null, now()->addDays(15)->setTime(9, 0)],
+        ];
+        foreach ($progs as [$title, $desc, $status, $fee, $billing, $venue, $assoc, $starts]) {
+            $p = Programme::firstOrCreate(['title' => $title], ['description' => $desc, 'status' => $status, 'fee_kobo' => $fee, 'billing_period' => $billing, 'venue' => $venue, 'association_id' => $assoc, 'coordinator_id' => $u['coordinator']->id, 'starts_at' => $starts, 'capacity' => 100]);
+            if ($p->sessions()->count() === 0) {
+                $p->sessions()->create(['title' => 'Session 1', 'venue' => $venue, 'starts_at' => $starts]);
+            }
+        }
+        $debateProg = Programme::where('title', 'Debate Society Weekly Meeting')->first();
+        Registration::firstOrCreate(['programme_id' => $debateProg->id, 'user_id' => $u['student']->id], ['status' => 'confirmed']);
+        Registration::firstOrCreate(['programme_id' => Programme::where('title', 'Coding Bootcamp')->value('id'), 'user_id' => $u['student']->id], ['status' => 'pending_payment']);
+
+        Announcement::firstOrCreate(['title' => 'Welcome to AUK Student Affairs'], ['author_id' => $u['admin']->id, 'body' => 'Join programmes, follow your associations and reach Student Affairs, all from this app.', 'audience' => 'all']);
+    }
+}

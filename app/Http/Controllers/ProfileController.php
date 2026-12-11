@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+
+class ProfileController extends Controller
+{
+    public function show(Request $request)
+    {
+        $u = $request->user();
+
+        return Inertia::render('Profile', [
+            'profile' => ['name' => $u->name, 'email' => $u->email, 'phone' => $u->phone, 'student_id' => $u->student_id, 'role' => $u->role->value],
+            'pushDevices' => $u->pushSubscriptions()->count(),
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $request->user()->update($request->validate(['name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30']));
+
+        return back()->with('success', 'Profile saved.');
+    }
+
+    public function password(Request $request)
+    {
+        $data = $request->validate(['current_password' => 'required|current_password', 'password' => ['required', 'confirmed', Password::min(8)]]);
+        $request->user()->update(['password' => $data['password']]);
+
+        return back()->with('success', 'Password changed.');
+    }
+}

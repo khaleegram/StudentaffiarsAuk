@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+
+class PaystackService
+{
+    private function client()
+    {
+        return Http::withToken((string) config('services.paystack.secret_key'))
+            ->baseUrl(config('services.paystack.base_url'))
+            ->acceptJson()->timeout(20)->retry(2, 300, throw: false);
+    }
+
+    /** @return string authorization_url */
+    public function initialize(string $email, int $amountKobo, string $reference, string $callbackUrl, array $metadata = []): string
+    {
+        $res = $this->client()->post('/transaction/initialize', [
+            'email' => $email, 'amount' => $amountKobo, 'reference' => $reference,
+            'callback_url' => $callbackUrl, 'currency' => 'NGN', 'metadata' => $metadata,
+        ]);
+        abort_unless($res->successful() && $res->json('status') === true, 502, 'Payment provider is unavailable. Please try again.');
+
+        return $res->json('data.authorization_url');
+    }
+
+    /** Returns provider data for the transaction, or null if it could not be verified. */
+    public function verify(string $reference): ?array
+    {
+        $res = $this->client()->get('/transaction/verify/'.rawurlencode($reference));
+
+        return $res->successful() && $res->json('status') === true ? $res->json('data') : null;
+    }
+
+    public function validSignature(string $payload, ?string $signature): bool
+    {
+        $secret = (string) config('services.paystack.secret_key');
+
+        return $secret !== '' && $signature && hash_equals(hash_hmac('sha512', $payload, $secret), $signature);
+    }
+}

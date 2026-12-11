@@ -1,0 +1,205 @@
+import { Link } from '@inertiajs/react';
+
+/* Design system. Every screen is built from these so the whole app looks and behaves the same. */
+
+const ICONS = {
+    home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+    chat: 'M4 5h16v11H9l-5 4z',
+    bell: 'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',
+    megaphone: 'M3 11v3l12 5V6zM15 9a3 3 0 010 6M6 14l1 5h3',
+    user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+    users: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20a7 7 0 0114 0M16 4.5a3.5 3.5 0 010 6.5M18 14a7 7 0 013 6',
+    chevron: 'M9 6l6 6-6 6',
+    back: 'M15 6l-6 6 6 6',
+    clock: 'M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
+    pin: 'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4z',
+    alert: 'M12 8v5M12 16.5v.01M10.3 4l-8 14a2 2 0 001.7 3h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z',
+    check: 'M5 12l5 5 9-10',
+    plus: 'M12 5v14M5 12h14',
+    file: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+    wallet: 'M3 7h17v13H3zM3 7l3-3h12v3M16 13.5h2',
+    search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+    send: 'M4 12l16-8-6 16-3-7z',
+    download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+    chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
+    heart: 'M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',
+    logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+};
+
+export function Icon({ name, className = 'h-6 w-6' }) {
+    return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+            <path d={ICONS[name]} />
+        </svg>
+    );
+}
+
+export const naira = (kobo) => '₦' + (kobo / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 });
+export const feeLabel = (kobo, period) => (kobo > 0 ? `${naira(kobo)}${period === 'monthly' ? ' / month' : ''}` : 'Free');
+
+/* Colour tones. Full class names so Tailwind can see them. */
+export const TONES = {
+    emerald: { soft: 'bg-emerald-100 text-emerald-700', solid: 'bg-emerald-600 text-white', grad: 'from-emerald-600 to-teal-700', ring: 'ring-emerald-200' },
+    indigo: { soft: 'bg-indigo-100 text-indigo-700', solid: 'bg-indigo-600 text-white', grad: 'from-indigo-500 to-violet-700', ring: 'ring-indigo-200' },
+    amber: { soft: 'bg-amber-100 text-amber-700', solid: 'bg-amber-500 text-white', grad: 'from-amber-400 to-orange-500', ring: 'ring-amber-200' },
+    rose: { soft: 'bg-rose-100 text-rose-700', solid: 'bg-rose-600 text-white', grad: 'from-rose-500 to-pink-600', ring: 'ring-rose-200' },
+    sky: { soft: 'bg-sky-100 text-sky-700', solid: 'bg-sky-600 text-white', grad: 'from-sky-500 to-blue-600', ring: 'ring-sky-200' },
+    violet: { soft: 'bg-violet-100 text-violet-700', solid: 'bg-violet-600 text-white', grad: 'from-violet-500 to-fuchsia-600', ring: 'ring-violet-200' },
+    gray: { soft: 'bg-gray-100 text-gray-700', solid: 'bg-gray-700 text-white', grad: 'from-gray-600 to-gray-800', ring: 'ring-gray-200' },
+};
+
+export function Card({ className = '', children, ...p }) {
+    return <div className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 ${className}`} {...p}>{children}</div>;
+}
+
+export function PageTitle({ title, subtitle, back, action }) {
+    return (
+        <div className="mb-5">
+            {back && <Link href={back} className="mb-2 -ml-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-gray-500"><Icon name="back" className="h-5 w-5" />Back</Link>}
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-extrabold tracking-tight text-gray-900">{title}</h1>
+                    {subtitle && <p className="mt-1 text-gray-500">{subtitle}</p>}
+                </div>
+                {action}
+            </div>
+        </div>
+    );
+}
+
+export function Section({ title, action, children }) {
+    return (
+        <section className="mt-7">
+            <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-gray-900">{title}</h2>
+                {action && <Link href={action.href} className="text-sm font-semibold text-indigo-600">{action.label}</Link>}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+export function Badge({ tone = 'gray', children }) {
+    return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-bold ${TONES[tone].soft}`}>{children}</span>;
+}
+
+const STATUS = {
+    open: ['emerald', 'Open'], closed: ['gray', 'Closed'], draft: ['amber', 'Draft'], archived: ['gray', 'Archived'],
+    confirmed: ['emerald', 'Registered'], pending_payment: ['amber', 'Payment needed'], cancelled: ['gray', 'Cancelled'],
+    submitted: ['sky', 'Under review'], approved: ['emerald', 'Approved'], rejected: ['rose', 'Not approved'],
+    in_review: ['sky', 'In review'], resolved: ['emerald', 'Resolved'],
+};
+export function StatusBadge({ status }) {
+    const [tone, label] = STATUS[status] ?? ['gray', status];
+    return <Badge tone={tone}>{label}</Badge>;
+}
+
+/* Minimum 48px tall so thumbs hit it easily. */
+export function Button({ href, variant = 'primary', className = '', children, ...p }) {
+    const v = {
+        primary: 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/20 active:opacity-90',
+        indigo: 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/20 active:opacity-90',
+        amber: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25 active:opacity-90',
+        soft: 'bg-indigo-50 text-indigo-700 active:bg-indigo-100',
+        outline: 'bg-white text-gray-700 ring-1 ring-gray-300 active:bg-gray-50',
+        danger: 'bg-rose-50 text-rose-700 active:bg-rose-100',
+        light: 'bg-white/20 text-white active:bg-white/30',
+    }[variant];
+    const cls = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-bold transition disabled:opacity-60 ${v} ${className}`;
+    return href ? <Link href={href} className={cls} {...p}>{children}</Link> : <button className={cls} {...p}>{children}</button>;
+}
+
+export function Tile({ href, icon, label, hint, tone = 'emerald', badge }) {
+    return (
+        <Link href={href} className="relative flex flex-col items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 transition active:scale-[0.97]">
+            <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md ${TONES[tone].grad}`}><Icon name={icon} /></span>
+            <span>
+                <span className="block text-base font-bold text-gray-900">{label}</span>
+                <span className="block text-sm text-gray-500">{hint}</span>
+            </span>
+            {badge > 0 && <span className="absolute right-3 top-3 min-w-6 rounded-full bg-rose-500 px-1.5 py-0.5 text-center text-xs font-bold text-white">{badge}</span>}
+        </Link>
+    );
+}
+
+export function Stat({ value, label, tone = 'emerald', icon }) {
+    return (
+        <div className={`rounded-2xl bg-gradient-to-br p-4 text-white shadow-md ${TONES[tone].grad}`}>
+            {icon && <Icon name={icon} className="mb-2 h-6 w-6 opacity-80" />}
+            <div className="text-3xl font-extrabold">{value}</div>
+            <div className="text-sm font-medium opacity-90">{label}</div>
+        </div>
+    );
+}
+
+export function Row({ href, icon, tone = 'indigo', title, meta, right, unread }) {
+    const inner = (
+        <>
+            {icon && <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${TONES[tone].soft}`}><Icon name={icon} /></span>}
+            <span className="min-w-0 flex-1">
+                <span className={`block line-clamp-2 text-base leading-snug text-gray-900 ${unread ? 'font-extrabold' : 'font-semibold'}`}>{title}</span>
+                {meta && <span className="block truncate text-sm text-gray-500">{meta}</span>}
+            </span>
+            {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500" />}
+            {right}
+            {href && <Icon name="chevron" className="h-5 w-5 shrink-0 text-gray-300" />}
+        </>
+    );
+    const cls = 'flex min-h-16 items-center gap-3 py-3';
+    return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
+}
+
+export function List({ children }) {
+    return <Card className="divide-y divide-gray-100 !py-1">{children}</Card>;
+}
+
+export function Empty({ icon = 'grid', title, hint, action }) {
+    return (
+        <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-gray-200 px-6 py-10 text-center">
+            <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400"><Icon name={icon} className="h-7 w-7" /></span>
+            <div className="font-bold text-gray-800">{title}</div>
+            {hint && <div className="mt-1 text-sm text-gray-500">{hint}</div>}
+            {action && <div className="mt-4">{action}</div>}
+        </div>
+    );
+}
+
+export function Pager({ data }) {
+    if (!data || (!data.prev_page_url && !data.next_page_url)) return null;
+    return (
+        <div className="mt-4 flex justify-between gap-3">
+            {data.prev_page_url ? <Button href={data.prev_page_url} variant="outline" preserveScroll>← Previous</Button> : <span />}
+            {data.next_page_url ? <Button href={data.next_page_url} variant="outline" preserveScroll>Next →</Button> : <span />}
+        </div>
+    );
+}
+
+/* ---- Forms: large inputs, labels always visible, errors in plain words ---- */
+const input = 'w-full rounded-xl border-0 bg-white px-4 py-3 text-base text-gray-900 shadow-sm ring-1 ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-indigo-500 outline-none';
+
+export function Field({ label, error, hint, children }) {
+    return (
+        <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-gray-700">{label}</span>
+            {children}
+            {hint && !error && <span className="mt-1 block text-sm text-gray-500">{hint}</span>}
+            {error && <span className="mt-1 block text-sm font-medium text-rose-600">{error}</span>}
+        </label>
+    );
+}
+export const Input = (p) => <input className={input} {...p} />;
+export const Textarea = (p) => <textarea rows={4} className={input} {...p} />;
+export const Select = ({ children, ...p }) => <select className={input} {...p}>{children}</select>;
+
+export function Segmented({ options, value, onChange }) {
+    return (
+        <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
+            {options.map(([v, l]) => (
+                <button type="button" key={v} onClick={() => onChange(v)} className={`min-h-10 flex-1 rounded-lg px-2 text-sm font-bold transition ${value === v ? 'bg-white text-indigo-700 shadow' : 'text-gray-500'}`}>{l}</button>
+            ))}
+        </div>
+    );
+}
