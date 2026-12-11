@@ -10,7 +10,7 @@ const TABS = {
 };
 
 const TAB_COLORS = [
-    { on: 'bg-emerald-700 text-white', off: 'bg-emerald-100 text-emerald-700' },
+    { on: 'bg-emerald-600 text-white', off: 'bg-emerald-100 text-emerald-700' },
     { on: 'bg-indigo-600 text-white', off: 'bg-indigo-100 text-indigo-700' },
     { on: 'bg-amber-600 text-white', off: 'bg-amber-100 text-amber-700' },
     { on: 'bg-violet-600 text-white', off: 'bg-violet-100 text-violet-700' },
