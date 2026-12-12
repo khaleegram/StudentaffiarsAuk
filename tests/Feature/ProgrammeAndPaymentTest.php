@@ -89,6 +89,34 @@ class ProgrammeAndPaymentTest extends TestCase
         $this->assertSame('pending_payment', $reg->fresh()->status);
     }
 
+    public function test_tapping_pay_again_uses_a_fresh_reference_and_an_older_attempt_still_settles(): void
+    {
+        $s = User::factory()->create();
+        $p = $this->programme(['fee_kobo' => 10000]);
+        $this->actingAs($s)->post("/programmes/{$p->id}/register");
+        $sent = [];
+        Http::fake(['*/transaction/initialize' => function ($r) use (&$sent) {
+            $sent[] = $r['reference'];
+
+            return Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.paystack.com/x']]);
+        }]);
+
+        // The student starts a payment, goes back without paying, then taps Pay again.
+        $this->actingAs($s)->withHeaders(['X-Inertia' => 'true'])->post("/programmes/{$p->id}/pay")->assertStatus(409);
+        $this->actingAs($s)->withHeaders(['X-Inertia' => 'true'])->post("/programmes/{$p->id}/pay")->assertStatus(409);
+        $this->assertCount(2, $sent);
+        $this->assertNotSame($sent[0], $sent[1], 'Paystack refuses a reference it has seen before');
+        $this->assertSame(1, Payment::where('status', 'pending')->count());
+        $this->assertSame('abandoned', Payment::where('reference', $sent[0])->value('status'));
+
+        // They then pay through the FIRST checkout page. The webhook must still confirm them.
+        Http::fake(['*/transaction/verify/*' => Http::response(['status' => true, 'data' => ['status' => 'success', 'amount' => 10000, 'currency' => 'NGN']])]);
+        $body = json_encode(['event' => 'charge.success', 'data' => ['reference' => $sent[0]]]);
+        $this->call('POST', '/webhooks/paystack', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_PAYSTACK_SIGNATURE' => hash_hmac('sha512', $body, 'sk_test_secret')], $body)->assertNoContent();
+        $this->assertSame('confirmed', Registration::first()->status);
+        $this->assertSame('success', Payment::where('reference', $sent[0])->value('status'));
+    }
+
     public function test_checkout_can_be_limited_to_chosen_payment_channels(): void
     {
         config(['services.paystack.secret_key' => 'sk_test_secret', 'services.paystack.channels' => ['bank_transfer', 'bank']]);

@@ -23,10 +23,13 @@ class PaymentService
         $programme = $reg->programme;
         $period = self::currentPeriod($programme);
 
+        // Paystack remembers every reference it has seen and refuses to start the same one twice.
+        // So each tap on "Pay" gets a fresh reference. Earlier unpaid attempts are kept (marked abandoned) so that,
+        // if one of those checkout pages is paid later, the webhook can still find it and confirm the registration.
         $payment = DB::transaction(function () use ($user, $reg, $programme, $period) {
-            $existing = Payment::where('registration_id', $reg->id)->where('period', $period)->where('status', 'pending')->lockForUpdate()->first();
+            Payment::where('registration_id', $reg->id)->where('period', $period)->where('status', 'pending')->lockForUpdate()->update(['status' => 'abandoned']);
 
-            return $existing ?? Payment::create([
+            return Payment::create([
                 'user_id' => $user->id, 'registration_id' => $reg->id, 'programme_id' => $programme->id, 'period' => $period,
                 'reference' => 'SA-'.strtoupper(Str::random(14)), 'amount_kobo' => $programme->fee_kobo,
             ]);
@@ -64,7 +67,7 @@ class PaymentService
                 && ($data['currency'] ?? 'NGN') === $payment->currency;
 
             $payment->update([
-                'status' => $paid ? 'success' : (($data['status'] ?? '') === 'abandoned' || ($data['status'] ?? '') === 'pending' ? 'pending' : 'failed'),
+                'status' => $paid ? 'success' : (in_array($data['status'] ?? '', ['abandoned', 'pending', 'ongoing'], true) ? ($payment->status === 'abandoned' ? 'abandoned' : 'pending') : 'failed'),
                 'provider_payload' => ['status' => $data['status'] ?? null, 'channel' => $data['channel'] ?? null, 'paid_at' => $data['paid_at'] ?? null],
                 'verified_at' => $paid ? now() : null,
             ]);
