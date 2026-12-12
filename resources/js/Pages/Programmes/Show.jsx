@@ -42,7 +42,7 @@ function ActionBar({ p, registration, canRegister }) {
         button = <button disabled={busy} onClick={() => act((o) => router.post(`/programmes/${p.id}/register`, {}, o))} className="h-12 flex-1 rounded-xl bg-brand-700 px-7 text-[15px] font-medium text-white active:bg-brand-800 disabled:opacity-60 sm:flex-none">Join this programme</button>;
     }
     return (
-        <div className="fixed inset-x-0 bottom-[calc(3.7rem+env(safe-area-inset-bottom))] z-10 border-t border-zinc-200 bg-white/95 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-[calc(3.7rem+env(safe-area-inset-bottom))] z-10 border-t border-zinc-200 bg-white">
             <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-3">
                 <div className="min-w-0">{left}</div>
                 {button}

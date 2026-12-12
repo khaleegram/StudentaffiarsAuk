@@ -152,7 +152,7 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
                     <div className="mt-5 text-center"><button onClick={() => confirm('Cancel this meeting? Members will be told.') && cancelDay(true)} className="min-h-10 text-sm font-medium text-rose-700">No class on this day</button></div>
 
                     <div className="fixed inset-x-0 bottom-[68px] z-10 px-3">
-                        <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-zinc-200 bg-white/95 px-4 py-2.5 shadow-[0_8px_24px_-8px_rgba(28,36,52,.25)] backdrop-blur">
+                        <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-2.5 shadow-[0_8px_24px_-8px_rgba(28,36,52,.25)]">
                             <div className="min-w-0 flex-1 leading-tight">
                                 <div className="text-[15px] font-bold text-zinc-900">{here} <span className="font-medium text-zinc-500">of {scoped.length} here</span></div>
                                 <div className="truncate text-xs text-zinc-400">{waiting ? `${waiting} waiting to send${online ? '…' : ' (offline)'}` : 'All saved'}</div>

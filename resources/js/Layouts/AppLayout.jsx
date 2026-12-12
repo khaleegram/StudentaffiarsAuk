@@ -46,7 +46,7 @@ function BottomNav() {
     const active = (href) => (href === '/dashboard' ? path === href : within(href));
 
     return (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 transform-gpu border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)]">
             <div className="mx-auto flex max-w-xl items-stretch">
                 {tabs.map(([label, href, icon]) => {
                     const on = active(href);
@@ -69,7 +69,8 @@ function AppBar({ wide }) {
     const { auth, unreadNotifications } = usePage().props;
     const initials = (auth.user?.name || '?').replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
     return (
-        <header className="sticky top-0 z-20 border-b border-zinc-200/70 bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <>
+        <header className="fixed inset-x-0 top-0 z-30 transform-gpu border-b border-zinc-200 bg-paper pt-[env(safe-area-inset-top)]">
             <div className={`mx-auto flex h-14 items-center gap-2.5 px-5 ${wide ? 'max-w-2xl lg:max-w-5xl lg:px-10' : 'max-w-2xl px-4'}`}>
                 <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2.5">
                     <img src="/images/logo-128.png" alt="Al-Qalam University" className="h-8 w-8 shrink-0" />
@@ -82,6 +83,9 @@ function AppBar({ wide }) {
                 <Link href="/profile" aria-label="My profile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-800 text-[12.5px] font-semibold text-white">{initials}</Link>
             </div>
         </header>
+        {/* The bar is fixed, so this keeps the page from starting underneath it. */}
+        <div aria-hidden="true" style={{ height: 'calc(3.5rem + 1px + env(safe-area-inset-top))' }} />
+        </>
     );
 }
 
