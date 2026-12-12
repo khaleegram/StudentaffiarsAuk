@@ -19,7 +19,7 @@
     <meta property="og:image" content="{{ url('/icons/icon-512.png') }}">
     <meta property="og:url" content="{{ url('/') }}">
     <meta name="twitter:card" content="summary">
-    <meta name="theme-color" content="#047857">
+    <meta name="theme-color" content="#faf8f4">
     <meta name="application-name" content="Student Affairs">
     <meta name="format-detection" content="telephone=no">
     <link rel="manifest" href="/manifest.webmanifest">

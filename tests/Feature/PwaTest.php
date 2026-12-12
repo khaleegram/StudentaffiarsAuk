@@ -38,4 +38,23 @@ class PwaTest extends TestCase
         $this->assertStringContainsString('application/xml', $r->headers->get('Content-Type'));
         $r->assertSee('/login', false)->assertSee('/register', false)->assertDontSee('/dashboard', false);
     }
+
+    public function test_public_pages_are_indexable_and_leak_no_private_data(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->get('/')->assertOk()->assertSee('Al-Qalam University, Katsina (AUK)', false)->assertSee('Debate Society')->assertSee('index, follow', false);
+        $this->get('/associations')->assertOk()->assertSee('Debate Society AUK')->assertSee('ItemList', false);
+        $this->get('/associations/debate-society')->assertOk()
+            ->assertSee('<title>Debate Society AUK | Student Association, Al-Qalam University Katsina</title>', false)
+            ->assertSee('Debate Society Weekly Meeting')->assertSee('"@type":"Event"', false)
+            ->assertDontSee('leader@example.test')->assertDontSee('Leader Demo')->assertDontSee('Coordinator Demo');
+        $this->get('/associations/nope')->assertNotFound();
+        $this->get('/sitemap.xml')->assertSee('/associations/debate-society', false);
+    }
+
+    public function test_signed_in_users_skip_the_landing_page(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->actingAs(\App\Models\User::where('email', 'student@example.test')->first())->get('/')->assertRedirect('/dashboard');
+    }
 }

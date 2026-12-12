@@ -1,6 +1,18 @@
 User-agent: *
-Allow: /login
-Allow: /register
-Disallow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /notifications
+Disallow: /requests
+Disallow: /proposals
+Disallow: /schedule
+Disallow: /programmes
+Disallow: /announcements
+Disallow: /files
+Disallow: /push
+Disallow: /webhooks
+Disallow: /invite
+Disallow: /reset-password
+Disallow: /forgot-password
 
 Sitemap: https://studentaffairs.loomis.digital/sitemap.xml
