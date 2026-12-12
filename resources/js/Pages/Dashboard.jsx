@@ -392,14 +392,46 @@ function LeaderHome({ p }) {
     );
 }
 
+/** A programme the coordinator runs: how full it is, then small icon actions. */
+function RunProgramme({ p }) {
+    const pct = p.capacity ? Math.min(100, Math.round((p.taken / p.capacity) * 100)) : null;
+    const acts = [['People', `/programmes/${p.id}/participants`, 'users'], ['Sessions', `/programmes/${p.id}`, 'calendar'], ['Edit', `/programmes/${p.id}/edit`, 'file'], ['Announce', '/announcements/create', 'megaphone']];
+    return (
+        <div className="panel rounded-xl p-4">
+            <Link href={`/programmes/${p.id}`} className="block">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <div className="text-[16px] font-semibold leading-snug text-zinc-900">{p.title}</div>
+                        <div className="mt-0.5 truncate text-[12.5px] text-zinc-500">{[p.by, p.when].filter(Boolean).join(' · ')}</div>
+                    </div>
+                    <Pill s={p.status} />
+                </div>
+                <div className="mt-4 flex items-end justify-between">
+                    <span className="text-[26px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-zinc-900">{p.taken}<span className="ml-1.5 text-[13px] font-normal tracking-normal text-zinc-500">{p.capacity ? `of ${p.capacity} places` : 'registered'}</span></span>
+                    {pct !== null && <span className="text-[12.5px] tabular-nums text-zinc-500">{pct}%</span>}
+                </div>
+                {pct !== null && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-100"><div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} /></div>}
+            </Link>
+            <div className="mt-4 flex justify-around border-t border-zinc-100 pt-4">
+                {acts.map(([label, href, icon]) => (
+                    <Link key={label} href={href} className="flex flex-col items-center gap-1.5">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100"><Glyph name={icon} weight="regular" className="h-[18px] w-[18px]" /></span>
+                        <span className="text-[11.5px] font-medium text-zinc-700">{label}</span>
+                    </Link>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 function CoordinatorHome({ p }) {
     return (
         <>
             <Title sub={`${plural(p.programmes.length, 'programme')} assigned to you`}>Your programmes</Title>
-            <div className="mt-6">
-                {p.programmes.length ? <Panel>{p.programmes.map((x) => <ProgrammeRow key={x.id} p={x} />)}</Panel> : <Empty>No programme is assigned to you yet.</Empty>}
-                {p.canCreate && <NewButton href="/programmes/create">New programme</NewButton>}
+            <div className="mt-6 space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+                {p.programmes.length ? p.programmes.map((x) => <RunProgramme key={x.id} p={x} />) : <div className="lg:col-span-2"><Empty>No programme is assigned to you yet.</Empty></div>}
             </div>
+            {p.canCreate && <NewButton href="/programmes/create">New programme</NewButton>}
             {p.groups.length > 0 && <Section title="Groups you coordinate"><RunList groups={p.groups} attendance={p.attendanceToday} /></Section>}
             <Setup />
         </>
@@ -408,29 +440,45 @@ function CoordinatorHome({ p }) {
 
 /* ---------- Student Affairs ---------- */
 
+/** The record at a glance: one line, not a row of cards. */
+function Glance({ t }) {
+    const items = [[t.associations, 'associations', '/admin/groups'], [t.clubs, 'clubs', '/admin/groups'], [t.open, 'programmes open', '/programmes'], [t.joined, 'places taken', '/admin/reports']];
+    return (
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[14.5px] text-zinc-600">
+            {items.map(([n, label, href]) => (
+                <Link key={label} href={href} className="whitespace-nowrap"><b className="font-semibold tabular-nums text-zinc-900">{n}</b> {label}</Link>
+            ))}
+        </p>
+    );
+}
+
+/** Round icon shortcuts for the office's everyday jobs. */
+function OfficeIcons() {
+    const items = [['Announce', '/announcements/create', 'megaphone'], ['New programme', '/programmes/create', 'plus'], ['Clubs', '/admin/groups', 'users'], ['People', '/admin/users', 'user'], ['Invite', '/admin/invitations', 'mail'], ['Reports', '/admin/reports', 'chart']];
+    return (
+        <nav aria-label="Shortcuts" className="mt-6 grid grid-cols-6 gap-1">
+            {items.map(([label, href, icon]) => (
+                <Link key={label} href={href} className="flex flex-col items-center gap-1.5 rounded-xl py-1.5 active:bg-zinc-100">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100"><Glyph name={icon} weight="regular" className="h-5 w-5" /></span>
+                    <span className="text-center text-[11px] font-medium leading-tight text-zinc-700">{label}</span>
+                </Link>
+            ))}
+        </nav>
+    );
+}
+
 function AdminHome({ p }) {
-    const t = p.totals;
     const w = p.waiting;
     const waiting = [
         ...w.clubs.map((c) => ({ href: '/admin/groups', title: c.name, sub: `New club · asked ${c.when}`, action: 'Review' })),
         ...w.proposals.map((x) => ({ href: `/proposals/${x.id}`, title: x.name, sub: `Proposal${x.by ? ` from ${x.by}` : ''} · ${x.when}`, action: 'Review' })),
         w.requests > 0 && { href: '/requests', title: plural(w.requests, 'help request'), sub: 'From students', action: 'Open' },
     ].filter(Boolean);
-    const total = (n, label, href) => (
-        <Link href={href} className="panel rounded-xl px-4 py-3.5 transition hover:border-zinc-300">
-            <div className="text-[24px] font-semibold tabular-nums tracking-[-0.02em] text-zinc-900">{n}</div>
-            <div className="mt-0.5 truncate text-[12.5px] text-zinc-500">{label}</div>
-        </Link>
-    );
     return (
         <>
             <Title>Programmes, associations and clubs</Title>
-            <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-                {total(t.associations, 'Associations', '/admin/groups')}
-                {total(t.clubs, 'Clubs', '/admin/groups')}
-                {total(t.open, 'Programmes open', '/programmes')}
-                {total(t.joined, 'Places taken', '/admin/reports')}
-            </div>
+            <Glance t={p.totals} />
+            <OfficeIcons />
 
             {waiting.length > 0 && (
                 <Section title="Waiting for you">
@@ -449,18 +497,26 @@ function AdminHome({ p }) {
                 </Section>
             )}
 
-            <div className="lg:grid lg:grid-cols-2 lg:gap-8">
-                <Section title="Programmes" more={{ href: '/programmes', label: 'See all' }}>
-                    {p.programmes.length ? <Panel>{p.programmes.map((x) => <ProgrammeRow key={x.id} p={x} />)}</Panel> : <Empty>No programmes yet.</Empty>}
-                    <NewButton href="/programmes/create">New programme</NewButton>
-                </Section>
-                <Section title="Associations" more={{ href: '/admin/groups', label: 'See all' }}>
-                    {p.associations.length
-                        ? <Panel>{p.associations.map((g) => <GroupRow key={g.id} g={{ ...g, label: g.clubs ? `${g.label} · ${plural(g.clubs, 'club')}` : g.label }} />)}</Panel>
-                        : <Empty>No associations yet.</Empty>}
-                    <NewButton href="/admin/groups">New association</NewButton>
-                </Section>
-            </div>
+            <Section title="Programmes" more={{ href: '/programmes', label: 'See all' }}>
+                {p.programmes.length ? <Panel>{p.programmes.map((x) => <ProgrammeRow key={x.id} p={x} />)}</Panel> : <Empty>No programmes yet.</Empty>}
+            </Section>
+
+            <Section title="Associations" more={{ href: '/admin/groups', label: 'See all' }}>
+                {p.associations.length ? (
+                    <div className="grid grid-cols-3 gap-x-3 gap-y-6 lg:grid-cols-8">
+                        {p.associations.map((g) => (
+                            <Link key={g.id} href={g.href} className="flex flex-col items-center text-center">
+                                {g.logo
+                                    ? <img src={g.logo} alt="" className="h-[4.5rem] w-[4.5rem] rounded-full bg-white object-cover shadow-sm ring-[1.5px] ring-gold-300" />
+                                    : <span className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white text-[19px] font-semibold tracking-wide text-brand-800 shadow-sm ring-[1.5px] ring-gold-300">{initials(g.name)}</span>}
+                                <span className="mt-2.5 line-clamp-2 text-[13px] font-medium leading-tight text-zinc-900">{g.name}</span>
+                                <span className="mt-1 text-[11.5px] text-zinc-500">{plural(g.members, 'member')}{g.clubs ? ` · ${plural(g.clubs, 'club')}` : ''}</span>
+                            </Link>
+                        ))}
+                    </div>
+                ) : <Empty>No associations yet.</Empty>}
+                <NewButton href="/admin/groups">New association</NewButton>
+            </Section>
             <Setup />
         </>
     );
