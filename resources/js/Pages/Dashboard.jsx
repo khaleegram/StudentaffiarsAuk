@@ -1,189 +1,367 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Badge, Button, Card, Empty, Icon, List, Row, Section, StatusBadge, Stat, Tile } from '../Components/ui';
+import { Flash } from '../Layouts/AppLayout';
+import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
+import { Icon, STATUS } from '../Components/ui';
 
-function Dues({ dues }) {
-    return dues.map((d) => (
-        <Link key={d.id} href={d.href} className="lift mb-3 flex items-center gap-3 rounded-2xl bg-amber-100 p-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><Icon name="wallet" /></span>
-            <span className="flex-1 text-[15px] font-semibold leading-snug text-amber-950">{d.text}</span>
-            <span className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-bold text-white">Pay</span>
-        </Link>
-    ));
-}
+/*
+ * Home screen. One direction for every role:
+ * a deep AUK-green header holding the one thing that matters most right now,
+ * a floating row of actions, then calm white lists on ivory.
+ * Green is the only accent; gold is kept for highlights.
+ */
 
-function NextUp({ next, empty }) {
-    if (!next) return empty ? <div className="lift rounded-2xl bg-emerald-700 p-4 text-white"><div className="text-sm font-semibold text-emerald-100">Next up</div><div className="mt-1 text-lg font-bold">Nothing scheduled yet</div><div className="mt-1 text-emerald-100">{empty}</div></div> : null;
+const ROLE = { student: 'Student', leader: 'Student leader', coordinator: 'Programme coordinator', admin: 'Student Affairs' };
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const toDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+
+/* ---------- Header ---------- */
+
+function Hero({ children }) {
+    const { auth, unreadNotifications } = usePage().props;
+    const name = (auth.user?.name || '').trim();
+    const first = name.split(' ')[0] || 'there';
+    const hour = new Date().getHours();
+    const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
     return (
-        <div className="lift rounded-2xl bg-emerald-700 p-4 text-white">
-            <div className="text-sm font-semibold text-emerald-100">Next up</div>
-            <div className="mt-0.5 text-lg font-bold leading-snug">{next.title}</div>
-            <div className="mt-2 space-y-1 text-sm text-emerald-50">
-                <div className="flex items-center gap-2"><Icon name="clock" className="h-5 w-5" />{next.when}</div>
-                {next.where && <div className="flex items-center gap-2"><Icon name="pin" className="h-5 w-5" />{next.where}</div>}
+        <header className="hero-green relative overflow-hidden rounded-b-[2rem] text-white">
+            <div className="star-lattice pointer-events-none absolute inset-0" aria-hidden="true" />
+            <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-gold-300/10 blur-3xl" aria-hidden="true" />
+            <div className="relative mx-auto max-w-2xl px-4 pb-14 pt-[max(0.9rem,env(safe-area-inset-top))]">
+                <div className="flex items-center gap-2.5">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm"><img src="/images/logo-128.png" alt="Al-Qalam University" className="h-full w-full object-contain" /></span>
+                    <div className="min-w-0 flex-1 leading-tight">
+                        <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.16em] text-gold-200/90">Al-Qalam University</div>
+                        <div className="truncate text-[15px] font-bold">Student Affairs</div>
+                    </div>
+                    <Link href="/notifications" aria-label={unreadNotifications ? `Alerts, ${unreadNotifications} unread` : 'Alerts'} className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10 ring-1 ring-inset ring-white/15 active:bg-white/20">
+                        <Icon name="bell" className="h-5 w-5" />
+                        {unreadNotifications > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-gold-300 ring-2 ring-brand-800" />}
+                    </Link>
+                    <Link href="/profile" aria-label="My profile" className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-300 text-[15px] font-bold text-brand-950 active:bg-gold-400">{(first[0] || '?').toUpperCase()}</Link>
+                </div>
+
+                <div className="mt-6">
+                    <p className="text-sm text-white/70">{hello},</p>
+                    <h1 className="text-[1.8rem] font-bold leading-tight tracking-tight">{first}</h1>
+                    <p className="mt-1 text-[13px] text-white/60">{date} · {ROLE[auth.user?.role]}</p>
+                </div>
+
+                {children && <div className="mt-5 space-y-3">{children}</div>}
             </div>
-            <Button href={`/programmes/${next.id}`} variant="light" className="mt-3 w-full">View details</Button>
-        </div>
+        </header>
     );
 }
 
-function Meetings({ meetings }) {
-    if (!meetings?.length) return null;
+const Eyebrow = ({ children, className = '' }) => <div className={`text-[11px] font-bold uppercase tracking-[0.14em] ${className}`}>{children}</div>;
+
+/** The single most useful next thing, inside the green header. */
+function UpNext({ item, emptyHint, emptyHref, emptyLabel }) {
+    if (!item) {
+        return (
+            <div className="rounded-2xl bg-white/[0.08] p-4 ring-1 ring-inset ring-white/15">
+                <Eyebrow className="text-gold-200">Up next</Eyebrow>
+                <div className="mt-1.5 text-lg font-bold">Nothing scheduled yet</div>
+                <p className="mt-0.5 text-sm text-white/70">{emptyHint}</p>
+                {emptyHref && <Link href={emptyHref} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-gold-300 px-4 text-sm font-bold text-brand-950 active:bg-gold-400">{emptyLabel}<Icon name="arrow" className="h-4 w-4" /></Link>}
+            </div>
+        );
+    }
     return (
-        <Section title="Coming up in your groups">
-            <List>{meetings.map((m, i) => <Row key={i} href={m.url} icon="calendar" tone="sky" title={`${m.group}: ${m.title}`} meta={`${m.day} · ${m.time}${m.venue ? ` · ${m.venue}` : ''}`} />)}</List>
-        </Section>
+        <Link href={item.href} className="block rounded-2xl bg-white/[0.08] p-4 ring-1 ring-inset ring-white/15 transition-colors active:bg-white/[0.14]">
+            <div className="flex items-center justify-between gap-2">
+                <Eyebrow className="text-gold-200">Up next</Eyebrow>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white/90">{item.day}</span>
+            </div>
+            <div className="mt-2 text-[1.15rem] font-bold leading-snug">{item.title}</div>
+            {item.sub && <div className="text-sm text-white/70">{item.sub}</div>}
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-white/85">
+                {item.time && <span className="flex items-center gap-1.5"><Icon name="clock" className="h-4 w-4 text-gold-200" />{item.time}</span>}
+                {item.where && <span className="flex items-center gap-1.5"><Icon name="pin" className="h-4 w-4 text-gold-200" />{item.where}</span>}
+            </div>
+        </Link>
     );
 }
 
-function AttendanceToday({ items }) {
-    if (!items?.length) return null;
+/** On a meeting day: the call to take attendance. */
+function AttendanceCall({ a }) {
     return (
-        <div className="mb-5 space-y-3">
-            {items.map((a, i) => (
-                <Link key={i} href={a.url} className="lift flex items-center gap-3 rounded-3xl bg-emerald-700 p-4 text-white active:scale-[0.98]">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20"><Icon name="check" /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-emerald-100">Today · {a.when}</span><span className="block truncate text-lg font-bold">Take attendance: {a.group}</span>{a.taken > 0 && <span className="block text-sm text-emerald-100">{a.taken} marked here so far</span>}</span>
-                    <Icon name="chevron" className="h-6 w-6 shrink-0" />
+        <Link href={a.url} className="flex items-center gap-3 rounded-2xl bg-gold-300 p-3.5 text-brand-950 shadow-lg shadow-black/10 active:bg-gold-400">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-950/10"><Icon name="check" /></span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-brand-900/70">Today · {a.when}</span>
+                <span className="block truncate text-base font-bold">Take attendance: {a.group}</span>
+                {a.taken > 0 && <span className="block text-xs font-semibold text-brand-900/70">{a.taken} marked so far</span>}
+            </span>
+            <Icon name="chevron" className="h-5 w-5 shrink-0" />
+        </Link>
+    );
+}
+
+/** A row of key numbers inside the header; each one opens its list. */
+function Numbers({ items }) {
+    const cols = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }[items.length];
+    return (
+        <div className={`grid ${cols} rounded-2xl bg-white/[0.07] py-3 ring-1 ring-inset ring-white/10`}>
+            {items.map(([n, label, href], i) => (
+                <Link key={label} href={href} className={`px-1.5 text-center ${i ? 'border-l border-white/10' : ''}`}>
+                    <div className="text-[1.6rem] font-bold leading-none tabular-nums">{n ?? 0}</div>
+                    <div className="mt-1.5 text-[11px] font-medium leading-tight text-white/65">{label}</div>
                 </Link>
             ))}
         </div>
     );
 }
 
+/* ---------- Body ---------- */
+
+/** Floating card of shortcuts that overlaps the bottom of the header. */
+function Actions({ items }) {
+    return (
+        <div className="float-shadow relative -mt-10 rounded-[1.4rem] bg-white p-1.5">
+            <div className="grid grid-cols-4">
+                {items.filter(Boolean).map(([label, href, icon, badge]) => (
+                    <Link key={label} href={href} className="flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 active:bg-brand-50">
+                        <span className="relative flex h-11 w-11 items-center justify-center rounded-[0.9rem] bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
+                            <Icon name={icon} className="h-[22px] w-[22px]" />
+                            {badge > 0 && <span className="absolute -right-1.5 -top-1.5 min-w-[1.15rem] rounded-full bg-gold-500 px-1 text-center text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-white">{badge > 9 ? '9+' : badge}</span>}
+                        </span>
+                        <span className="text-center text-[12px] font-semibold leading-tight text-ink">{label}</span>
+                    </Link>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function Body({ actions, children }) {
+    return (
+        <div className="mx-auto max-w-2xl px-4">
+            <Actions items={actions} />
+            <div className="mt-3"><InstallBanner /><AlertsBanner /><Flash /></div>
+            {children}
+        </div>
+    );
+}
+
+function Block({ title, more, children }) {
+    return (
+        <section className="mt-6">
+            <div className="mb-2.5 flex items-baseline justify-between px-1">
+                <h2 className="text-[1.05rem] font-bold tracking-tight text-ink">{title}</h2>
+                {more && <Link href={more.href} className="text-[13px] font-semibold text-brand-700">{more.label ?? 'See all'}</Link>}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+const Sheet = ({ children }) => <div className="card-shadow divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.03]">{children}</div>;
+
+function Item({ href, lead, title, meta, right }) {
+    return (
+        <Link href={href} className="flex min-h-[3.9rem] items-center gap-3 px-3.5 py-3 active:bg-gray-50">
+            {lead}
+            <div className="min-w-0 flex-1">
+                <div className="truncate text-[15px] font-semibold text-ink">{title}</div>
+                {meta && <div className="mt-0.5 truncate text-[13px] text-gray-500">{meta}</div>}
+            </div>
+            {right ?? <Icon name="chevron" className="h-4 w-4 shrink-0 text-gray-300" />}
+        </Link>
+    );
+}
+
+const Lead = ({ icon }) => <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name={icon} className="h-5 w-5" /></span>;
+
+function DateLead({ iso }) {
+    if (!iso) return <Lead icon="calendar" />;
+    const d = toDate(iso);
+    return (
+        <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 leading-none ring-1 ring-inset ring-brand-100">
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-brand-600">{WEEKDAY[d.getDay()]}</span>
+            <span className="mt-0.5 text-[17px] font-bold text-brand-800">{d.getDate()}</span>
+        </span>
+    );
+}
+
+function Status({ status }) {
+    const [tone, label] = STATUS[status] ?? ['gray', status];
+    const dot = { emerald: 'bg-emerald-500', amber: 'bg-amber-500', sky: 'bg-sky-500', rose: 'bg-rose-500' }[tone] ?? 'bg-gray-400';
+    return <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-gray-600"><span className={`h-2 w-2 rounded-full ${dot}`} />{label}</span>;
+}
+
+function Quiet({ icon, title, hint, action }) {
+    return (
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white/50 px-4 py-6 text-center">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name={icon} className="h-5 w-5" /></span>
+            <div className="mt-2.5 font-semibold text-ink">{title}</div>
+            {hint && <p className="mx-auto mt-1 max-w-xs text-sm text-gray-500">{hint}</p>}
+            {action && <Link href={action.href} className="mt-3 inline-flex min-h-10 items-center rounded-full bg-brand-700 px-4 text-sm font-bold text-white active:bg-brand-800">{action.label}</Link>}
+        </div>
+    );
+}
+
+function Dues({ dues }) {
+    if (!dues?.length) return null;
+    return (
+        <div className="space-y-2.5">
+            {dues.map((d) => (
+                <Link key={d.id} href={d.href} className="card-shadow flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-gold-200">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-100 text-gold-700"><Icon name="wallet" className="h-5 w-5" /></span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-gold-700">Payment due</span>
+                        <span className="block text-[15px] font-semibold leading-snug text-ink">{d.text}</span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-brand-700 px-4 py-2 text-sm font-bold text-white">Pay</span>
+                </Link>
+            ))}
+        </div>
+    );
+}
+
+function Meetings({ meetings, more }) {
+    if (!meetings?.length) return null;
+    return (
+        <Block title="Coming up" more={more}>
+            <Sheet>{meetings.map((m, i) => <Item key={i} href={m.url} lead={<DateLead iso={m.date} />} title={m.group} meta={`${['Today', 'Tomorrow'].includes(m.day) ? `${m.day} · ` : ''}${m.title} · ${m.time}${m.venue ? ` · ${m.venue}` : ''}`} />)}</Sheet>
+        </Block>
+    );
+}
+
 function News({ news }) {
     return (
-        <Section title="Latest news" action={{ href: '/announcements', label: 'See all' }}>
-            {news.length ? <List>{news.map((a) => <Row key={a.id} href={`/announcements/${a.id}`} icon="megaphone" tone="rose" title={a.title} meta={a.meta} />)}</List> : <Empty icon="megaphone" title="No news yet" hint="Announcements from Student Affairs will show up here." />}
-        </Section>
+        <Block title="Latest news" more={news.length ? { href: '/announcements' } : null}>
+            {news.length
+                ? <Sheet>{news.map((a) => <Item key={a.id} href={`/announcements/${a.id}`} lead={<Lead icon="megaphone" />} title={a.title} meta={a.meta} />)}</Sheet>
+                : <Quiet icon="megaphone" title="No news yet" hint="Announcements from Student Affairs will show up here." />}
+        </Block>
     );
 }
 
-function StudentHome({ p, name }) {
+/* ---------- Next-up helpers ---------- */
+
+function fromSession(n) {
+    if (!n) return null;
+    const cut = n.when.lastIndexOf(', ');
+    return { href: `/programmes/${n.id}`, title: n.programme ?? n.title, sub: n.session, day: cut > 0 ? n.when.slice(0, cut) : n.when, time: cut > 0 ? n.when.slice(cut + 2) : null, where: n.where, date: n.date };
+}
+const fromMeeting = (m) => m && { href: m.url, title: m.group, sub: m.title, day: m.day, time: m.time, where: m.venue, date: m.date };
+
+/** The earliest of the next programme session and the next group meeting. */
+function pickNext(next, meetings = []) {
+    const s = fromSession(next), m = fromMeeting(meetings[0]);
+    if (s && m) return (m.date && s.date && m.date < s.date) ? [m, meetings.slice(1)] : [s, meetings];
+    return s ? [s, meetings] : m ? [m, meetings.slice(1)] : [null, meetings];
+}
+
+/* ---------- Roles ---------- */
+
+function StudentHome({ p }) {
+    const [up, rest] = pickNext(p.next, p.meetings);
     return (
         <>
-            <Dues dues={p.dues} />
-            <NextUp next={p.next} empty="Join a programme and your sessions will appear here." />
-            <Meetings meetings={p.meetings} />
-            <Section title="What do you want to do?">
-                <div className="grid grid-cols-2 gap-3">
-                    <Tile href="/programmes" icon="grid" tone="emerald" label="Join a programme" hint="Browse what's open" />
-                    <Tile href="/schedule" icon="calendar" tone="indigo" label="My schedule" hint="Classes and events" />
-                    <Tile href="/requests/new" icon="chat" tone="amber" label="Get help" hint="Request or complaint" />
-                    <Tile href="/announcements" icon="megaphone" tone="rose" label="News" hint="Latest announcements" />
-                </div>
-            </Section>
-            <Section title="Clubs and associations">
-                <List>
-                    <Row href="/groups" icon="users" tone="violet" title="Find a club or association" meta="Join one that fits you" />
-                    <Row href="/my-groups" icon="heart" tone="rose" title="My groups" meta={p.groups ? `You are in ${p.groups} group${p.groups === 1 ? '' : 's'}` : 'You have not joined any yet'} />
-                </List>
-            </Section>
-            <Section title="My programmes" action={{ href: '/programmes?scope=mine', label: 'See all' }}>
-                {p.programmes.length ? <List>{p.programmes.map((r) => <Row key={r.id} href={`/programmes/${r.id}`} icon="grid" tone="emerald" title={r.title} meta={r.meta} right={<StatusBadge status={r.status} />} />)}</List>
-                    : <Empty icon="grid" title="You haven't joined anything yet" hint="Find a club, class or event you like." action={<Button href="/programmes">Browse programmes</Button>} />}
-            </Section>
-            <News news={p.news} />
+            <Hero><UpNext item={up} emptyHint="Join a programme or a club and your next class shows here." emptyHref="/programmes" emptyLabel="Browse programmes" /></Hero>
+            <Body actions={[['Programmes', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Schedule', '/schedule', 'calendar'], ['Get help', '/requests/new', 'chat']]}>
+                <Dues dues={p.dues} />
+                <Meetings meetings={rest} more={{ href: '/my-groups', label: 'My groups' }} />
+                <Block title="My programmes" more={p.programmes.length ? { href: '/programmes?scope=mine' } : null}>
+                    {p.programmes.length
+                        ? <Sheet>{p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" />} title={r.title} meta={r.meta} right={<Status status={r.status} />} />)}</Sheet>
+                        : <Quiet icon="grid" title="You haven't joined anything yet" hint="Classes, events and trainings open to you are listed under Programmes." action={{ href: '/programmes', label: 'Browse programmes' }} />}
+                </Block>
+                {!p.groups && (
+                    <Block title="Clubs and associations">
+                        <Link href="/groups" className="card-shadow flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-black/[0.03] active:bg-gray-50">
+                            <Lead icon="users" />
+                            <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-ink">Find your people</span><span className="block text-[13px] text-gray-500">Join a club or association that fits you</span></span>
+                            <Icon name="chevron" className="h-4 w-4 shrink-0 text-gray-300" />
+                        </Link>
+                    </Block>
+                )}
+                <News news={p.news} />
+            </Body>
         </>
     );
 }
 
-function LeaderHome({ p, name }) {
+function LeaderHome({ p }) {
+    const c = p.counts;
     return (
         <>
-            <Dues dues={p.dues} />
-            <AttendanceToday items={p.attendanceToday} />
-            <div className="grid grid-cols-2 gap-3">
-                <Stat value={p.counts.groups} label="Groups I lead" tone="violet" icon="users" />
-                <Stat value={p.counts.join_requests} label="Join requests" tone="rose" icon="heart" />
-                <Stat value={p.counts.programmes} label="Programmes" tone="emerald" icon="grid" />
-                <Stat value={p.counts.proposals_pending} label="Proposals in review" tone="amber" icon="file" />
-            </div>
-            <Section title="Quick actions">
-                <div className="grid grid-cols-2 gap-3">
-                    <Tile href="/my-groups" icon="users" tone="violet" label="My groups" hint="Members and requests" badge={p.counts.join_requests} />
-                    {p.canStartClub && <Tile href="/clubs/new" icon="plus" tone="rose" label="Start a club" hint="Under your association" />}
-                    <Tile href="/programmes/create" icon="grid" tone="emerald" label="New programme" hint="Add a draft" />
-                    <Tile href="/proposals/new" icon="file" tone="indigo" label="Send a proposal" hint="Ask for approval" />
-                    <Tile href="/announcements/create" icon="megaphone" tone="rose" label="Announce" hint="Tell your members" />
-                    <Tile href="/proposals" icon="chart" tone="violet" label="My proposals" hint="See the status" />
-                </div>
-            </Section>
-            <Meetings meetings={p.meetings} />
-            <Section title="Our programmes" action={{ href: '/programmes?scope=mine', label: 'See all' }}>
-                {p.programmes.length ? <List>{p.programmes.map((r) => <Row key={r.id} href={`/programmes/${r.id}`} icon="grid" tone="emerald" title={r.title} right={<StatusBadge status={r.status} />} />)}</List> : <Empty icon="grid" title="No programmes yet" hint="Create one, or send a proposal to Student Affairs." />}
-            </Section>
-            <News news={p.news} />
+            <Hero>
+                {p.attendanceToday?.map((a, i) => <AttendanceCall key={i} a={a} />)}
+                <Numbers items={[[c.groups, 'Groups I lead', '/my-groups'], [c.join_requests, 'Join requests', '/my-groups'], [c.programmes, 'Programmes', '/programmes?scope=mine'], [c.proposals_pending, 'In review', '/proposals']]} />
+            </Hero>
+            <Body actions={[
+                ['My groups', '/my-groups', 'users', c.join_requests], ['New programme', '/programmes/create', 'plus'], ['Announce', '/announcements/create', 'megaphone'], ['Proposals', '/proposals', 'file'],
+                ...(p.canStartClub ? [['Start a club', '/clubs/new', 'flag'], ['Find groups', '/groups', 'search'], ['Schedule', '/schedule', 'calendar'], ['Get help', '/requests/new', 'chat']] : []),
+            ]}>
+                <Dues dues={p.dues} />
+                <Meetings meetings={p.meetings} />
+                <Block title="Our programmes" more={p.programmes.length ? { href: '/programmes?scope=mine' } : null}>
+                    {p.programmes.length
+                        ? <Sheet>{p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" />} title={r.title} right={<Status status={r.status} />} />)}</Sheet>
+                        : <Quiet icon="grid" title="No programmes yet" hint="Create one, or send a proposal to Student Affairs." action={{ href: '/programmes/create', label: 'New programme' }} />}
+                </Block>
+                <News news={p.news} />
+            </Body>
         </>
     );
 }
 
-function CoordinatorHome({ p, name }) {
+function CoordinatorHome({ p }) {
     return (
         <>
-            <AttendanceToday items={p.attendanceToday} />
-            <div className="mb-5 grid grid-cols-2 gap-3">
-                <Stat value={p.counts.programmes} label="Programmes" tone="sky" icon="grid" />
-                <Stat value={p.counts.participants} label="Participants" tone="emerald" icon="users" />
-            </div>
-            <NextUp next={p.next} />
-            <Section title="Assigned programmes" action={{ href: '/programmes', label: 'See all' }}>
-                {p.programmes.length ? <List>{p.programmes.map((r) => <Row key={r.id} href={`/programmes/${r.id}`} icon="grid" tone="sky" title={r.title} meta={`${r.taken} participant${r.taken === 1 ? '' : 's'}`} right={<StatusBadge status={r.status} />} />)}</List>
-                    : <Empty icon="grid" title="No programmes assigned" hint="Student Affairs will assign programmes to you." />}
-            </Section>
-            <Section title="Quick actions">
-                <div className="grid grid-cols-2 gap-3">
-                    <Tile href="/announcements/create" icon="megaphone" tone="rose" label="Message participants" hint="Send an announcement" />
-                    <Tile href="/schedule" icon="calendar" tone="indigo" label="Schedule" hint="Upcoming sessions" />
-                    <Tile href="/programmes/create" icon="plus" tone="emerald" label="New programme" hint="For a group you coordinate" />
-                </div>
-            </Section>
-            <News news={p.news} />
+            <Hero>
+                {p.attendanceToday?.length ? p.attendanceToday.map((a, i) => <AttendanceCall key={i} a={a} />) : <UpNext item={fromSession(p.next)} emptyHint="Sessions for the programmes you coordinate will show here." />}
+                <Numbers items={[[p.counts.programmes, 'Programmes', '/programmes'], [p.counts.participants, 'Participants', '/programmes']]} />
+            </Hero>
+            <Body actions={[['Programmes', '/programmes', 'grid'], ['Schedule', '/schedule', 'calendar'], ['Announce', '/announcements/create', 'megaphone'], ['New programme', '/programmes/create', 'plus']]}>
+                <Block title="Assigned programmes" more={p.programmes.length ? { href: '/programmes' } : null}>
+                    {p.programmes.length
+                        ? <Sheet>{p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" />} title={r.title} meta={`${r.taken} participant${r.taken === 1 ? '' : 's'}`} right={<Status status={r.status} />} />)}</Sheet>
+                        : <Quiet icon="grid" title="No programmes assigned" hint="Student Affairs will assign programmes to you." />}
+                </Block>
+                <News news={p.news} />
+            </Body>
         </>
     );
 }
 
 function AdminHome({ p }) {
+    const c = p.counts;
+    const waiting = p.proposals.length + p.requests.length;
     return (
         <>
-            <h1 className="text-2xl font-bold text-gray-900">Student Affairs</h1>
-            <p className="mb-5 mt-1 text-gray-500">Overview of the platform.</p>
-            <div className="grid grid-cols-2 gap-3">
-                <Stat value={p.counts.students} label="Students" tone="emerald" icon="users" />
-                <Stat value={p.counts.programmes} label="Programmes" tone="sky" icon="grid" />
-                <Stat value={p.counts.pending_proposals} label="Proposals to review" tone="amber" icon="file" />
-                <Stat value={p.counts.open_requests} label="Open requests" tone="rose" icon="chat" />
-            </div>
-            <Section title="Needs your attention">
-                {p.proposals.length + p.requests.length ? (
-                    <List>
-                        {p.proposals.map((x) => <Row key={`p${x.id}`} href={`/proposals/${x.id}`} icon="file" tone="amber" title={x.title} meta={`Proposal · ${x.meta}`} />)}
-                        {p.requests.map((x) => <Row key={`r${x.id}`} href={`/requests/${x.id}`} icon="chat" tone="rose" title={x.title} meta={x.meta} />)}
-                    </List>
-                ) : <Empty icon="check" title="All caught up" hint="No pending proposals or requests." />}
-            </Section>
-            <Section title="Quick actions">
-                <div className="grid grid-cols-2 gap-3">
-                    <Tile href="/admin/groups" icon="heart" tone="rose" label="Clubs" hint="Clubs and associations" badge={p.counts.pending_groups} />
-                    <Tile href="/programmes/create" icon="plus" tone="emerald" label="New programme" hint="Create and publish" />
-                    <Tile href="/announcements/create" icon="megaphone" tone="amber" label="Announce" hint="Message students" />
-                    <Tile href="/admin/users" icon="users" tone="indigo" label="People" hint="Accounts and roles" />
-                    <Tile href="/admin/reports" icon="chart" tone="violet" label="Reports" hint="Numbers and revenue" />
-                </div>
-            </Section>
-            <News news={p.news} />
+            <Hero>
+                <Numbers items={[[c.students, 'Students', '/admin/users'], [c.programmes, 'Programmes', '/programmes'], [c.open_requests, 'Requests', '/requests'], [c.pending_proposals, 'Proposals', '/proposals']]} />
+            </Hero>
+            <Body actions={[
+                ['Clubs', '/admin/groups', 'users', c.pending_groups], ['New programme', '/programmes/create', 'plus'], ['Announce', '/announcements/create', 'megaphone'], ['People', '/admin/users', 'user'],
+                ['Invite', '/admin/invitations', 'mail'], ['Coordinators', '/admin/coordinators', 'shield'], ['Reports', '/admin/reports', 'chart'], ['Activity', '/admin/audit', 'file'],
+            ]}>
+                <Block title="Needs your attention">
+                    {waiting
+                        ? <Sheet>
+                            {p.proposals.map((x) => <Item key={`p${x.id}`} href={`/proposals/${x.id}`} lead={<Lead icon="file" />} title={x.title} meta={`Proposal · ${x.meta}`} />)}
+                            {p.requests.map((x) => <Item key={`r${x.id}`} href={`/requests/${x.id}`} lead={<Lead icon="chat" />} title={x.title} meta={x.meta} />)}
+                        </Sheet>
+                        : <Quiet icon="check" title="All caught up" hint="No proposals or requests are waiting." />}
+                </Block>
+                <News news={p.news} />
+            </Body>
         </>
     );
 }
 
 export default function Dashboard(props) {
-    const { auth } = usePage().props;
-    const name = auth.user.name;
     return (
         <>
             <Head title="Home" />
-            {props.role === 'student' && <StudentHome p={props} name={name} />}
-            {props.role === 'leader' && <LeaderHome p={props} name={name} />}
-            {props.role === 'coordinator' && <CoordinatorHome p={props} name={name} />}
+            {props.role === 'student' && <StudentHome p={props} />}
+            {props.role === 'leader' && <LeaderHome p={props} />}
+            {props.role === 'coordinator' && <CoordinatorHome p={props} />}
             {props.role === 'admin' && <AdminHome p={props} />}
         </>
     );

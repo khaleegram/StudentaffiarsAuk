@@ -27,6 +27,9 @@ const ICONS = {
     chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
     heart: 'M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',
     logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+    mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+    flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+    arrow: 'M5 12h14M13 6l6 6-6 6',
 };
 
 export function Icon({ name, className = 'h-6 w-6' }) {
@@ -94,7 +97,7 @@ export function Badge({ tone = 'gray', children }) {
     return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-bold ${TONES[tone].soft}`}>{children}</span>;
 }
 
-const STATUS = {
+export const STATUS = {
     open: ['emerald', 'Open'], closed: ['gray', 'Closed'], draft: ['amber', 'Draft'], archived: ['gray', 'Archived'],
     confirmed: ['emerald', 'Registered'], pending_payment: ['amber', 'Payment needed'], cancelled: ['gray', 'Cancelled'],
     submitted: ['sky', 'Under review'], approved: ['emerald', 'Approved'], rejected: ['rose', 'Not approved'],

@@ -25,7 +25,7 @@ export function InstallBanner() {
                 <img src="/icons/icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1 text-sm font-bold leading-tight text-gray-900">Add to your home screen<span className="block text-xs font-medium text-gray-500">Opens like an app, loads faster</span></div>
                 {prompt
-                    ? <button onClick={prompt} className="min-h-10 shrink-0 rounded-full bg-emerald-600 px-4 text-sm font-bold text-white active:scale-95">Install</button>
+                    ? <button onClick={prompt} className="min-h-10 shrink-0 rounded-full bg-brand-700 px-4 text-sm font-bold text-white active:scale-95">Install</button>
                     : <button onClick={() => setShowSteps((v) => !v)} className="min-h-10 shrink-0 rounded-full bg-emerald-100 px-4 text-sm font-bold text-emerald-800 active:scale-95">{showSteps ? 'Hide' : 'How'}</button>}
                 <button onClick={() => setHidden(true)} aria-label="Dismiss" className="flex h-10 w-8 shrink-0 items-center justify-center text-lg text-gray-400">✕</button>
             </div>
@@ -72,9 +72,9 @@ export function AlertsBanner() {
     return (
         <div role="region" aria-label="Turn on alerts" className="lift mb-3 rounded-2xl bg-white p-2.5 ring-1 ring-black/[0.04]">
             <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><Icon name="bell" className="h-5 w-5" /></span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="bell" className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1 text-sm font-bold leading-tight text-gray-900">{state === 'blocked' ? 'Alerts are blocked' : 'Turn on alerts'}<span className="block text-xs font-medium text-gray-500">{state === 'blocked' ? 'Allow Notifications in site settings, then reload' : 'News and approvals, even when closed'}</span></div>
-                {state === 'ask' && <button onClick={allow} disabled={busy} className="min-h-10 shrink-0 rounded-full bg-indigo-600 px-4 text-sm font-bold text-white active:scale-95 disabled:opacity-60">Allow</button>}
+                {state === 'ask' && <button onClick={allow} disabled={busy} className="min-h-10 shrink-0 rounded-full bg-brand-700 px-4 text-sm font-bold text-white active:scale-95 disabled:opacity-60">Allow</button>}
                 <button onClick={() => setHidden(true)} aria-label="Dismiss" className="flex h-10 w-8 shrink-0 items-center justify-center text-lg text-gray-400">✕</button>
             </div>
         </div>

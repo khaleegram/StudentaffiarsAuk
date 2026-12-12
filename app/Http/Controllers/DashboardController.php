@@ -62,7 +62,7 @@ class DashboardController extends Controller
         $ids = Registration::where('user_id', $u->id)->where('status', 'confirmed')->pluck('programme_id')->merge(Programme::where('coordinator_id', $u->id)->pluck('id'));
         $s = ProgrammeSession::with('programme:id,title')->whereIn('programme_id', $ids)->where('starts_at', '>=', now())->orderBy('starts_at')->first();
 
-        return $s ? ['id' => $s->programme_id, 'title' => $s->programme->title.' · '.$s->title, 'when' => ($s->starts_at->isToday() ? 'Today' : $s->starts_at->format('D, j M')).', '.$s->starts_at->format('g:i A'), 'where' => $s->venue] : null;
+        return $s ? ['id' => $s->programme_id, 'title' => $s->programme->title.' · '.$s->title, 'when' => ($s->starts_at->isToday() ? 'Today' : $s->starts_at->format('D, j M')).', '.$s->starts_at->format('g:i A'), 'where' => $s->venue, 'programme' => $s->programme->title, 'session' => $s->title, 'date' => $s->starts_at->toDateString()] : null;
     }
 
     private function news(User $u)

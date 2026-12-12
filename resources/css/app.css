@@ -3,9 +3,30 @@
 html { font-size: 15px; }
 
 @theme {
-    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --color-ink: #1c2434;
-    --color-paper: #faf8f4;
+    --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --color-ink: #17211c;
+    --color-paper: #f5f3ee;
+    --color-brand-50: #eef5f0;
+    --color-brand-100: #d6e8dc;
+    --color-brand-200: #afd1bb;
+    --color-brand-300: #7fb393;
+    --color-brand-400: #4f926c;
+    --color-brand-500: #2f7550;
+    --color-brand-600: #1f5f3f;
+    --color-brand-700: #174c33;
+    --color-brand-800: #123d29;
+    --color-brand-900: #0d2e1f;
+    --color-brand-950: #08211a;
+    --color-gold-50: #fbf8ee;
+    --color-gold-100: #f4ecd2;
+    --color-gold-200: #e9d9a6;
+    --color-gold-300: #dcc278;
+    --color-gold-400: #cfab55;
+    --color-gold-500: #b8913b;
+    --color-gold-600: #97742e;
+    --color-gold-700: #775a26;
+    --color-gold-800: #5e4720;
+    --color-gold-900: #4a381b;
     --color-indigo-50: #eef3fd;
     --color-indigo-100: #d9e4fa;
     --color-indigo-200: #b9cdf3;
@@ -46,26 +67,26 @@ html { font-size: 15px; }
     --color-rose-700: #962f26;
     --color-rose-800: #7a2822;
     --color-rose-900: #64231e;
-    --color-emerald-50: #eff8ee;
-    --color-emerald-100: #d9edd5;
-    --color-emerald-200: #b6dbb0;
-    --color-emerald-300: #86c07f;
-    --color-emerald-400: #5da356;
-    --color-emerald-500: #438a40;
-    --color-emerald-600: #357334;
-    --color-emerald-700: #2c5e2d;
-    --color-emerald-800: #254d26;
-    --color-emerald-900: #1f3f20;
-    --color-teal-50: #eff8ee;
-    --color-teal-100: #d9edd5;
-    --color-teal-200: #b6dbb0;
-    --color-teal-300: #86c07f;
-    --color-teal-400: #5da356;
-    --color-teal-500: #438a40;
-    --color-teal-600: #357334;
-    --color-teal-700: #2c5e2d;
-    --color-teal-800: #254d26;
-    --color-teal-900: #1f3f20;
+    --color-emerald-50: #eef5f0;
+    --color-emerald-100: #d6e8dc;
+    --color-emerald-200: #afd1bb;
+    --color-emerald-300: #7fb393;
+    --color-emerald-400: #4f926c;
+    --color-emerald-500: #2f7550;
+    --color-emerald-600: #1f5f3f;
+    --color-emerald-700: #174c33;
+    --color-emerald-800: #123d29;
+    --color-emerald-900: #0d2e1f;
+    --color-teal-50: #eef5f0;
+    --color-teal-100: #d6e8dc;
+    --color-teal-200: #afd1bb;
+    --color-teal-300: #7fb393;
+    --color-teal-400: #4f926c;
+    --color-teal-500: #2f7550;
+    --color-teal-600: #1f5f3f;
+    --color-teal-700: #174c33;
+    --color-teal-800: #123d29;
+    --color-teal-900: #0d2e1f;
     --color-amber-50: #fff6e8;
     --color-amber-100: #fde3bd;
     --color-amber-200: #f9c88a;
@@ -130,7 +151,17 @@ html { font-size: 15px; }
     @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 }
 
-html, body { background: #faf8f4; color: #1c2434; -webkit-tap-highlight-color: transparent; }
+html, body { background: #f5f3ee; color: #17211c; -webkit-tap-highlight-color: transparent; }
+
+/* Home hero: deep AUK green with a faint eight-point star lattice. */
+.hero-green { background: radial-gradient(120% 90% at 100% 0%, #1f5f3f 0%, rgba(31, 95, 63, 0) 60%), linear-gradient(160deg, #174c33 0%, #0d2e1f 100%); }
+.star-lattice {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07'%3E%3Crect x='17' y='17' width='22' height='22'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3Cpath d='M0 28h6M50 28h6M28 0v6M28 50v6'/%3E%3C/g%3E%3C/svg%3E");
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .35) 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .35) 100%);
+}
+.card-shadow { box-shadow: 0 1px 2px rgba(23, 33, 28, .05), 0 8px 24px -12px rgba(23, 33, 28, .16); }
+.float-shadow { box-shadow: 0 2px 4px rgba(23, 33, 28, .04), 0 18px 40px -16px rgba(13, 46, 31, .35); }
 
 /* Soft hero gradient, like the reference: mint into cream. */
 .hero { background: linear-gradient(135deg, #e5efe3 0%, #f3f1e8 55%, #f8eddc 100%); }

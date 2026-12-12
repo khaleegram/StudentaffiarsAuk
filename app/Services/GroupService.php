@@ -119,6 +119,7 @@ class GroupService
 
         return $rows->sortBy(fn ($r) => $r['when_date']->timestamp)->take($limit)->map(fn ($r) => [
             'group' => $r['group'], 'title' => $r['title'], 'url' => $r['url'], 'venue' => $r['venue'],
+            'date' => $r['when_date']->toDateString(),
             'day' => $r['when_date']->isToday() ? 'Today' : ($r['when_date']->isTomorrow() ? 'Tomorrow' : $r['when_date']->format('l, j M')),
             'time' => $r['time'].($r['approx'] ? " (about {$r['approx']})" : ''),
         ])->values()->all();
