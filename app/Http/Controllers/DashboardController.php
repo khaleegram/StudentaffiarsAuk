@@ -23,6 +23,9 @@ class DashboardController extends Controller
                 $groups = GroupService::managedGroups($u);
                 $props['groups'] = $groups->map(fn ($g) => $this->groupCard($g, true))->values();
                 $props['programmes'] = $this->programmeRows($this->groupProgrammes($groups)->latest()->limit(8));
+                $props['requests'] = $groups->flatMap(fn ($g) => $g->memberships()->where('status', 'pending')->with('user:id,name,student_id')->latest()->limit(5)->get()
+                    ->map(fn ($m) => ['id' => $m->id, 'name' => $m->user->name, 'reg' => $m->user->student_id, 'group' => $g->name,
+                        'base' => '/groups/'.($g instanceof \App\Models\Club ? 'clubs' : 'associations').'/'.$g->id]))->take(8)->values();
                 $props['attendanceToday'] = GroupService::attendanceToday($u);
                 $props['canStartClub'] = $u->executiveAssociationIds() !== [];
                 $props['canCreate'] = $u->can('create', Programme::class);

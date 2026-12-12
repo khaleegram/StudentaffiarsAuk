@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Flash } from '../Layouts/AppLayout';
 import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
 import Glyph from '../Components/Glyph';
@@ -304,12 +304,17 @@ function StudentHome({ p }) {
 
 /* ---------- Leader and coordinator ---------- */
 
-/** One association or club the person runs. */
+/** One association or club the person runs: who it is, then small icon actions. */
 function RunCard({ g, today }) {
-    const base = g.href;
+    const acts = [
+        ['Members', `${g.href}/members`, 'users', g.pending],
+        ['Set up', `${g.href}/tools`, 'gear'],
+        ['Announce', '/announcements/create', 'megaphone'],
+        today && ['Attendance', today.url, 'attendance'],
+    ].filter(Boolean);
     return (
-        <div className="panel overflow-hidden rounded-xl">
-            <Link href={base} className="flex items-center gap-3.5 p-4">
+        <div className="panel rounded-xl p-4">
+            <Link href={g.href} className="flex items-center gap-3.5">
                 <Logo name={g.name} logo={g.logo} size="h-14 w-14" text="text-[17px]" />
                 <div className="min-w-0 flex-1">
                     <div className="truncate text-[16.5px] font-semibold text-zinc-900">{g.name}</div>
@@ -317,23 +322,17 @@ function RunCard({ g, today }) {
                 </div>
                 {g.status !== 'active' && <Pill s={g.status} />}
             </Link>
-            {g.pending > 0 && (
-                <Link href={`${base}/members`} className="flex items-center gap-3 border-t border-zinc-100 bg-gold-50/60 px-4 py-3">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-gold-500" />
-                    <span className="min-w-0 flex-1 text-[14px] font-medium text-zinc-900">{plural(g.pending, 'student')} asked to join</span>
-                    <span className="shrink-0 rounded-lg bg-brand-700 px-3 py-1.5 text-[13px] font-medium text-white">Review</span>
-                </Link>
-            )}
-            {today && (
-                <Link href={today.url} className="flex items-center gap-3 border-t border-zinc-100 px-4 py-3">
-                    <Glyph name="attendance" weight="regular" className="h-5 w-5 shrink-0 text-brand-700" />
-                    <span className="min-w-0 flex-1 text-[14px] text-zinc-800">Meeting today, {today.when}{today.taken ? ` · ${today.taken} marked` : ''}</span>
-                    <span className="shrink-0 rounded-lg bg-brand-700 px-3 py-1.5 text-[13px] font-medium text-white">Attendance</span>
-                </Link>
-            )}
-            <div className="grid grid-cols-2 border-t border-zinc-100 text-[14px] font-medium text-brand-700">
-                <Link href={`${base}/members`} className="flex min-h-12 items-center justify-center gap-2 hover:bg-zinc-50"><Glyph name="users" weight="regular" className="h-[18px] w-[18px]" />Members</Link>
-                <Link href={`${base}/tools`} className="flex min-h-12 items-center justify-center gap-2 border-l border-zinc-100 hover:bg-zinc-50"><Glyph name="gear" weight="regular" className="h-[18px] w-[18px]" />Set up</Link>
+            {today && <div className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-[13px] text-brand-800">Meeting today, {today.when}{today.taken ? ` · ${today.taken} marked` : ''}</div>}
+            <div className="mt-4 flex justify-around">
+                {acts.map(([label, href, icon, badge]) => (
+                    <Link key={label} href={href} className="flex flex-col items-center gap-1.5">
+                        <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+                            <Glyph name={icon} weight="regular" className="h-5 w-5" />
+                            {badge > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold-500 px-1 text-[10.5px] font-semibold text-white">{badge}</span>}
+                        </span>
+                        <span className="text-[11.5px] font-medium text-zinc-700">{label}</span>
+                    </Link>
+                ))}
             </div>
         </div>
     );
@@ -341,7 +340,30 @@ function RunCard({ g, today }) {
 
 function RunList({ groups, attendance }) {
     const todayFor = (g) => (attendance ?? []).find((a) => a.url?.startsWith(`${g.href}/`));
-    return <div className="mt-6 space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">{groups.map((g) => <RunCard key={`${g.kind}${g.id}`} g={g} today={todayFor(g)} />)}</div>;
+    return <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">{groups.map((g) => <RunCard key={`${g.kind}${g.id}`} g={g} today={todayFor(g)} />)}</div>;
+}
+
+/** People asking to join: approve or decline right here. */
+function Requests({ items }) {
+    if (!items?.length) return null;
+    const decide = (r, decision) => router.post(`${r.base}/members/${r.id}/decide`, { decision }, { preserveScroll: true });
+    return (
+        <Section title="Asking to join" className="!mt-7">
+            <div className="space-y-2.5">
+                {items.map((r) => (
+                    <div key={`${r.base}${r.id}`} className="panel flex items-center gap-3 rounded-xl p-3">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold-50 text-[14px] font-semibold text-gold-600 ring-1 ring-gold-200">{initials(r.name)}</span>
+                        <div className="min-w-0 flex-1">
+                            <div className="truncate text-[14.5px] font-medium text-zinc-900">{r.name}</div>
+                            <div className="truncate text-[12.5px] text-zinc-500">{[r.reg, r.group].filter(Boolean).join(' · ')}</div>
+                        </div>
+                        <button onClick={() => decide(r, 'reject')} aria-label={`Decline ${r.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 ring-1 ring-zinc-200 active:bg-zinc-100"><Glyph name="close" weight="bold" className="h-4 w-4" /></button>
+                        <button onClick={() => decide(r, 'approve')} className="h-10 shrink-0 rounded-full bg-brand-700 px-4 text-[13.5px] font-medium text-white active:bg-brand-800">Approve</button>
+                    </div>
+                ))}
+            </div>
+        </Section>
+    );
 }
 
 const NewButton = ({ href, children }) => (
@@ -355,8 +377,11 @@ function LeaderHome({ p }) {
     return (
         <>
             <Title sub={one ? `${p.groups[0].label} · ${plural(p.groups[0].members, 'member')}` : null}>{one ? p.groups[0].name : 'Your associations and clubs'}</Title>
-            {p.groups.length ? <RunList groups={p.groups} attendance={p.attendanceToday} /> : <div className="mt-6"><Empty>You don't lead an association or club yet. Student Affairs adds leaders.</Empty></div>}
-            {p.canStartClub && <NewButton href="/clubs/new">Start a club under your association</NewButton>}
+            <Requests items={p.requests} />
+            <Section title={one ? 'Run it' : 'What you run'} className="!mt-7">
+                {p.groups.length ? <RunList groups={p.groups} attendance={p.attendanceToday} /> : <Empty>You don't lead an association or club yet. Student Affairs adds leaders.</Empty>}
+                {p.canStartClub && <NewButton href="/clubs/new">Start a club under your association</NewButton>}
+            </Section>
             <Finish items={(p.dues ?? []).map((d) => ({ href: d.href, text: d.text, action: 'Pay' }))} />
             <Section title="Your programmes" more={p.programmes.length > 0 && { href: '/programmes?scope=mine', label: 'See all' }}>
                 {p.programmes.length ? <Panel>{p.programmes.map((x) => <ProgrammeRow key={x.id} p={x} />)}</Panel> : <Empty>No programmes yet.</Empty>}
