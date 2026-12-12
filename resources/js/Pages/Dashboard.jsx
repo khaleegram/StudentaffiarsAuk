@@ -163,8 +163,9 @@ function AdminHome({ p }) {
             </Section>
             <Section title="Quick actions">
                 <div className="grid grid-cols-2 gap-3">
+                    <Tile href="/admin/groups" icon="heart" tone="rose" label="Clubs" hint="Clubs and associations" badge={p.counts.pending_groups} />
                     <Tile href="/programmes/create" icon="plus" tone="emerald" label="New programme" hint="Create and publish" />
-                    <Tile href="/announcements/create" icon="megaphone" tone="rose" label="Announce" hint="Message students" />
+                    <Tile href="/announcements/create" icon="megaphone" tone="amber" label="Announce" hint="Message students" />
                     <Tile href="/admin/users" icon="users" tone="indigo" label="People" hint="Accounts and roles" />
                     <Tile href="/admin/reports" icon="chart" tone="violet" label="Reports" hint="Numbers and revenue" />
                 </div>
