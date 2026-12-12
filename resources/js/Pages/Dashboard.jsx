@@ -181,10 +181,107 @@ function Empty({ children }) {
 
 const Setup = () => <div className="mt-9 empty:hidden"><InstallBanner /><AlertsBanner /></div>;
 
+/** Quick links into the full directory, one per type or interest that exists. */
+function KindChips({ kinds, href, prefix }) {
+    if (!kinds || kinds.length < 2) return null;
+    return (
+        <div className="-mx-5 mb-4 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0">
+            {kinds.map((k) => (
+                <Link key={k.key} href={`${href}&filter=${k.key}`} className="flex shrink-0 snap-start items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-700 hover:border-zinc-300">
+                    <Glyph name={`${prefix}-${k.key}`} weight="regular" className="h-4 w-4 text-brand-700" />{k.label}<span className="text-zinc-400">{k.count}</span>
+                </Link>
+            ))}
+        </div>
+    );
+}
+
+/** Associations are who you are: faculty, department, state, union. A wall of crests, with types to find yours. */
+function Associations({ items, types, count }) {
+    if (!items.length) return null;
+    return (
+        <Section title="Associations" more={{ href: '/groups?tab=associations', label: `See all ${count}` }}>
+            <KindChips kinds={types} href="/groups?tab=associations" prefix="a" />
+            <div className="grid grid-cols-3 gap-x-3 gap-y-6 lg:grid-cols-6">
+                {items.map((g) => (
+                    <Link key={g.id} href={g.href} className="group flex flex-col items-center text-center">
+                        <span className="relative">
+                            {g.logo
+                                ? <img src={g.logo} alt="" className="h-[4.5rem] w-[4.5rem] rounded-full bg-white object-cover shadow-sm ring-[1.5px] ring-gold-300" />
+                                : <span className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white text-[19px] font-semibold tracking-wide text-brand-800 shadow-sm ring-[1.5px] ring-gold-300">{initials(g.name)}</span>}
+                            {g.mine === 'pending' && <span title="Request sent" className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-white ring-2 ring-paper"><Glyph name="clock" weight="bold" className="h-3.5 w-3.5" /></span>}
+                        </span>
+                        <span className="mt-2.5 line-clamp-2 text-[13px] font-medium leading-tight text-zinc-900 group-hover:text-brand-800">{g.name}</span>
+                        <span className="mt-1 text-[11.5px] text-zinc-500">{g.mine === 'pending' ? 'Request sent' : plural(g.members, 'member')}</span>
+                    </Link>
+                ))}
+            </div>
+        </Section>
+    );
+}
+
+/** Clubs are what you're into: pick an interest, see what each club does and when it meets. */
+function Clubs({ items, kinds, count }) {
+    if (!items.length) return null;
+    return (
+        <Section title="Clubs" more={{ href: '/groups?tab=clubs', label: `See all ${count}` }}>
+            <KindChips kinds={kinds} href="/groups?tab=clubs" prefix="c" />
+            <div className="space-y-5">
+                {items.map((g) => (
+                    <Link key={g.id} href={g.href} className="group flex gap-3.5">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold-50 text-gold-600 ring-1 ring-gold-200/70">
+                            <Glyph name={`c-${g.key}`} weight="regular" className="h-6 w-6" />
+                        </span>
+                        <span className="min-w-0 flex-1 border-b border-zinc-200/70 pb-5">
+                            <span className="flex items-start justify-between gap-3">
+                                <span className="min-w-0">
+                                    <span className="block text-[15.5px] font-semibold leading-snug text-zinc-900 group-hover:text-brand-800">{g.name}</span>
+                                    <span className="block text-[12.5px] text-zinc-500">{[g.label, g.parent && `Part of ${g.parent}`].filter(Boolean).join(' · ')}</span>
+                                </span>
+                                {g.mine === 'pending'
+                                    ? <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-[12px] font-medium text-zinc-600">Requested</span>
+                                    : <span className="shrink-0 rounded-full border border-brand-700 px-3 py-1 text-[12.5px] font-medium text-brand-700">Join</span>}
+                            </span>
+                            {g.about && <span className="mt-1.5 line-clamp-2 block text-[13.5px] leading-snug text-zinc-700">{g.about}</span>}
+                            <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-zinc-500">
+                                {g.meets && <span className="flex items-center gap-1"><Glyph name="clock" weight="regular" className="h-3.5 w-3.5" />{g.meets}</span>}
+                                <span className="flex items-center gap-1"><Glyph name="users" weight="regular" className="h-3.5 w-3.5" />{plural(g.members, 'member')}</span>
+                            </span>
+                        </span>
+                    </Link>
+                ))}
+            </div>
+        </Section>
+    );
+}
+
+/** What you've joined: a quick row of round logos, ringed by your status. */
+function Joined({ items }) {
+    if (!items.length) return null;
+    const ring = { Leader: 'ring-gold-400', 'Payment needed': 'ring-amber-400', Registered: 'ring-brand-600', Member: 'ring-brand-600' };
+    return (
+        <Section title="You've joined">
+            <div className="-mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+                {items.map((j) => (
+                    <Link key={j.href} href={j.href} className="flex w-[5.25rem] shrink-0 snap-start flex-col items-center text-center">
+                        <span className={`flex h-16 w-16 items-center justify-center rounded-full bg-white p-[3px] ring-2 ${ring[j.status] ?? 'ring-zinc-300'}`}>
+                            {j.logo
+                                ? <img src={j.logo} alt="" className="h-full w-full rounded-full object-cover" />
+                                : j.kind === 'Programme'
+                                    ? <span className="flex h-full w-full items-center justify-center rounded-full bg-zinc-100 text-zinc-600"><Glyph name="grid" weight="regular" className="h-6 w-6" /></span>
+                                    : <span className="flex h-full w-full items-center justify-center rounded-full bg-brand-50 text-[15px] font-semibold text-brand-800">{initials(j.name)}</span>}
+                        </span>
+                        <span className="mt-2 line-clamp-2 text-[12px] font-medium leading-tight text-zinc-900">{j.name}</span>
+                        <span className={`mt-0.5 truncate text-[11px] ${j.status === 'Payment needed' ? 'font-medium text-amber-700' : 'text-zinc-500'}`}>{j.status === 'Member' || j.status === 'Leader' ? (j.sub || j.status) : j.status}</span>
+                    </Link>
+                ))}
+            </div>
+        </Section>
+    );
+}
+
 /* ---------- Student ---------- */
 
 function StudentHome({ p }) {
-    const status = (g) => (g.mine === 'active' ? <Pill s="Member" /> : g.mine === 'pending' ? <Pill s="Requested" /> : undefined);
     return (
         <>
             <Title>What would you like to join?</Title>
@@ -197,37 +294,9 @@ function StudentHome({ p }) {
                     : <Empty>No programme is open for registration right now. New ones will show here.</Empty>}
             </Section>
 
-            <div className="lg:grid lg:grid-cols-2 lg:gap-8">
-                {p.associations.length > 0 && (
-                    <Section title="Associations" more={{ href: '/groups?tab=associations', label: `See all ${p.associationCount}` }}>
-                        <Panel>{p.associations.map((g) => <GroupRow key={g.id} g={g} right={status(g)} />)}</Panel>
-                    </Section>
-                )}
-                {p.clubs.length > 0 && (
-                    <Section title="Clubs" more={{ href: '/groups?tab=clubs', label: `See all ${p.clubCount}` }}>
-                        <Panel>{p.clubs.map((g) => <GroupRow key={g.id} g={g} right={status(g)} />)}</Panel>
-                    </Section>
-                )}
-            </div>
-
-            {p.joined.length > 0 && (
-                <Section title="You've joined">
-                    <Panel>
-                        {p.joined.map((j) => (
-                            <Link key={j.href} href={j.href} className="flex min-h-[4rem] items-center gap-3.5 px-4 py-3 hover:bg-zinc-50">
-                                {j.kind === 'Programme'
-                                    ? <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600"><Glyph name="grid" weight="regular" className="h-5 w-5" /></span>
-                                    : <Logo name={j.name} logo={j.logo} />}
-                                <div className="min-w-0 flex-1">
-                                    <div className="truncate text-[15px] font-medium text-zinc-900">{j.name}</div>
-                                    <div className="mt-0.5 truncate text-[12.5px] text-zinc-500">{[j.kind, j.sub].filter(Boolean).join(' · ')}</div>
-                                </div>
-                                <Pill s={j.status} />
-                            </Link>
-                        ))}
-                    </Panel>
-                </Section>
-            )}
+            <Associations items={p.associations} types={p.associationTypes} count={p.associationCount} />
+            <Clubs items={p.clubs} kinds={p.clubKinds} count={p.clubCount} />
+            <Joined items={p.joined} />
             <Setup />
         </>
     );

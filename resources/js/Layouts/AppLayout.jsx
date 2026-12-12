@@ -5,7 +5,7 @@ import { Icon } from '../Components/ui';
 import Glyph from '../Components/Glyph';
 
 const TABS = {
-    student: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Alerts', '/notifications', 'bell']],
+    student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Alerts', '/notifications', 'bell']],
     leader: [['Home', '/dashboard', 'home'], ['My groups', '/my-groups', 'users'], ['Programmes', '/programmes', 'grid'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
     coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
     admin: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Requests', '/requests', 'chat'], ['Admin', '/admin', 'shield'], ['Alerts', '/notifications', 'bell']],

@@ -83,6 +83,8 @@ class DashboardController extends Controller
             'associations' => $groups(Association::query(), 'associations'),
             'associationCount' => Association::where('status', 'active')->whereNotIn('id', $in('associations'))->count(),
             'clubs' => $groups(\App\Models\Club::with('association:id,name'), 'clubs'),
+            'associationTypes' => $this->kinds(Association::class, 'type', Association::TYPES),
+            'clubKinds' => $this->kinds(\App\Models\Club::class, 'category', \App\Models\Club::CATEGORIES),
             'clubCount' => \App\Models\Club::where('status', 'active')->whereNotIn('id', $in('clubs'))->count(),
         ];
     }
@@ -137,6 +139,23 @@ class DashboardController extends Controller
             ])->all();
     }
 
+    /** When a club meets, in words: its regular meeting if it has one, otherwise what its leaders wrote. */
+    private function meets($club): ?string
+    {
+        if ($club->hasTool('meetings') && ($s = $club->schedules()->where('is_active', true)->first())) {
+            return $s->summary(false);
+        }
+
+        return $club->meeting_info ? \Illuminate\Support\Str::limit(strtok($club->meeting_info, "\n"), 40) : null;
+    }
+
+    /** The kinds that exist (association types or club interests), with how many of each. */
+    private function kinds($model, string $column, array $labels): array
+    {
+        return $model::where('status', 'active')->selectRaw("{$column} as k, count(*) as n")->groupBy($column)->orderByDesc('n')->get()
+            ->map(fn ($r) => ['key' => $r->k, 'label' => $labels[$r->k] ?? ucfirst((string) $r->k), 'count' => $r->n])->all();
+    }
+
     private function groupProgrammes($groups)
     {
         $aIds = $groups->filter(fn ($g) => $g instanceof Association)->pluck('id');
@@ -156,6 +175,9 @@ class DashboardController extends Controller
             'label' => $isClub ? (\App\Models\Club::CATEGORIES[$g->category] ?? 'Club') : (Association::TYPES[$g->type] ?? 'Association'),
             'parent' => $isClub ? $g->association?->name : null,
             'members' => $g->members_count ?? GroupService::memberCount($g),
+            'key' => $isClub ? $g->category : $g->type,
+            'about' => \Illuminate\Support\Str::limit((string) $g->description, 90),
+            'meets' => $isClub ? $this->meets($g) : null,
         ] + ($manage ? ['pending' => $g->memberships()->where('status', 'pending')->count(), 'status' => $g->status] : []);
     }
 }
