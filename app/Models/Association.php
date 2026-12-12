@@ -14,6 +14,11 @@ class Association extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['tools' => 'array'];
+    }
+
     public function clubs(): HasMany
     {
         return $this->hasMany(Club::class);

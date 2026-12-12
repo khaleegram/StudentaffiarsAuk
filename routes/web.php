@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, GroupController, GroupManageController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, PublicController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
+use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, GroupController, GroupManageController, GroupToolsController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, PublicController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
 use Illuminate\Support\Facades\Route;
 
 // Public, indexable pages (server-rendered): landing, clubs/associations directory, one page per association.
@@ -85,7 +85,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/clubs', [GroupManageController::class, 'storeClub'])->middleware('throttle:10,1');
     Route::prefix('groups/{kind}/{id}')->where(['kind' => 'associations|clubs', 'id' => '[0-9]+'])->group(function () {
         Route::get('/', [GroupController::class, 'show']);
+        Route::get('/join', [GroupController::class, 'joinForm']);
         Route::post('/join', [GroupController::class, 'join'])->middleware('throttle:20,1');
+        Route::post('/my-level', [GroupController::class, 'changeLevel']);
         Route::delete('/join', [GroupController::class, 'leave']);
         Route::get('/edit', [GroupManageController::class, 'edit']);
         Route::post('/update', [GroupManageController::class, 'update']);
@@ -96,6 +98,34 @@ Route::middleware('auth')->group(function () {
         Route::post('/members/{membership}/decide', [GroupManageController::class, 'decide']);
         Route::put('/members/{membership}', [GroupManageController::class, 'updateMember']);
         Route::delete('/members/{membership}', [GroupManageController::class, 'removeMember']);
+        Route::put('/members/{membership}/level', [GroupToolsController::class, 'setMemberLevel']);
+
+        // Optional tools: switches, levels, regular meetings, attendance, key details, join questions
+        Route::get('/tools', [GroupToolsController::class, 'tools']);
+        Route::post('/tools', [GroupToolsController::class, 'toggle']);
+        Route::get('/levels', [GroupToolsController::class, 'levels']);
+        Route::post('/levels/settings', [GroupToolsController::class, 'saveLevelSettings']);
+        Route::post('/levels', [GroupToolsController::class, 'storeLevel']);
+        Route::put('/levels/{level}', [GroupToolsController::class, 'updateLevel']);
+        Route::delete('/levels/{level}', [GroupToolsController::class, 'destroyLevel']);
+        Route::post('/levels/{level}/move', [GroupToolsController::class, 'moveLevel']);
+        Route::get('/schedule', [GroupToolsController::class, 'schedule']);
+        Route::post('/schedule', [GroupToolsController::class, 'storeSchedule']);
+        Route::put('/schedule/{schedule}', [GroupToolsController::class, 'updateSchedule']);
+        Route::delete('/schedule/{schedule}', [GroupToolsController::class, 'destroySchedule']);
+        Route::get('/details', [GroupToolsController::class, 'details']);
+        Route::post('/details', [GroupToolsController::class, 'storeDetail']);
+        Route::put('/details/{detail}', [GroupToolsController::class, 'updateDetail']);
+        Route::delete('/details/{detail}', [GroupToolsController::class, 'destroyDetail']);
+        Route::post('/details/{detail}/move', [GroupToolsController::class, 'moveDetail']);
+        Route::get('/questions', [GroupToolsController::class, 'questions']);
+        Route::post('/questions', [GroupToolsController::class, 'storeQuestion']);
+        Route::put('/questions/{question}', [GroupToolsController::class, 'updateQuestion']);
+        Route::delete('/questions/{question}', [GroupToolsController::class, 'destroyQuestion']);
+        Route::post('/questions/{question}/move', [GroupToolsController::class, 'moveQuestion']);
+        Route::get('/attendance', [GroupToolsController::class, 'attendance']);
+        Route::post('/attendance/mark', [GroupToolsController::class, 'mark'])->middleware('throttle:120,1');
+        Route::post('/attendance/cancel', [GroupToolsController::class, 'cancelMeeting']);
     });
 
     // Student Affairs administration

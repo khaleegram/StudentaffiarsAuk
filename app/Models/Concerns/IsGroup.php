@@ -2,13 +2,47 @@
 
 namespace App\Models\Concerns;
 
-use App\Models\{StoredFile, User};
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\{GroupDetail, GroupLevel, JoinQuestion, MeetingSchedule, StoredFile, User};
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphMany};
 
 /** Shared behaviour of associations and clubs ("groups"). Each model supplies memberships(). */
 trait IsGroup
 {
     public const JOIN_POLICIES = ['open' => 'Anyone can join', 'approval' => 'Leaders approve requests', 'invite' => 'By invitation only'];
+
+    /** Optional add-ons a group can switch on. Leaders choose; nothing is tied to a particular club. */
+    public const TOOLS = [
+        'levels' => ['Levels or classes', 'Split members into levels, classes or teams, each with its own portion.'],
+        'meetings' => ['Regular meetings', 'A weekly meeting time, such as every Friday after Maghrib.'],
+        'attendance' => ['Attendance', 'Take attendance on a phone at each meeting.'],
+        'details' => ['Key details', 'Extra information members should read, such as your method or rules.'],
+        'questions' => ['Questions when joining', 'Ask students a few things when they join.'],
+    ];
+
+    public function hasTool(string $tool): bool
+    {
+        return in_array($tool, $this->tools ?? [], true);
+    }
+
+    public function levels(): MorphMany
+    {
+        return $this->morphMany(GroupLevel::class, 'groupable')->orderBy('position')->orderBy('id');
+    }
+
+    public function schedules(): MorphMany
+    {
+        return $this->morphMany(MeetingSchedule::class, 'groupable')->orderBy('position')->orderBy('id');
+    }
+
+    public function details(): MorphMany
+    {
+        return $this->morphMany(GroupDetail::class, 'groupable')->orderBy('position')->orderBy('id');
+    }
+
+    public function questions(): MorphMany
+    {
+        return $this->morphMany(JoinQuestion::class, 'groupable')->orderBy('position')->orderBy('id');
+    }
 
     public function coordinator(): BelongsTo
     {

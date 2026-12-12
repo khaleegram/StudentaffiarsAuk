@@ -23,14 +23,16 @@ class SmokeTest extends TestCase
         $proposal = Proposal::create(['association_id' => $assoc->id, 'submitted_by' => $u('leader')->id, 'title' => 't', 'summary' => 's']);
         $news = Announcement::first();
         $club = Club::where('slug', 'football-club')->first();
-        $groupUrls = ['/groups', '/my-groups', "/groups/associations/{$assoc->id}", "/groups/clubs/{$club->id}"];
+        $quran = Club::where('slug', 'quran-recitation')->first();
+        $toolUrls = ["/groups/clubs/{$quran->id}/tools", "/groups/clubs/{$quran->id}/levels", "/groups/clubs/{$quran->id}/schedule", "/groups/clubs/{$quran->id}/details", "/groups/clubs/{$quran->id}/questions", "/groups/clubs/{$quran->id}/attendance"];
+        $groupUrls = ['/groups', '/my-groups', "/groups/associations/{$assoc->id}", "/groups/clubs/{$club->id}", "/groups/clubs/{$quran->id}"];
 
         $common = ['/dashboard', '/programmes', "/programmes/{$prog->id}", '/schedule', '/announcements', "/announcements/{$news->id}", '/notifications', '/profile'];
         $matrix = [
-            'student' => [...$common, ...$groupUrls, '/clubs/new', '/requests', '/requests/new', "/requests/{$req->id}"],
-            'leader' => [...$common, ...$groupUrls, '/clubs/new', "/groups/clubs/{$club->id}/edit", "/groups/clubs/{$club->id}/members", '/programmes/create', "/programmes/{$prog->id}", '/proposals', '/proposals/new', "/proposals/{$proposal->id}", '/announcements/create', '/requests/new'],
+            'student' => [...$common, ...$groupUrls, '/requests', '/requests/new', "/requests/{$req->id}"],
+            'leader' => [...$common, ...$groupUrls, ...$toolUrls, '/clubs/new', "/groups/clubs/{$club->id}/edit", "/groups/clubs/{$club->id}/members", '/programmes/create', "/programmes/{$prog->id}", '/proposals', '/proposals/new', "/proposals/{$proposal->id}", '/announcements/create', '/requests/new'],
             'coordinator' => [...$common, ...$groupUrls, "/programmes/{$prog->id}/participants", "/programmes/{$prog->id}/edit", '/announcements/create'],
-            'admin' => [...$common, ...$groupUrls, '/admin/groups', "/groups/associations/{$assoc->id}/edit", "/groups/associations/{$assoc->id}/members", '/programmes/create', "/programmes/{$prog->id}/edit", "/programmes/{$prog->id}/participants", '/announcements/create', '/requests', "/requests/{$req->id}",
+            'admin' => [...$common, ...$groupUrls, ...$toolUrls, '/admin/groups', "/groups/associations/{$assoc->id}/edit", "/groups/associations/{$assoc->id}/members", '/programmes/create', "/programmes/{$prog->id}/edit", "/programmes/{$prog->id}/participants", '/announcements/create', '/requests', "/requests/{$req->id}",
                 '/proposals', "/proposals/{$proposal->id}", '/admin', '/admin/users', '/admin/associations', "/admin/associations/{$assoc->id}", '/admin/coordinators', '/admin/reports', '/admin/audit'],
         ];
 

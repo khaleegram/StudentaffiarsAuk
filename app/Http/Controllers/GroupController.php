@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Association, AssociationMembership, Club, ClubMembership, Programme};
+use App\Models\{Association, AssociationMembership, Attendance, Club, ClubMembership, Meeting, Programme};
 use App\Services\GroupService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class GroupController extends Controller
@@ -47,7 +48,7 @@ class GroupController extends Controller
             'tab' => $tab, 'q' => $q, 'filter' => $filter,
             'items' => $base->paginate(12)->withQueryString()->through(fn ($g) => $this->card($g, $mine, $tab)),
             'filters' => $tab === 'clubs' ? Club::CATEGORIES : Association::TYPES,
-            'canCreateClub' => $u->isAdmin() || in_array($u->role->value, ['student', 'leader'], true),
+            'canCreateClub' => $u->isAdmin() || $u->executiveAssociationIds() !== [],
         ]);
     }
 
@@ -77,9 +78,105 @@ class GroupController extends Controller
             'leaders' => $g->executives()->orderBy('id')->get()->map(fn ($m) => ['id' => $m->id, 'name' => $m->user->name, 'position' => $m->position]),
             'clubs' => $isClub ? [] : $g->clubs()->where('status', 'active')->withCount(['memberships as members_count' => fn ($m) => $m->where('status', 'active')])->orderBy('name')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'members' => $c->members_count, 'label' => Club::CATEGORIES[$c->category] ?? 'Club']),
             'programmes' => $programmeQ->limit(6)->get(['id', 'title', 'starts_at', 'fee_kobo', 'billing_period'])->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'when' => $p->starts_at?->format('D, j M') ?? 'Date to be announced']),
-            'mine' => $membership ? ['status' => $membership->status, 'position' => $membership->position, 'executive' => (bool) $membership->is_executive] : null,
-            'canManage' => $manage,
+            'mine' => $membership ? ['status' => $membership->status, 'position' => $membership->position, 'executive' => (bool) $membership->is_executive, 'level' => $membership->level?->name, 'level_id' => $membership->level_id] : null,
+            'canManage' => $manage, 'canLead' => $u->canLeadGroup($g),
+            'tools' => $g->tools ?? [],
+            'info' => $this->toolInfo($g, $membership),
+            'needsJoinForm' => $this->needsJoinForm($g),
+            'attendance' => $this->myAttendance($g, $membership),
         ]);
+    }
+
+    /** What members and visitors see from a group's tools. */
+    private function toolInfo($g, $membership): array
+    {
+        return [
+            'details' => $g->hasTool('details') ? $g->details()->get(['id', 'title', 'body']) : [],
+            'schedules' => $g->hasTool('meetings') ? $g->schedules()->where('is_active', true)->with('level:id,name')->get()->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'summary' => $s->summary(), 'venue' => $s->venue, 'level' => $s->level?->name]) : [],
+            'levels' => $g->hasTool('levels') ? $g->levels()->get(['id', 'name', 'portion', 'teacher', 'note', 'is_open']) : [],
+            'level_label' => $g->level_label,
+            'level_choice' => $g->level_choice,
+        ];
+    }
+
+    private function needsJoinForm($g): bool
+    {
+        return ($g->hasTool('levels') && $g->level_choice === 'student' && $g->levels()->where('is_open', true)->exists())
+            || ($g->hasTool('questions') && $g->questions()->exists());
+    }
+
+    /** "You came 6 of the last 8 meetings." Only counts meetings where attendance was taken. */
+    private function myAttendance($g, $membership): ?array
+    {
+        if (! $membership || $membership->status !== 'active' || ! $g->hasTool('attendance')) {
+            return null;
+        }
+        $meetings = Meeting::whereIn('meeting_schedule_id', $g->schedules()->when($membership->level_id, fn ($q) => $q->where(fn ($w) => $w->whereNull('level_id')->orWhere('level_id', $membership->level_id)), fn ($q) => $q->whereNull('level_id'))->pluck('id'))
+            ->where('status', 'held')->whereDate('date', '>=', now()->subDays(90))->whereHas('attendances')->orderByDesc('date')->limit(8)->pluck('id');
+        if ($meetings->isEmpty()) {
+            return null;
+        }
+        $came = Attendance::whereIn('meeting_id', $meetings)->where('user_id', $membership->user_id)->whereIn('status', ['present', 'late'])->count();
+
+        return ['came' => $came, 'of' => $meetings->count()];
+    }
+
+    /** The "join" screen for groups that ask for a level and/or questions. */
+    public function joinForm(Request $request, string $kind, int $id)
+    {
+        $g = GroupService::resolve($kind, $id);
+        abort_unless($g->isActive(), 404);
+        if ($g->memberships()->where('user_id', $request->user()->id)->exists() || ! $this->needsJoinForm($g)) {
+            return redirect(GroupService::url($g));
+        }
+        abort_if($g->join_policy === 'invite', 403);
+
+        return Inertia::render('Groups/Join', [
+            'kind' => $kind, 'group' => ['id' => $g->id, 'name' => $g->name, 'join_policy' => $g->join_policy],
+            'info' => $this->toolInfo($g, null),
+            'questions' => $g->hasTool('questions') ? $g->questions()->get()->map(fn ($q) => ['id' => $q->id, 'question' => $q->question, 'type' => $q->type, 'options' => $q->options ?? [], 'required' => $q->required]) : [],
+        ]);
+    }
+
+    /** Validated level and answers for a join, or an error naming the problem. */
+    private function joinChoices(Request $request, $g): array
+    {
+        $levelId = null;
+        if ($g->hasTool('levels') && $g->level_choice === 'student' && $g->levels()->where('is_open', true)->exists()) {
+            $levelId = (int) $request->input('level_id');
+            if (! $g->levels()->where('is_open', true)->whereKey($levelId)->exists()) {
+                throw ValidationException::withMessages(['level_id' => "Please choose your {$g->level_label}."]);
+            }
+        }
+        $answers = [];
+        if ($g->hasTool('questions')) {
+            $given = (array) $request->input('answers', []);
+            foreach ($g->questions()->get() as $q) {
+                $a = trim((string) ($given[$q->id] ?? ''));
+                if ($a === '' && $q->required) {
+                    throw ValidationException::withMessages(["answers.{$q->id}" => 'Please answer this.']);
+                }
+                if ($a !== '' && $q->type === 'choice' && ! in_array($a, $q->options ?? [], true)) {
+                    throw ValidationException::withMessages(["answers.{$q->id}" => 'Please pick one of the choices.']);
+                }
+                if ($a !== '') {
+                    $answers[] = ['q' => $q->question, 'a' => mb_substr($a, 0, 500)];
+                }
+            }
+        }
+
+        return [$levelId, $answers];
+    }
+
+    public function changeLevel(Request $request, string $kind, int $id)
+    {
+        $g = GroupService::resolve($kind, $id);
+        abort_unless($g->hasTool('levels') && $g->level_choice === 'student', 403);
+        $m = $g->memberships()->where('user_id', $request->user()->id)->firstOrFail();
+        $level = $g->levels()->where('is_open', true)->findOrFail((int) $request->input('level_id'));
+        $m->update(['level_id' => $level->id]);
+
+        return back()->with('success', "You are now in {$level->name}.");
     }
 
     public function join(Request $request, string $kind, int $id)
@@ -92,13 +189,14 @@ class GroupController extends Controller
         }
         abort_if($g->join_policy === 'invite', 403, 'This group is by invitation only.');
 
+        [$levelId, $answers] = $this->joinChoices($request, $g);
         $open = $g->join_policy === 'open';
-        $g->memberships()->create(['user_id' => $u->id, 'position' => 'member', 'status' => $open ? 'active' : 'pending', 'joined_at' => $open ? now() : null]);
+        $g->memberships()->create(['user_id' => $u->id, 'position' => 'member', 'status' => $open ? 'active' : 'pending', 'joined_at' => $open ? now() : null, 'level_id' => $levelId, 'answers' => $answers ?: null]);
         if (! $open) {
             GroupService::notifyExecutives($g, 'New join request', "{$u->name} ({$u->student_id}) wants to join {$g->name}.");
         }
 
-        return back()->with('success', $open ? "Welcome to {$g->name}!" : 'Request sent. The leaders will approve it soon.');
+        return redirect(GroupService::url($g))->with('success', $open ? "Welcome to {$g->name}!" : 'Request sent. The leaders will approve it soon.');
     }
 
     public function leave(Request $request, string $kind, int $id)

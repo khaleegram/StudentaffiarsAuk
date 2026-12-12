@@ -23,6 +23,20 @@ class GroupManageController extends Controller
         return $g;
     }
 
+    /** Like managed(), but only for people who may change a group's leaders (not coordinators). */
+    private function led(Request $request, string $kind, int $id): Association|Club
+    {
+        $g = GroupService::resolve($kind, $id);
+        abort_unless($request->user()->canLeadGroup($g), 403);
+
+        return $g;
+    }
+
+    private function canStartClub($u): bool
+    {
+        return $u->isAdmin() || $u->executiveAssociationIds() !== [];
+    }
+
     private function mini($g, string $kind): array
     {
         $pending = $g->memberships()->where('status', 'pending')->count();
@@ -42,20 +56,26 @@ class GroupManageController extends Controller
         $waiting = collect($u->memberships()->where('status', 'pending')->with('association:id,name')->get()->map(fn ($m) => ['kind' => 'associations', 'id' => $m->association_id, 'name' => $m->association->name]))
             ->merge($u->clubMemberships()->where('status', 'pending')->with('club:id,name')->get()->map(fn ($m) => ['kind' => 'clubs', 'id' => $m->club_id, 'name' => $m->club->name]));
 
+        $co = $u->coordinatedGroups();
+        $coordA = Association::whereIn('id', $co['associations'])->get();
+        $coordC = Club::whereIn('id', $co['clubs'])->get();
+
         return Inertia::render('Groups/Mine', [
+            'coordinating' => $coordA->map(fn ($g) => $this->mini($g, 'associations'))->merge($coordC->map(fn ($g) => $this->mini($g, 'clubs')))->values(),
             'leading' => $leadA->map(fn ($g) => $this->mini($g, 'associations'))->merge($leadC->map(fn ($g) => $this->mini($g, 'clubs')))->values(),
             'member' => $inA->map(fn ($g) => $this->mini($g, 'associations'))->merge($inC->map(fn ($g) => $this->mini($g, 'clubs')))->values(),
             'waiting' => $waiting->values(),
-            'canCreateClub' => $u->isAdmin() || in_array($u->role->value, ['student', 'leader'], true),
+            'canCreateClub' => $this->canStartClub($u),
         ]);
     }
 
     public function createClub(Request $request)
     {
         $u = $request->user();
-        abort_unless($u->isAdmin() || in_array($u->role->value, ['student', 'leader'], true), 403);
+        abort_unless($this->canStartClub($u), 403);
 
         return Inertia::render('Groups/ClubCreate', [
+            'canBeIndependent' => $u->isAdmin(),
             'associations' => ($u->isAdmin() ? Association::where('status', 'active') : Association::whereIn('id', $u->executiveAssociationIds()))->orderBy('name')->get(['id', 'name']),
             'categories' => Club::CATEGORIES, 'policies' => Club::JOIN_POLICIES, 'preset' => (int) $request->query('association'),
         ]);
@@ -64,7 +84,7 @@ class GroupManageController extends Controller
     public function storeClub(Request $request, FileService $files)
     {
         $u = $request->user();
-        abort_unless($u->isAdmin() || in_array($u->role->value, ['student', 'leader'], true), 403);
+        abort_unless($this->canStartClub($u), 403);
         $data = $request->validate([
             'name' => 'required|string|max:120|unique:clubs,name', 'category' => ['required', Rule::in(array_keys(Club::CATEGORIES))],
             'description' => 'required|string|min:20|max:3000', 'motto' => 'nullable|string|max:160', 'meeting_info' => 'nullable|string|max:500',
@@ -74,21 +94,21 @@ class GroupManageController extends Controller
         ], ['description.min' => 'Please describe the club in at least 20 characters so students know what it is about.']);
 
         $assoc = ! empty($data['association_id']) ? Association::findOrFail($data['association_id']) : null;
-        abort_if($assoc && ! $u->canManageGroup($assoc), 403, 'Only leaders of that association can start a club under it.');
+        // Only Student Affairs (independent clubs) and association leaders (clubs under their association) create clubs.
+        abort_if(! $assoc && ! $u->isAdmin(), 403, 'Choose the association this club belongs to.');
+        abort_if($assoc && ! $u->canLeadGroup($assoc), 403, 'Only leaders of that association can start a club under it.');
 
-        // Clubs under an association you lead start immediately. Independent clubs wait for Student Affairs.
-        $status = ($u->isAdmin() || $assoc) ? 'active' : 'pending';
+        $status = 'active';
         $club = Club::create([...collect($data)->except('logo')->all(), 'slug' => GroupService::slug($data['name'], Club::class), 'status' => $status, 'created_by' => $u->id]);
         if ($request->hasFile('logo')) {
             $club->update(['logo_file_id' => $files->store($request->file('logo'), true, $club)->id]);
         }
-        GroupService::makeExecutive($club, $u, 'President');
-        AuditLog::record('club.created', $club, ['status' => $status]);
-        if ($status === 'pending') {
-            GroupService::notifyAdmins('New club to approve', "{$u->name} proposed \"{$club->name}\".", '/admin/groups');
+        if (! $u->isAdmin()) {
+            GroupService::makeExecutive($club, $u, 'President');
         }
+        AuditLog::record('club.created', $club, ['status' => $status]);
 
-        return redirect(GroupService::url($club))->with('success', $status === 'active' ? 'Your club is live!' : 'Sent to Student Affairs for approval. We will alert you.');
+        return redirect(GroupService::url($club).'/tools')->with('success', 'Club created. Add its details and switch on what it needs.');
     }
 
     public function edit(Request $request, string $kind, int $id)
@@ -142,9 +162,11 @@ class GroupManageController extends Controller
     {
         $g = $this->managed($request, $kind, $id);
         $rows = fn ($status) => $g->memberships()->with('user:id,name,email,student_id,phone')->where('status', $status)->orderByDesc('is_executive')->orderBy('id')->get()
-            ->map(fn ($m) => ['id' => $m->id, 'name' => $m->user->name, 'reg_no' => $m->user->student_id, 'phone' => $m->user->phone, 'position' => $m->position, 'executive' => (bool) $m->is_executive, 'since' => $m->joined_at?->format('j M Y')]);
+            ->map(fn ($m) => ['id' => $m->id, 'name' => $m->user->name, 'reg_no' => $m->user->student_id, 'phone' => $m->user->phone, 'position' => $m->position, 'executive' => (bool) $m->is_executive, 'level_id' => $m->level_id, 'answers' => $m->answers ?? [], 'since' => $m->joined_at?->format('j M Y')]);
 
         return Inertia::render('Groups/Members', [
+            'canLead' => $request->user()->canLeadGroup($g),
+            'levels' => $g->hasTool('levels') ? $g->levels()->get(['id', 'name']) : [], 'level_label' => $g->level_label,
             'kind' => $kind, 'group' => ['id' => $g->id, 'name' => $g->name, 'coordinator' => $g->coordinator ? ['name' => $g->coordinator->name, 'email' => $g->coordinator->email] : null],
             'pending' => $rows('pending'), 'members' => $rows('active'), 'positions' => GroupService::POSITIONS,
             'invites' => Invitation::where(fn ($q) => $q->where($kind === 'clubs' ? 'club_id' : 'association_id', $g->id))->whereNull('accepted_at')->where('expires_at', '>', now())->get(['id', 'email', 'position', 'as_coordinator']),
@@ -168,7 +190,7 @@ class GroupManageController extends Controller
 
     public function updateMember(Request $request, string $kind, int $id, int $membership)
     {
-        $g = $this->managed($request, $kind, $id);
+        $g = $this->led($request, $kind, $id);
         $m = $g->memberships()->with('user')->findOrFail($membership);
         $data = $request->validate(['is_executive' => 'required|boolean', 'position' => 'nullable|string|max:80']);
         if (! $data['is_executive'] && $m->is_executive && $g->memberships()->where('is_executive', true)->where('status', 'active')->count() <= 1) {
@@ -187,6 +209,7 @@ class GroupManageController extends Controller
     {
         $g = $this->managed($request, $kind, $id);
         $m = $g->memberships()->with('user')->findOrFail($membership);
+        abort_if($m->is_executive && ! $request->user()->canLeadGroup($g), 403);
         if ($m->is_executive && $g->memberships()->where('is_executive', true)->where('status', 'active')->count() <= 1) {
             return back()->with('error', 'A group needs at least one leader. Add another leader first.');
         }
@@ -224,7 +247,7 @@ class GroupManageController extends Controller
     /** Add a leader. Existing students are promoted straight away. New people get an email invitation. */
     public function addLeader(Request $request, string $kind, int $id)
     {
-        $g = $this->managed($request, $kind, $id);
+        $g = $this->led($request, $kind, $id);
         $data = $request->validate(['email' => 'required|email', 'position' => 'required|string|max:80']);
         $user = User::where('email', $data['email'])->first();
         if (! $user) {
@@ -243,7 +266,7 @@ class GroupManageController extends Controller
     /** Attach an external coordinator (usually a staff member) to a group. */
     public function assignCoordinator(Request $request, string $kind, int $id)
     {
-        $g = $this->managed($request, $kind, $id);
+        $g = $this->led($request, $kind, $id);
         $data = $request->validate(['email' => 'required|email']);
         $user = User::where('email', $data['email'])->first();
         if (! $user) {
@@ -261,7 +284,7 @@ class GroupManageController extends Controller
 
     public function removeCoordinator(Request $request, string $kind, int $id)
     {
-        $this->managed($request, $kind, $id)->update(['coordinator_id' => null]);
+        $this->led($request, $kind, $id)->update(['coordinator_id' => null]);
 
         return back()->with('success', 'Coordinator removed.');
     }

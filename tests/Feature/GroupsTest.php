@@ -57,23 +57,24 @@ class GroupsTest extends TestCase
         $this->assertTrue(ClubMembership::where(['club_id' => $club->id, 'user_id' => $leader->id, 'is_executive' => true])->exists());
     }
 
-    public function test_independent_club_waits_for_admin_approval(): void
+    public function test_students_cannot_start_clubs_and_admin_creates_independent_ones(): void
     {
         $student = $this->user();
         $admin = $this->user(Role::Admin);
 
-        $this->actingAs($student)->post('/clubs', $this->clubData())->assertRedirect();
+        $this->actingAs($student)->get('/clubs/new')->assertForbidden();
+        $this->actingAs($student)->post('/clubs', $this->clubData())->assertForbidden();
+
+        $this->actingAs($admin)->post('/clubs', $this->clubData())->assertRedirect();
         $club = Club::where('name', 'Chess Club')->first();
-        $this->assertSame('pending', $club->status);
-        $this->assertSame(Role::Leader, $student->fresh()->role, 'founder becomes a leader');
+        $this->assertSame('active', $club->status);
+        $this->assertNull($club->association_id);
 
-        // Students cannot join an unapproved club.
-        $other = $this->user();
-        $this->actingAs($other)->post("/groups/clubs/{$club->id}/join")->assertNotFound();
-
-        $this->actingAs($student)->put("/admin/groups/clubs/{$club->id}/status", ['status' => 'active'])->assertForbidden();
-        $this->actingAs($admin)->put("/admin/groups/clubs/{$club->id}/status", ['status' => 'active'])->assertSessionHas('success');
-        $this->assertSame('active', $club->fresh()->status);
+        // A club leader (not an association leader) still cannot start another club.
+        $founder = $this->user();
+        $club->memberships()->create(['user_id' => $founder->id, 'position' => 'President', 'is_executive' => true, 'status' => 'active']);
+        $founder->syncLeaderRole();
+        $this->actingAs($founder)->post('/clubs', $this->clubData(['name' => 'Another Club']))->assertForbidden();
     }
 
     public function test_cannot_start_a_club_under_an_association_you_do_not_lead(): void

@@ -11,7 +11,12 @@ class AssociationMembership extends Model
 
     protected function casts(): array
     {
-        return ['is_executive' => 'boolean', 'tenure_start' => 'date', 'tenure_end' => 'date', 'joined_at' => 'datetime'];
+        return ['is_executive' => 'boolean', 'tenure_start' => 'date', 'tenure_end' => 'date', 'joined_at' => 'datetime', 'answers' => 'array'];
+    }
+
+    public function level(): BelongsTo
+    {
+        return $this->belongsTo(GroupLevel::class, 'level_id');
     }
 
     public function user(): BelongsTo

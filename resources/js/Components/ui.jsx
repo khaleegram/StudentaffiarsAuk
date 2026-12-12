@@ -210,3 +210,21 @@ export function Segmented({ options, value, onChange }) {
         </div>
     );
 }
+
+/** On/off switch. A big target, with the state also written in words for clarity. */
+export function Toggle({ on, onChange, label, disabled }) {
+    return (
+        <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition disabled:opacity-60 ${on ? 'bg-emerald-600' : 'bg-gray-300'}`}>
+            <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-7' : 'translate-x-1'}`} />
+        </button>
+    );
+}
+
+/** Small pill buttons used for choices (days, filters). */
+export function Chip({ active, onClick, children, tone = 'emerald' }) {
+    return (
+        <button type="button" onClick={onClick} aria-pressed={!!active}
+            className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold transition active:scale-95 ${active ? (tone === 'copper' ? 'bg-amber-600 text-white' : 'bg-emerald-600 text-white') : 'bg-gray-100 text-gray-700'}`}>{children}</button>
+    );
+}

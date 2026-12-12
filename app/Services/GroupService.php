@@ -70,4 +70,81 @@ class GroupService
 
         return $slug;
     }
+
+    /** Groups a person runs: leaders, coordinators and parent-association leaders. (Admins see them through /admin/groups.) */
+    public static function managedGroups(User $u): \Illuminate\Support\Collection
+    {
+        $co = $u->coordinatedGroups();
+        $aIds = collect($u->executiveAssociationIds())->merge($co['associations'])->unique();
+        $clubs = Club::where(fn ($q) => $q->whereIn('id', collect($u->executiveClubIds())->merge($co['clubs']))->orWhereIn('association_id', $u->executiveAssociationIds()))->where('status', 'active')->get();
+
+        return Association::whereIn('id', $aIds)->where('status', 'active')->get()->concat($clubs);
+    }
+
+    /** Active groups a student belongs to, with their membership. */
+    public static function memberships(User $u): \Illuminate\Support\Collection
+    {
+        return $u->memberships()->where('status', 'active')->with('association')->get()->map(fn ($m) => [$m->association, $m])
+            ->concat($u->clubMemberships()->where('status', 'active')->with('club')->get()->map(fn ($m) => [$m->club, $m]))
+            ->filter(fn ($p) => $p[0] && $p[0]->isActive());
+    }
+
+    /** Upcoming regular meetings for the groups a person belongs to. */
+    public static function upcomingMeetings(User $u, int $limit = 3): array
+    {
+        $rows = collect();
+        foreach (self::memberships($u) as [$g, $m]) {
+            if (! $g->hasTool('meetings')) {
+                continue;
+            }
+            foreach ($g->schedules()->where('is_active', true)->get() as $s) {
+                if ($s->level_id && $s->level_id !== $m->level_id) {
+                    continue;
+                }
+                // Skip a date that has been cancelled; use the following one.
+                $from = null;
+                for ($i = 0; $i < 4; $i++) {
+                    $d = $s->nextDate($from);
+                    if (! $d) {
+                        break;
+                    }
+                    if (! \App\Models\Meeting::where('meeting_schedule_id', $s->id)->whereDate('date', $d->toDateString())->where('status', 'cancelled')->exists()) {
+                        $rows->push(['when_date' => $d, 'group' => $g->name, 'title' => $s->title, 'summary' => $s->summary(false), 'time' => $s->timeLabel(), 'approx' => $s->time_mode === 'prayer' ? $s->startsAt($d)?->format('g:i A') : null, 'venue' => $s->venue, 'url' => self::url($g)]);
+                        break;
+                    }
+                    $from = $d->addDay();
+                }
+            }
+        }
+
+        return $rows->sortBy(fn ($r) => $r['when_date']->timestamp)->take($limit)->map(fn ($r) => [
+            'group' => $r['group'], 'title' => $r['title'], 'url' => $r['url'], 'venue' => $r['venue'],
+            'day' => $r['when_date']->isToday() ? 'Today' : ($r['when_date']->isTomorrow() ? 'Tomorrow' : $r['when_date']->format('l, j M')),
+            'time' => $r['time'].($r['approx'] ? " (about {$r['approx']})" : ''),
+        ])->values()->all();
+    }
+
+    /** Meetings happening today that the person can take attendance for. */
+    public static function attendanceToday(User $u): array
+    {
+        $today = PrayerTimes::today();
+        $out = [];
+        foreach (self::managedGroups($u) as $g) {
+            if (! $g->hasTool('attendance')) {
+                continue;
+            }
+            foreach ($g->schedules()->where('is_active', true)->get() as $s) {
+                if (! $s->meetsOn($today)) {
+                    continue;
+                }
+                $held = \App\Models\Meeting::where('meeting_schedule_id', $s->id)->whereDate('date', $today->toDateString())->first();
+                if ($held?->status === 'cancelled') {
+                    continue;
+                }
+                $out[] = ['group' => $g->name, 'title' => $s->title, 'when' => $s->timeLabel(), 'url' => self::url($g).'/attendance?schedule='.$s->id, 'taken' => $held ? $held->attendances()->whereIn('status', ['present', 'late'])->count() : 0];
+            }
+        }
+
+        return $out;
+    }
 }

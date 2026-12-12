@@ -14,6 +14,11 @@ class Club extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['tools' => 'array'];
+    }
+
     public function association(): BelongsTo
     {
         return $this->belongsTo(Association::class);

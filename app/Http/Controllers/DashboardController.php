@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Models\{Announcement, Association, Programme, ProgrammeSession, Proposal, Registration, StudentRequest, User};
-use App\Services\PaymentService;
+use App\Services\{GroupService, PaymentService};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -23,6 +23,7 @@ class DashboardController extends Controller
                     ->map(fn ($r) => ['id' => $r->programme_id, 'title' => $r->programme->title, 'meta' => $r->programme->starts_at?->format('D, j M · g:i A') ?? 'Date to be announced', 'status' => $r->status]);
                 $props['unread'] = $u->unreadNotifications()->count();
                 $props['groups'] = $u->memberships()->where('status', 'active')->count() + $u->clubMemberships()->where('status', 'active')->count();
+                $props['meetings'] = GroupService::upcomingMeetings($u);
                 break;
             case Role::Leader:
                 $aIds = $u->executiveAssociationIds();
@@ -35,11 +36,15 @@ class DashboardController extends Controller
                     'join_requests' => \App\Models\AssociationMembership::whereIn('association_id', $aIds)->where('status', 'pending')->count() + \App\Models\ClubMembership::whereIn('club_id', $cIds)->where('status', 'pending')->count(),
                 ];
                 $props['dues'] = $payments->duesFor($u);
+                $props['meetings'] = GroupService::upcomingMeetings($u);
+                $props['attendanceToday'] = GroupService::attendanceToday($u);
+                $props['canStartClub'] = $aIds !== [];
                 break;
             case Role::Coordinator:
                 $mine = Programme::where('coordinator_id', $u->id);
                 $props['programmes'] = (clone $mine)->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])])->latest()->limit(8)->get(['id', 'title', 'status']);
                 $props['next'] = $this->nextSession($u);
+                $props['attendanceToday'] = GroupService::attendanceToday($u);
                 $props['counts'] = ['programmes' => (clone $mine)->count(), 'participants' => Registration::whereIn('programme_id', (clone $mine)->select('id'))->where('status', 'confirmed')->count()];
                 break;
             case Role::Admin:

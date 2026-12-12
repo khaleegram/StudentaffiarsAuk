@@ -1,9 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { Avatar, Badge, Button, Card, Empty, Icon, List, PageTitle, Row, Section } from '../../Components/ui';
+import LevelCards from './LevelCards';
 
 const base = (kind, id) => `/groups/${kind}/${id}`;
 
-export default function Show({ kind, group: g, leaders, clubs, programmes, mine, canManage }) {
+export default function Show({ kind, group: g, leaders, clubs, programmes, mine, canManage, canLead, tools, info, needsJoinForm, attendance }) {
+    const [changing, setChanging] = useState(false);
     const isClub = kind === 'clubs';
     const join = () => router.post(`${base(kind, g.id)}/join`, {}, { preserveScroll: true });
     const leave = () => confirm(`Leave ${g.name}?`) && router.delete(`${base(kind, g.id)}/join`, { preserveScroll: true });
@@ -23,23 +26,47 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                         <Badge tone="gray">{g.members} member{g.members === 1 ? '' : 's'}</Badge>
                     </div>
                     <div className="mt-5">
-                        {g.status === 'active' && !mine && (g.join_policy === 'invite' ? <p className="text-sm font-semibold text-gray-500">Joining is by invitation only.</p> : <Button onClick={join} className="w-full">{g.join_policy === 'open' ? 'Join now' : 'Ask to join'}</Button>)}
+                        {g.status === 'active' && !mine && (g.join_policy === 'invite' ? <p className="text-sm font-semibold text-gray-500">Joining is by invitation only.</p> : (needsJoinForm ? <Button href={`${base(kind, g.id)}/join`} className="w-full">{g.join_policy === 'open' ? 'Join' : 'Ask to join'}</Button> : <Button onClick={join} className="w-full">{g.join_policy === 'open' ? 'Join now' : 'Ask to join'}</Button>))}
                         {mine?.status === 'pending' && <div className="space-y-2"><Badge tone="amber">Request sent. Waiting for the leaders.</Badge><div><button onClick={leave} className="min-h-10 text-sm font-semibold text-gray-500">Cancel request</button></div></div>}
-                        {mine?.status === 'active' && <div className="space-y-1"><Badge tone="emerald">{mine.executive ? `You lead this group · ${mine.position}` : 'You are a member'}</Badge><div><button onClick={leave} className="min-h-10 text-sm font-semibold text-gray-500">Leave group</button></div></div>}
+                        {mine?.status === 'active' && <div className="space-y-1"><Badge tone="emerald">{mine.executive ? `You lead this group · ${mine.position}` : 'You are a member'}</Badge>{mine.level && <div className="pt-1 text-lg font-bold text-gray-900">{info.level_label}: {mine.level}</div>}{attendance && <div className="text-sm font-semibold text-gray-600">You came {attendance.came} of the last {attendance.of} meetings</div>}<div><button onClick={leave} className="min-h-10 text-sm font-semibold text-gray-500">Leave group</button></div></div>}
                     </div>
                 </Card>
 
                 {canManage && (
                     <Section title="Manage">
                         <div className="grid grid-cols-2 gap-3">
+                            {tools.includes('attendance') && <Button href={`${base(kind, g.id)}/attendance`} variant="primary" className="col-span-2"><Icon name="check" className="h-5 w-5" />Take attendance</Button>}
                             <Button href={`${base(kind, g.id)}/members`} variant="amber"><Icon name="users" className="h-5 w-5" />People</Button>
-                            <Button href={`${base(kind, g.id)}/edit`} variant="soft">Edit details</Button>
-                            {!isClub && <Button href={`/clubs/new?association=${g.id}`} variant="primary" className="col-span-2"><Icon name="plus" className="h-5 w-5" />Start a club under this association</Button>}
+                            <Button href={`${base(kind, g.id)}/tools`} variant="indigo">Set up</Button>
+                            <Button href={`${base(kind, g.id)}/edit`} variant="soft" className="col-span-2">Edit details</Button>
+                            {!isClub && canLead && <Button href={`/clubs/new?association=${g.id}`} variant="outline" className="col-span-2"><Icon name="plus" className="h-5 w-5" />Start a club under this association</Button>}
                         </div>
                     </Section>
                 )}
 
                 {g.about && <Section title="About"><Card><p className="whitespace-pre-line leading-relaxed text-gray-800">{g.about}</p></Card></Section>}
+
+                {info.schedules.length > 0 && (
+                    <Section title="When we meet">
+                        <List>{info.schedules.map((m) => <Row key={m.id} icon="calendar" tone="sky" title={m.title} meta={`${m.summary}${m.venue ? ` · ${m.venue}` : ''}${m.level ? ` · ${m.level}` : ''}`} />)}</List>
+                    </Section>
+                )}
+
+                {info.details.map((d) => <Section key={d.id} title={d.title}><Card><p className="whitespace-pre-line leading-relaxed text-gray-800">{d.body}</p></Card></Section>)}
+
+                {info.levels.length > 0 && (
+                    <Section title={`${info.level_label}s`}>
+                        {mine?.status === 'active' && info.level_choice === 'student' ? (
+                            <>
+                                {changing ? <LevelCards levels={info.levels} value={mine.level_id} onChange={(id) => { router.post(`${base(kind, g.id)}/my-level`, { level_id: id }, { preserveScroll: true, onSuccess: () => setChanging(false) }); }} />
+                                    : <><div className="space-y-2.5">{info.levels.map((l) => <Card key={l.id} className={mine.level_id === l.id ? '!bg-emerald-100 !ring-emerald-600' : ''}><div className="font-bold text-gray-900">{l.name}{mine.level_id === l.id && <span className="ml-2"><Badge tone="emerald">Yours</Badge></span>}</div>{l.portion && <div className="text-gray-800">{l.portion}</div>}{l.teacher && <div className="text-sm text-gray-500">Teacher: {l.teacher}</div>}</Card>)}</div>
+                                        <button onClick={() => setChanging(true)} className="mt-3 min-h-11 text-sm font-semibold text-amber-700">Change my {info.level_label.toLowerCase()}</button></>}
+                            </>
+                        ) : (
+                            <div className="space-y-2.5">{info.levels.map((l) => <Card key={l.id}><div className="font-bold text-gray-900">{l.name}</div>{l.portion && <div className="text-gray-800">{l.portion}</div>}{l.teacher && <div className="text-sm text-gray-500">Teacher: {l.teacher}</div>}{l.note && <div className="mt-1 text-sm text-gray-600">{l.note}</div>}</Card>)}</div>
+                        )}
+                    </Section>
+                )}
 
                 <Section title="Leadership">
                     {leaders.length ? <List>{leaders.map((l) => <Row key={l.id} icon="user" tone="amber" title={l.name} meta={l.position} />)}</List> : <Empty icon="user" title="No leaders listed yet" />}

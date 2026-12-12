@@ -2,7 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Badge, Button, Card, Empty, Field, Input, List, PageTitle, Section } from '../../Components/ui';
 
-function Person({ m, base, positions }) {
+function Person({ m, base, positions, levels, levelLabel, canLead }) {
     const [pos, setPos] = useState(m.position === 'member' ? '' : m.position);
     const act = (data) => router.put(`${base}/members/${m.id}`, data, { preserveScroll: true });
     return (
@@ -12,21 +12,27 @@ function Person({ m, base, positions }) {
                     <div className="truncate font-bold text-gray-900">{m.name}{m.executive && <span className="ml-2"><Badge tone="amber">{m.position}</Badge></span>}</div>
                     <div className="truncate text-sm text-gray-500">{m.reg_no || 'No reg. number'}{m.phone ? ` · ${m.phone}` : ''}</div>
                 </div>
-                <button onClick={() => confirm(`Remove ${m.name}?`) && router.delete(`${base}/members/${m.id}`, { preserveScroll: true })} className="min-h-10 rounded-full bg-rose-100 px-3 text-sm font-semibold text-rose-700">Remove</button>
+                {(!m.executive || canLead) && <button onClick={() => confirm(`Remove ${m.name}?`) && router.delete(`${base}/members/${m.id}`, { preserveScroll: true })} className="min-h-10 rounded-full bg-rose-100 px-3 text-sm font-semibold text-rose-700">Remove</button>}
             </div>
-            <div className="mt-2 flex gap-2">
+            {levels.length > 0 && (
+                <select value={m.level_id ?? ''} onChange={(e) => router.put(`${base}/members/${m.id}/level`, { level_id: e.target.value || null }, { preserveScroll: true })} aria-label={`${levelLabel} for ${m.name}`} className="mt-2 w-full rounded-2xl border-0 bg-gray-50 px-3 py-2.5 text-sm font-semibold ring-1 ring-gray-200">
+                    <option value="">No {levelLabel.toLowerCase()} yet</option>{levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+            )}
+            {m.answers?.length > 0 && <div className="mt-2 rounded-2xl bg-gray-50 p-3 text-sm">{m.answers.map((a, i) => <div key={i} className="text-gray-700"><span className="font-semibold">{a.q}</span> {a.a}</div>)}</div>}
+            {canLead && <div className="mt-2 flex gap-2">
                 {!m.executive ? (
                     <>
                         <input list="positions" value={pos} onChange={(e) => setPos(e.target.value)} placeholder="Position, e.g. Treasurer" className="min-w-0 flex-1 rounded-2xl border-0 bg-gray-50 px-3 py-2.5 text-sm ring-1 ring-gray-200" />
                         <button onClick={() => pos.trim() && act({ is_executive: true, position: pos.trim() })} className="min-h-10 shrink-0 rounded-full bg-emerald-100 px-4 text-sm font-semibold text-emerald-800">Make leader</button>
                     </>
                 ) : <button onClick={() => act({ is_executive: false })} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700">Make a normal member</button>}
-            </div>
+            </div>}
         </div>
     );
 }
 
-export default function Members({ kind, group, pending, members, positions, invites }) {
+export default function Members({ kind, group, pending, members, positions, invites, canLead, levels = [], level_label = 'Level' }) {
     const base = `/groups/${kind}/${group.id}`;
     const leader = useForm({ email: '', position: '' });
     const coord = useForm({ email: '' });
@@ -41,6 +47,8 @@ export default function Members({ kind, group, pending, members, positions, invi
                     <div key={m.id} className="py-3">
                         <div className="font-bold text-gray-900">{m.name}</div>
                         <div className="text-sm text-gray-500">{m.reg_no || 'No reg. number'}{m.phone ? ` · ${m.phone}` : ''}</div>
+                        {m.level_id && levels.find((l) => l.id === m.level_id) && <div className="text-sm font-semibold text-gray-700">{level_label}: {levels.find((l) => l.id === m.level_id).name}</div>}
+                        {m.answers?.length > 0 && <div className="mt-1 rounded-2xl bg-gray-50 p-3 text-sm">{m.answers.map((a, i) => <div key={i} className="text-gray-700"><span className="font-semibold">{a.q}</span> {a.a}</div>)}</div>}
                         <div className="mt-2 grid grid-cols-2 gap-2">
                             <Button variant="amber" onClick={() => router.post(`${base}/members/${m.id}/decide`, { decision: 'approve' }, { preserveScroll: true })} className="!min-h-11 text-sm">Approve</Button>
                             <Button variant="danger" onClick={() => router.post(`${base}/members/${m.id}/decide`, { decision: 'reject' }, { preserveScroll: true })} className="!min-h-11 text-sm">Decline</Button>
@@ -49,7 +57,7 @@ export default function Members({ kind, group, pending, members, positions, invi
                 ))}</List> : <Empty icon="users" title="No requests waiting" />}
             </Section>
 
-            <Section title="Add a leader">
+            {canLead && <Section title="Add a leader">
                 <Card>
                     <form onSubmit={(e) => { e.preventDefault(); leader.post(`${base}/members/leader`, { preserveScroll: true, onSuccess: () => leader.reset() }); }} className="space-y-3">
                         <Field label="Their email" hint="If they have no account yet, we email them an invitation." error={leader.errors.email}><Input type="email" inputMode="email" value={leader.data.email} onChange={(e) => leader.setData('email', e.target.value)} /></Field>
@@ -57,14 +65,14 @@ export default function Members({ kind, group, pending, members, positions, invi
                         <Button disabled={leader.processing} className="w-full">Add leader</Button>
                     </form>
                 </Card>
-            </Section>
+            </Section>}
 
             <Section title="Coordinator">
                 <Card>
                     {group.coordinator ? (
-                        <div className="flex items-center justify-between gap-3"><div><div className="font-bold text-gray-900">{group.coordinator.name}</div><div className="text-sm text-gray-500">{group.coordinator.email}</div></div><button onClick={() => router.delete(`${base}/members/coordinator`, { preserveScroll: true })} className="min-h-10 rounded-full bg-rose-100 px-3 text-sm font-semibold text-rose-700">Remove</button></div>
+                        <div className="flex items-center justify-between gap-3"><div><div className="font-bold text-gray-900">{group.coordinator.name}</div><div className="text-sm text-gray-500">{group.coordinator.email}</div></div>{canLead && <button onClick={() => router.delete(`${base}/members/coordinator`, { preserveScroll: true })} className="min-h-10 rounded-full bg-rose-100 px-3 text-sm font-semibold text-rose-700">Remove</button>}</div>
                     ) : <p className="mb-3 text-sm text-gray-600">An outside coordinator, such as a staff member, can help run this group's programmes. They cannot change its leaders.</p>}
-                    {!group.coordinator && (
+                    {!group.coordinator && canLead && (
                         <form onSubmit={(e) => { e.preventDefault(); coord.post(`${base}/members/coordinator`, { preserveScroll: true, onSuccess: () => coord.reset() }); }} className="space-y-3">
                             <Field label="Coordinator's email" hint="We invite them if they have no account." error={coord.errors.email}><Input type="email" inputMode="email" value={coord.data.email} onChange={(e) => coord.setData('email', e.target.value)} /></Field>
                             <Button disabled={coord.processing} variant="indigo" className="w-full">Assign coordinator</Button>
@@ -74,7 +82,7 @@ export default function Members({ kind, group, pending, members, positions, invi
             </Section>
 
             <Section title={`Members (${members.length})`}>
-                {members.length ? <List>{members.map((m) => <Person key={m.id} m={m} base={base} positions={positions} />)}</List> : <Empty icon="users" title="No members yet" />}
+                {members.length ? <List>{members.map((m) => <Person key={m.id} m={m} base={base} positions={positions} levels={levels} levelLabel={level_label} canLead={canLead} />)}</List> : <Empty icon="users" title="No members yet" />}
             </Section>
 
             {invites.length > 0 && <Section title="Invitations waiting"><List>{invites.map((i) => <div key={i.id} className="py-3 text-sm"><div className="font-semibold text-gray-900">{i.email}</div><div className="text-gray-500">{i.as_coordinator ? 'Coordinator' : i.position}</div></div>)}</List></Section>}

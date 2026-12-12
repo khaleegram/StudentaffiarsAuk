@@ -75,15 +75,24 @@ class User extends Authenticatable
     }
 
     /** May manage this association or club: admins, or one of its current executives. */
+    /** Run a group day to day: leaders, its coordinator, leaders of a club's parent association, and Student Affairs. */
     public function canManageGroup(\Illuminate\Database\Eloquent\Model $group): bool
+    {
+        return $this->canLeadGroup($group) || ($group->coordinator_id !== null && $group->coordinator_id === $this->id);
+    }
+
+    /** Change who leads a group. Coordinators run a group but cannot change its leaders. */
+    public function canLeadGroup(\Illuminate\Database\Eloquent\Model $group): bool
     {
         if ($this->isAdmin()) {
             return true;
         }
+        if ($group instanceof Club) {
+            return in_array($group->id, $this->executiveClubIds(), true)
+                || ($group->association_id && in_array($group->association_id, $this->executiveAssociationIds(), true));
+        }
 
-        return $group instanceof Club
-            ? in_array($group->id, $this->executiveClubIds(), true)
-            : in_array($group->id, $this->executiveAssociationIds(), true);
+        return in_array($group->id, $this->executiveAssociationIds(), true);
     }
 
     /** Students who lead a group become "leaders" so they get the leader tools; they go back when they lead nothing. */

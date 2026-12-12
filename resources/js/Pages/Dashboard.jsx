@@ -26,6 +26,30 @@ function NextUp({ next, empty }) {
     );
 }
 
+function Meetings({ meetings }) {
+    if (!meetings?.length) return null;
+    return (
+        <Section title="Coming up in your groups">
+            <List>{meetings.map((m, i) => <Row key={i} href={m.url} icon="calendar" tone="sky" title={`${m.group}: ${m.title}`} meta={`${m.day} · ${m.time}${m.venue ? ` · ${m.venue}` : ''}`} />)}</List>
+        </Section>
+    );
+}
+
+function AttendanceToday({ items }) {
+    if (!items?.length) return null;
+    return (
+        <div className="mb-5 space-y-3">
+            {items.map((a, i) => (
+                <Link key={i} href={a.url} className="flex items-center gap-3 rounded-3xl bg-emerald-700 p-4 text-white active:scale-[0.98]">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20"><Icon name="check" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-emerald-100">Today · {a.when}</span><span className="block truncate text-lg font-bold">Take attendance: {a.group}</span>{a.taken > 0 && <span className="block text-sm text-emerald-100">{a.taken} marked here so far</span>}</span>
+                    <Icon name="chevron" className="h-6 w-6 shrink-0" />
+                </Link>
+            ))}
+        </div>
+    );
+}
+
 function News({ news }) {
     return (
         <Section title="Latest news" action={{ href: '/announcements', label: 'See all' }}>
@@ -39,6 +63,7 @@ function StudentHome({ p, name }) {
         <>
             <Dues dues={p.dues} />
             <NextUp next={p.next} empty="Join a programme and your sessions will appear here." />
+            <Meetings meetings={p.meetings} />
             <Section title="What do you want to do?">
                 <div className="grid grid-cols-2 gap-3">
                     <Tile href="/programmes" icon="grid" tone="emerald" label="Join a programme" hint="Browse what's open" />
@@ -66,6 +91,7 @@ function LeaderHome({ p, name }) {
     return (
         <>
             <Dues dues={p.dues} />
+            <AttendanceToday items={p.attendanceToday} />
             <div className="grid grid-cols-2 gap-3">
                 <Stat value={p.counts.groups} label="Groups I lead" tone="violet" icon="users" />
                 <Stat value={p.counts.join_requests} label="Join requests" tone="rose" icon="heart" />
@@ -75,13 +101,14 @@ function LeaderHome({ p, name }) {
             <Section title="Quick actions">
                 <div className="grid grid-cols-2 gap-3">
                     <Tile href="/my-groups" icon="users" tone="violet" label="My groups" hint="Members and requests" badge={p.counts.join_requests} />
-                    <Tile href="/clubs/new" icon="plus" tone="rose" label="Start a club" hint="Under your association" />
+                    {p.canStartClub && <Tile href="/clubs/new" icon="plus" tone="rose" label="Start a club" hint="Under your association" />}
                     <Tile href="/programmes/create" icon="grid" tone="emerald" label="New programme" hint="Add a draft" />
                     <Tile href="/proposals/new" icon="file" tone="indigo" label="Send a proposal" hint="Ask for approval" />
                     <Tile href="/announcements/create" icon="megaphone" tone="rose" label="Announce" hint="Tell your members" />
                     <Tile href="/proposals" icon="chart" tone="violet" label="My proposals" hint="See the status" />
                 </div>
             </Section>
+            <Meetings meetings={p.meetings} />
             <Section title="Our programmes" action={{ href: '/programmes?scope=mine', label: 'See all' }}>
                 {p.programmes.length ? <List>{p.programmes.map((r) => <Row key={r.id} href={`/programmes/${r.id}`} icon="grid" tone="emerald" title={r.title} right={<StatusBadge status={r.status} />} />)}</List> : <Empty icon="grid" title="No programmes yet" hint="Create one, or send a proposal to Student Affairs." />}
             </Section>
@@ -93,6 +120,7 @@ function LeaderHome({ p, name }) {
 function CoordinatorHome({ p, name }) {
     return (
         <>
+            <AttendanceToday items={p.attendanceToday} />
             <div className="mb-5 grid grid-cols-2 gap-3">
                 <Stat value={p.counts.programmes} label="Programmes" tone="sky" icon="grid" />
                 <Stat value={p.counts.participants} label="Participants" tone="emerald" icon="users" />

@@ -25,6 +25,20 @@ class DatabaseSeeder extends Seeder
         $football = Club::firstOrCreate(['slug' => 'football-club'], ['association_id' => $sports->id, 'name' => 'Football Club', 'category' => 'sports', 'status' => 'active', 'join_policy' => 'approval', 'description' => 'Training twice a week and weekend friendlies against other faculties.', 'created_by' => $u['leader']->id]);
         Club::firstOrCreate(['slug' => 'coding-club'], ['name' => 'Coding Club', 'category' => 'tech', 'status' => 'active', 'join_policy' => 'open', 'description' => 'An independent club for students who like to build things with code.', 'created_by' => $u['leader']->id]);
         ClubMembership::firstOrCreate(['club_id' => $football->id, 'user_id' => $u['leader']->id], ['position' => 'Captain', 'is_executive' => true, 'status' => 'active', 'tenure_start' => now()->toDateString(), 'joined_at' => now()]);
+        // A club that uses the optional tools (levels, regular meetings, attendance). Built only from generic settings.
+        $quran = Club::firstOrCreate(['slug' => 'quran-recitation'], ['name' => 'Quran Recitation Circle', 'category' => 'academic', 'status' => 'active', 'join_policy' => 'open', 'created_by' => $u['leader']->id,
+            'description' => 'A weekly circle for reciting and memorising the Quran together, grouped by level.', 'tools' => ['levels', 'meetings', 'attendance', 'details', 'questions'], 'level_label' => 'Level', 'level_choice' => 'student']);
+        if ($quran->levels()->count() === 0) {
+            foreach ([['Basic', '5 lines of hadda each week', 'Ustaz Ibrahim'], ['Intermediate', '10 lines of hadda each week', 'Ustaz Ibrahim'], ['Advanced', '1 hizb each week', 'Ustaz Salisu'], ['Tilawa', 'Recitation practice (tilawa)', 'Ustaz Salisu']] as $i => [$name, $portion, $teacher]) {
+                $quran->levels()->create(['name' => $name, 'portion' => $portion, 'teacher' => $teacher, 'position' => $i]);
+            }
+            $quran->schedules()->create(['title' => 'Friday recitation', 'days' => [5], 'time_mode' => 'prayer', 'prayer' => 'maghrib', 'offset_minutes' => 0, 'venue' => 'Central Mosque', 'position' => 1]);
+            $quran->details()->create(['title' => 'Our method', 'body' => 'Leaders write here how the circle teaches hadda, so every new member knows what to expect.', 'position' => 1]);
+            $quran->questions()->create(['question' => 'How much of the Quran have you memorised?', 'type' => 'choice', 'options' => ['Just starting', 'A few chapters', 'Half or more'], 'required' => true, 'position' => 1]);
+        }
+        ClubMembership::firstOrCreate(['club_id' => $quran->id, 'user_id' => $u['leader']->id], ['position' => 'President', 'is_executive' => true, 'status' => 'active', 'tenure_start' => now()->toDateString(), 'joined_at' => now()]);
+        ClubMembership::firstOrCreate(['club_id' => $quran->id, 'user_id' => $u['student']->id], ['position' => 'member', 'status' => 'active', 'joined_at' => now(), 'level_id' => $quran->levels()->first()->id]);
+
         $debateMember = AssociationMembership::firstOrCreate(['association_id' => $debate->id, 'user_id' => $u['student']->id], ['position' => 'member', 'is_executive' => false, 'status' => 'active', 'joined_at' => now()]);
         AssociationMembership::firstOrCreate(['association_id' => $debate->id, 'user_id' => $u['leader']->id, 'position' => 'President'], ['is_executive' => true, 'tenure_start' => now()->toDateString()]);
 
