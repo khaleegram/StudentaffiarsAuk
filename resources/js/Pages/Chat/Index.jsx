@@ -1,5 +1,4 @@
 import { Head, Link } from '@inertiajs/react';
-import InboxTabs from '../../Components/InboxTabs';
 import { Empty, PageTitle } from '../../Components/ui';
 
 const initials = (n = '') => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
@@ -15,7 +14,6 @@ export default function Index({ rooms }) {
         <>
             <Head title="Chats" />
             <PageTitle title="Inbox" subtitle="Chat with the groups you belong to" />
-            <InboxTabs />
             {rooms.length ? (
                 <div className="panel divide-y divide-zinc-100 overflow-hidden rounded-xl">
                     {rooms.map((r) => (

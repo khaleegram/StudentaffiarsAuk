@@ -5,14 +5,12 @@ import { Icon } from '../Components/ui';
 import Glyph from '../Components/Glyph';
 
 const TABS = {
-    student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Inbox', '/notifications', 'inbox']],
-    leader: [['Home', '/dashboard', 'home'], ['My groups', '/my-groups', 'users'], ['Programmes', '/programmes', 'grid'], ['Inbox', '/notifications', 'inbox']],
-    coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['Inbox', '/notifications', 'inbox']],
-    admin: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Requests', '/requests', 'chat'], ['Admin', '/admin', 'shield'], ['Inbox', '/notifications', 'inbox']],
+    student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Inbox', '/chat', 'inbox']],
+    leader: [['Home', '/dashboard', 'home'], ['My groups', '/my-groups', 'users'], ['Programmes', '/programmes', 'grid'], ['Inbox', '/chat', 'inbox']],
+    coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['Inbox', '/chat', 'inbox']],
+    admin: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Requests', '/requests', 'chat'], ['Admin', '/admin', 'shield'], ['Inbox', '/chat', 'inbox']],
 };
 
-/** Pages that belong to a tab although they live under another address (News is part of the Inbox). */
-const ALSO = { '/notifications': ['/announcements', '/chat'] };
 
 function useOnline() {
     const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
@@ -39,12 +37,12 @@ export function Flash({ dark = false }) {
 
 function BottomNav() {
     const page = usePage();
-    const { auth, unreadNotifications, unreadChats } = page.props;
-    const unread = (unreadNotifications || 0) + (unreadChats || 0);
+    const { auth, unreadChats } = page.props;
+    const unread = unreadChats || 0;
     const tabs = TABS[auth.user?.role] ?? [];
     const path = page.url.split('?')[0];
     const within = (h) => path === h || path.startsWith(h + '/');
-    const active = (href) => (href === '/dashboard' ? path === href : within(href) || (ALSO[href] ?? []).some(within));
+    const active = (href) => (href === '/dashboard' ? path === href : within(href));
 
     return (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
@@ -56,7 +54,7 @@ function BottomNav() {
                             {on && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-brand-700" aria-hidden="true" />}
                             <Glyph name={icon} weight={on ? 'fill' : 'regular'} className={`h-[22px] w-[22px] ${on ? 'text-brand-800' : 'text-zinc-500'}`} />
                             <span className={`text-[10.5px] leading-none ${on ? 'font-semibold text-brand-800' : 'font-medium text-zinc-500'}`}>{label}</span>
-                            {href === '/notifications' && unread > 0 && <span className="absolute right-[calc(50%-1.3rem)] top-1.5 min-w-[1.05rem] rounded-full bg-rose-600 px-1 text-center text-[9.5px] font-bold leading-[1.05rem] text-white">{unread > 9 ? '9+' : unread}</span>}
+                            {href === '/chat' && unread > 0 && <span className="absolute right-[calc(50%-1.3rem)] top-1.5 min-w-[1.05rem] rounded-full bg-rose-600 px-1 text-center text-[9.5px] font-bold leading-[1.05rem] text-white">{unread > 9 ? '9+' : unread}</span>}
                         </Link>
                     );
                 })}
@@ -67,7 +65,7 @@ function BottomNav() {
 
 export default function AppLayout({ children }) {
     const page = usePage();
-    const { auth } = page.props;
+    const { auth, unreadNotifications } = page.props;
     const online = useOnline();
     const path = page.url.split('?')[0];
     const initial = (auth.user?.name || '?').trim().charAt(0).toUpperCase();
@@ -96,6 +94,10 @@ export default function AppLayout({ children }) {
                 <header className="flex items-center gap-2.5 px-1 pb-1">
                     <img src="/images/logo-128.png" alt="Al-Qalam University" className="h-8 w-8 shrink-0" />
                     <span className="min-w-0 flex-1 truncate text-sm font-bold text-gray-700">AUK Student Affairs</span>
+                    <Link href="/notifications" aria-label={unreadNotifications ? `Alerts and news, ${unreadNotifications} unread` : 'Alerts and news'} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600">
+                        <Glyph name="bell" weight="regular" className="h-[18px] w-[18px]" />
+                        {unreadNotifications > 0 && <span className="absolute right-[7px] top-[7px] h-1.5 w-1.5 rounded-full bg-rose-500" />}
+                    </Link>
                     <Link href="/profile" aria-label="My profile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">{initial}</Link>
                 </header>
                 <main className="py-4">
