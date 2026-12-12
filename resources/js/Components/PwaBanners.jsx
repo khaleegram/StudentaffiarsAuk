@@ -7,6 +7,7 @@ import { Button, Icon } from './ui';
 export function InstallBanner() {
     const { installed, prompt } = useInstall();
     const [hidden, setHidden] = useState(false);
+    const [showSteps, setShowSteps] = useState(false);
     if (installed || hidden) return null;
 
     const ios = isIOS();
@@ -19,23 +20,20 @@ export function InstallBanner() {
                 : ['Look for the install icon at the right end of the address bar, or open the browser menu.', 'Choose "Install Student Affairs" (or "Add to Home screen").'];
 
     return (
-        <div role="region" aria-label="Install the app" className="mb-4 rounded-3xl bg-white p-4 ring-1 ring-emerald-200 shadow-[0_8px_30px_-12px_rgba(4,120,87,0.35)]">
-            <div className="flex items-start gap-3">
-                <img src="/icons/icon-192.png" alt="" className="h-12 w-12 shrink-0 rounded-2xl" />
-                <div className="min-w-0 flex-1">
-                    <div className="font-bold text-gray-900">Add Student Affairs to your home screen</div>
-                    <div className="text-sm text-gray-600">Opens like an app, loads faster, and lets us send you alerts.</div>
-                </div>
+        <div role="region" aria-label="Install the app" className="lift mb-3 rounded-2xl bg-white p-2.5 ring-1 ring-black/[0.04]">
+            <div className="flex items-center gap-2.5">
+                <img src="/icons/icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-xl" />
+                <div className="min-w-0 flex-1 text-sm font-bold leading-tight text-gray-900">Add to your home screen<span className="block text-xs font-medium text-gray-500">Opens like an app, loads faster</span></div>
+                {prompt
+                    ? <button onClick={prompt} className="min-h-10 shrink-0 rounded-full bg-emerald-600 px-4 text-sm font-bold text-white active:scale-95">Install</button>
+                    : <button onClick={() => setShowSteps((v) => !v)} className="min-h-10 shrink-0 rounded-full bg-emerald-100 px-4 text-sm font-bold text-emerald-800 active:scale-95">{showSteps ? 'Hide' : 'How'}</button>}
+                <button onClick={() => setHidden(true)} aria-label="Dismiss" className="flex h-10 w-8 shrink-0 items-center justify-center text-lg text-gray-400">✕</button>
             </div>
-            <ol className="mt-3 space-y-2 text-sm text-gray-700">
-                {steps.map((s, i) => (
-                    <li key={i} className="flex gap-2.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{i + 1}</span><span className="pt-0.5">{s}</span></li>
-                ))}
-            </ol>
-            <div className="mt-3 flex gap-2">
-                {prompt && <Button variant="amber" className="flex-1" onClick={prompt}><Icon name="download" className="h-5 w-5" />Install app</Button>}
-                <Button variant="soft" className={prompt ? '' : 'w-full'} onClick={() => setHidden(true)}>Not now</Button>
-            </div>
+            {showSteps && !prompt && (
+                <ol className="mt-2 space-y-1.5 border-t border-gray-100 pt-2 text-sm text-gray-700">
+                    {steps.map((s, i) => <li key={i} className="flex gap-2"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{i + 1}</span><span>{s}</span></li>)}
+                </ol>
+            )}
         </div>
     );
 }
@@ -72,21 +70,12 @@ export function AlertsBanner() {
 
     if (hidden || state === 'checking' || state === 'done') return null;
     return (
-        <div role="region" aria-label="Turn on alerts" className="mb-4 rounded-3xl bg-white p-4 ring-1 ring-violet-200 shadow-[0_8px_30px_-12px_rgba(109,40,217,0.3)]">
-            <div className="flex items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Icon name="bell" /></span>
-                <div className="min-w-0 flex-1">
-                    <div className="font-bold text-gray-900">{state === 'blocked' ? 'Alerts are blocked' : 'Allow alerts on this device'}</div>
-                    <div className="text-sm text-gray-600">
-                        {state === 'blocked'
-                            ? 'Your browser is blocking notifications. Open the site settings (tap the lock or ⓘ icon next to the address), set Notifications to Allow, then reload.'
-                            : 'Get a buzz for new announcements, approvals and schedule changes, even when the app is closed.'}
-                    </div>
-                </div>
-            </div>
-            <div className="mt-3 flex gap-2">
-                {state === 'ask' && <Button variant="indigo" className="flex-1" onClick={allow} disabled={busy}>Allow alerts</Button>}
-                <Button variant="soft" className={state === 'ask' ? '' : 'w-full'} onClick={() => setHidden(true)}>Not now</Button>
+        <div role="region" aria-label="Turn on alerts" className="lift mb-3 rounded-2xl bg-white p-2.5 ring-1 ring-black/[0.04]">
+            <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><Icon name="bell" className="h-5 w-5" /></span>
+                <div className="min-w-0 flex-1 text-sm font-bold leading-tight text-gray-900">{state === 'blocked' ? 'Alerts are blocked' : 'Turn on alerts'}<span className="block text-xs font-medium text-gray-500">{state === 'blocked' ? 'Allow Notifications in site settings, then reload' : 'News and approvals, even when closed'}</span></div>
+                {state === 'ask' && <button onClick={allow} disabled={busy} className="min-h-10 shrink-0 rounded-full bg-indigo-600 px-4 text-sm font-bold text-white active:scale-95 disabled:opacity-60">Allow</button>}
+                <button onClick={() => setHidden(true)} aria-label="Dismiss" className="flex h-10 w-8 shrink-0 items-center justify-center text-lg text-gray-400">✕</button>
             </div>
         </div>
     );

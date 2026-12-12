@@ -32,22 +32,30 @@ class GroupController extends Controller
     public function index(Request $request)
     {
         $u = $request->user();
-        $tab = $request->query('tab') === 'clubs' ? 'clubs' : 'associations';
+        $tab = in_array($request->query('tab'), ['associations', 'clubs'], true) ? $request->query('tab') : 'all';
         $q = trim((string) $request->query('q'));
         $filter = (string) $request->query('filter');
         $mine = $this->myStatuses($u);
 
-        $base = ($tab === 'clubs' ? Club::with('association:id,name') : Association::query())
-            ->where('status', 'active')
+        $find = fn ($query, string $kind) => $query->where('status', 'active')
             ->withCount(['memberships as members_count' => fn ($m) => $m->where('status', 'active')])
             ->when($q, fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%")))
-            ->when($filter, fn ($w) => $w->where($tab === 'clubs' ? 'category' : 'type', $filter))
+            ->when($filter && $tab !== 'all', fn ($w) => $w->where($kind === 'clubs' ? 'category' : 'type', $filter))
             ->orderBy('name');
 
+        if ($tab === 'all') {
+            // Everything in one list: associations first (they are the parents), then clubs. Both are small lists.
+            $rows = $find(Association::query(), 'associations')->get()->map(fn ($g) => $this->card($g, $mine, 'associations'))
+                ->concat($find(Club::with('association:id,name'), 'clubs')->get()->map(fn ($g) => $this->card($g, $mine, 'clubs')))->values();
+            $page = max(1, (int) $request->query('page', 1));
+            $items = new \Illuminate\Pagination\LengthAwarePaginator($rows->forPage($page, 15)->values(), $rows->count(), 15, $page, ['path' => $request->url(), 'query' => $request->query()]);
+        } else {
+            $items = $find($tab === 'clubs' ? Club::with('association:id,name') : Association::query(), $tab)->paginate(15)->withQueryString()->through(fn ($g) => $this->card($g, $mine, $tab));
+        }
+
         return Inertia::render('Groups/Index', [
-            'tab' => $tab, 'q' => $q, 'filter' => $filter,
-            'items' => $base->paginate(12)->withQueryString()->through(fn ($g) => $this->card($g, $mine, $tab)),
-            'filters' => $tab === 'clubs' ? Club::CATEGORIES : Association::TYPES,
+            'tab' => $tab, 'q' => $q, 'filter' => $filter, 'items' => $items,
+            'filters' => $tab === 'clubs' ? Club::CATEGORIES : ($tab === 'associations' ? Association::TYPES : []),
             'canCreateClub' => $u->isAdmin() || $u->executiveAssociationIds() !== [],
         ]);
     }

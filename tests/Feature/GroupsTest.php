@@ -127,4 +127,19 @@ class GroupsTest extends TestCase
         $assoc->update(['join_policy' => 'invite']);
         $this->actingAs($this->user())->post("/groups/associations/{$assoc->id}/join")->assertForbidden();
     }
+
+    public function test_browse_shows_associations_and_clubs_together_by_default(): void
+    {
+        $leader = $this->user(Role::Leader);
+        $assoc = $this->assoc($leader);
+        $this->actingAs($leader)->post('/clubs', $this->clubData(['association_id' => $assoc->id]));
+        Association::create(['name' => 'Hidden Draft Society', 'slug' => 'hidden', 'status' => 'suspended', 'type' => 'general']);
+        $h = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())];
+
+        $names = fn ($url) => collect($this->actingAs($this->user())->withHeaders($h)->get($url)->json('props.items.data'))->map(fn ($i) => $i['kind'].':'.$i['name'])->all();
+        $this->assertEqualsCanonicalizing(['associations:Science Union', 'clubs:Chess Club'], $names('/groups'));
+        $this->assertSame(['associations:Science Union'], $names('/groups?tab=associations'));
+        $this->assertSame(['clubs:Chess Club'], $names('/groups?tab=clubs'));
+        $this->assertEqualsCanonicalizing(['clubs:Chess Club'], $names('/groups?q=chess'));
+    }
 }

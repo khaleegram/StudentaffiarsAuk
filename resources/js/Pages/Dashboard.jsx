@@ -3,25 +3,25 @@ import { Badge, Button, Card, Empty, Icon, List, Row, Section, StatusBadge, Stat
 
 function Dues({ dues }) {
     return dues.map((d) => (
-        <Link key={d.id} href={d.href} className="lift mb-3 flex items-center gap-3 rounded-2xl bg-amber-100 p-4">
+        <Link key={d.id} href={d.href} className="lift mb-3 flex items-center gap-3 rounded-2xl bg-amber-100 p-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><Icon name="wallet" /></span>
-            <span className="flex-1 text-base font-semibold text-amber-950">{d.text}</span>
+            <span className="flex-1 text-[15px] font-semibold leading-snug text-amber-950">{d.text}</span>
             <span className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-bold text-white">Pay</span>
         </Link>
     ));
 }
 
 function NextUp({ next, empty }) {
-    if (!next) return empty ? <div className="lift rounded-3xl bg-emerald-700 p-5 text-white"><div className="text-sm font-semibold text-emerald-100">Next up</div><div className="mt-1 text-lg font-bold">Nothing scheduled yet</div><div className="mt-1 text-emerald-100">{empty}</div></div> : null;
+    if (!next) return empty ? <div className="lift rounded-2xl bg-emerald-700 p-4 text-white"><div className="text-sm font-semibold text-emerald-100">Next up</div><div className="mt-1 text-lg font-bold">Nothing scheduled yet</div><div className="mt-1 text-emerald-100">{empty}</div></div> : null;
     return (
-        <div className="lift rounded-3xl bg-emerald-700 p-5 text-white">
+        <div className="lift rounded-2xl bg-emerald-700 p-4 text-white">
             <div className="text-sm font-semibold text-emerald-100">Next up</div>
-            <div className="mt-1 text-xl font-bold">{next.title}</div>
-            <div className="mt-3 space-y-1.5 text-emerald-50">
+            <div className="mt-0.5 text-lg font-bold leading-snug">{next.title}</div>
+            <div className="mt-2 space-y-1 text-sm text-emerald-50">
                 <div className="flex items-center gap-2"><Icon name="clock" className="h-5 w-5" />{next.when}</div>
                 {next.where && <div className="flex items-center gap-2"><Icon name="pin" className="h-5 w-5" />{next.where}</div>}
             </div>
-            <Button href={`/programmes/${next.id}`} variant="light" className="mt-4 w-full">View details</Button>
+            <Button href={`/programmes/${next.id}`} variant="light" className="mt-3 w-full">View details</Button>
         </div>
     );
 }
