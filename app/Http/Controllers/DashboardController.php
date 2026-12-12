@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
-use App\Models\{Announcement, Association, Programme, ProgrammeSession, Proposal, Registration, StudentRequest, User};
+use App\Models\{Announcement, Association, AuditLog, Programme, ProgrammeSession, Proposal, Registration, StudentRequest, User};
 use App\Services\{GroupService, PaymentService};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,7 +13,7 @@ class DashboardController extends Controller
     public function __invoke(Request $request, PaymentService $payments)
     {
         $u = $request->user();
-        $props = ['role' => $u->role->value, 'dues' => [], 'news' => $this->news($u)];
+        $props = ['role' => $u->role->value, 'dues' => [], 'news' => $this->news($u), 'activity' => $u->role === Role::Admin ? $this->adminActivity() : $this->alerts($u)];
 
         switch ($u->role) {
             case Role::Student:
@@ -24,6 +24,12 @@ class DashboardController extends Controller
                 $props['unread'] = $u->unreadNotifications()->count();
                 $props['groups'] = $u->memberships()->where('status', 'active')->count() + $u->clubMemberships()->where('status', 'active')->count();
                 $props['meetings'] = GroupService::upcomingMeetings($u);
+                $props['counts'] = [
+                    'programmes' => Registration::where('user_id', $u->id)->whereIn('status', ['confirmed', 'pending_payment'])->count(),
+                    'groups' => $props['groups'],
+                    'requests' => StudentRequest::where('user_id', $u->id)->whereIn('status', ['open', 'in_review'])->count(),
+                    'unread' => $props['unread'],
+                ];
                 break;
             case Role::Leader:
                 $aIds = $u->executiveAssociationIds();
@@ -63,6 +69,43 @@ class DashboardController extends Controller
         $s = ProgrammeSession::with('programme:id,title')->whereIn('programme_id', $ids)->where('starts_at', '>=', now())->orderBy('starts_at')->first();
 
         return $s ? ['id' => $s->programme_id, 'title' => $s->programme->title.' · '.$s->title, 'when' => ($s->starts_at->isToday() ? 'Today' : $s->starts_at->format('D, j M')).', '.$s->starts_at->format('g:i A'), 'where' => $s->venue, 'programme' => $s->programme->title, 'session' => $s->title, 'date' => $s->starts_at->toDateString()] : null;
+    }
+
+    /** The person's latest in-app alerts, newest first. */
+    private function alerts(User $u): array
+    {
+        return $u->notifications()->latest()->limit(3)->get()->map(fn ($n) => [
+            'title' => $n->data['title'] ?? 'Alert', 'sub' => $n->data['body'] ?? '', 'url' => $n->data['url'] ?? '/notifications',
+            'when' => $this->shortDate($n->created_at), 'icon' => 'bell', 'fresh' => $n->read_at === null,
+        ])->all();
+    }
+
+    /** Recent administrative actions, in plain words. */
+    private function adminActivity(): array
+    {
+        $labels = [
+            'programme.created' => ['New programme created', 'grid'], 'programme.updated' => ['Programme updated', 'grid'],
+            'club.created' => ['Club created', 'users'], 'association.created' => ['Association created', 'users'],
+            'proposal.approved' => ['Proposal approved', 'file'], 'proposal.rejected' => ['Proposal not approved', 'file'],
+            'request.responded' => ['Request answered', 'chat'], 'invite.sent' => ['Invitation sent', 'mail'], 'invite.accepted' => ['Invitation accepted', 'mail'],
+            'user.created' => ['Account created', 'user'], 'user.updated' => ['Account updated', 'user'], 'coordinator.appointed' => ['Coordinator appointed', 'shield'],
+            'membership.saved' => ['Leadership updated', 'users'], 'membership.removed' => ['Member removed', 'users'],
+        ];
+        $suffix = ['status' => 'Group status changed', 'tools' => 'Club tools changed', 'leader_added' => 'Leader added', 'coordinator' => 'Coordinator assigned', 'meeting' => 'Meeting cancelled', 'leadership' => 'Leadership changed', 'updated' => 'Group details updated'];
+
+        return AuditLog::with('subject')->latest('created_at')->latest('id')->limit(4)->get()->map(function ($l) use ($labels, $suffix) {
+            $end = substr(strrchr($l->action, '.') ?: '', 1);
+            [$title, $icon] = $labels[$l->action] ?? [$suffix[$end] ?? ucfirst(str_replace(['.', '_'], ' ', $l->action)), 'users'];
+            $s = $l->subject;
+            $name = $s?->title ?? $s?->name ?? $s?->subject ?? ($l->meta['email'] ?? null) ?? $s?->email;
+
+            return ['title' => $title, 'sub' => $name ?? '', 'url' => '/admin/audit', 'when' => $this->shortDate($l->created_at), 'icon' => $icon, 'fresh' => false];
+        })->all();
+    }
+
+    private function shortDate($at): string
+    {
+        return $at->isToday() ? 'Today' : ($at->isYesterday() ? 'Yesterday' : $at->format($at->isCurrentYear() ? 'j M' : 'j M Y'));
     }
 
     private function news(User $u)

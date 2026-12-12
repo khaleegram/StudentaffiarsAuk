@@ -1,243 +1,268 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import { Flash } from '../Layouts/AppLayout';
 import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
 import { Icon, STATUS } from '../Components/ui';
 
 /*
- * Home screen. One direction for every role:
- * a deep AUK-green header holding the one thing that matters most right now,
- * a floating row of actions, then calm white lists on ivory.
- * Green is the only accent; gold is kept for highlights.
+ * Home screen, dark. Same shape for every role:
+ * greeting row, a short headline, key numbers, the one thing that needs attention,
+ * round quick actions, then recent activity. Gold is the only strong accent;
+ * small coloured icons tell the numbers apart.
  */
 
 const ROLE = { student: 'Student', leader: 'Student leader', coordinator: 'Programme coordinator', admin: 'Student Affairs' };
+const HEADLINE = {
+    student: ['Your campus life, all in one', 'place.'],
+    leader: ['Lead your groups with', 'ease.'],
+    coordinator: ['Keep every programme on', 'track.'],
+    admin: ['Manage student life with', 'ease.'],
+};
+const TINT = { violet: 'text-[#a594f9]', blue: 'text-[#6ea8fe]', gold: 'text-sun-400', pink: 'text-[#f28bb4]', sky: 'text-[#7cc7f5]', light: 'text-gray-200' };
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const toDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/* ---------- Header ---------- */
+/** Dark status bar and page background while home is open. */
+function useDarkChrome() {
+    useEffect(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const prev = meta?.content;
+        const { documentElement: html, body } = document;
+        if (meta) meta.content = '#0b0d12';
+        html.style.background = body.style.background = '#0b0d12';
+        html.style.colorScheme = 'dark';
+        return () => {
+            if (meta && prev) meta.content = prev;
+            html.style.background = body.style.background = html.style.colorScheme = '';
+        };
+    }, []);
+}
 
-function Hero({ children }) {
+/* ---------- Top ---------- */
+
+function Top({ role }) {
     const { auth, unreadNotifications } = usePage().props;
-    const name = (auth.user?.name || '').trim();
-    const first = name.split(' ')[0] || 'there';
+    const first = (auth.user?.name || '').trim().split(' ')[0] || 'there';
     const hour = new Date().getHours();
     const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-    const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+    const [lead, gold] = HEADLINE[role];
 
     return (
-        <header className="hero-green relative overflow-hidden rounded-b-[2rem] text-white">
-            <div className="star-lattice pointer-events-none absolute inset-0" aria-hidden="true" />
-            <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-gold-300/10 blur-3xl" aria-hidden="true" />
-            <div className="relative mx-auto max-w-2xl px-4 pb-14 pt-[max(0.9rem,env(safe-area-inset-top))]">
-                <div className="flex items-center gap-2.5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm"><img src="/images/logo-128.png" alt="Al-Qalam University" className="h-full w-full object-contain" /></span>
-                    <div className="min-w-0 flex-1 leading-tight">
-                        <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.16em] text-gold-200/90">Al-Qalam University</div>
-                        <div className="truncate text-[15px] font-bold">Student Affairs</div>
-                    </div>
-                    <Link href="/notifications" aria-label={unreadNotifications ? `Alerts, ${unreadNotifications} unread` : 'Alerts'} className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10 ring-1 ring-inset ring-white/15 active:bg-white/20">
-                        <Icon name="bell" className="h-5 w-5" />
-                        {unreadNotifications > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-gold-300 ring-2 ring-brand-800" />}
-                    </Link>
-                    <Link href="/profile" aria-label="My profile" className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-300 text-[15px] font-bold text-brand-950 active:bg-gold-400">{(first[0] || '?').toUpperCase()}</Link>
+        <>
+            <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-lg shadow-black/30"><img src="/images/logo-128.png" alt="Al-Qalam University" className="h-full w-full object-contain" /></span>
+                <span className="h-10 w-px shrink-0 bg-white/25" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                    <div className="truncate text-[15px] font-semibold text-white">{hello}, {first}</div>
+                    <div className="truncate text-[12.5px] text-gray-400">{date} • {ROLE[role]}</div>
                 </div>
-
-                <div className="mt-6">
-                    <p className="text-sm text-white/70">{hello},</p>
-                    <h1 className="text-[1.8rem] font-bold leading-tight tracking-tight">{first}</h1>
-                    <p className="mt-1 text-[13px] text-white/60">{date} · {ROLE[auth.user?.role]}</p>
-                </div>
-
-                {children && <div className="mt-5 space-y-3">{children}</div>}
+                <Link href="/notifications" aria-label={unreadNotifications ? `Alerts, ${unreadNotifications} unread` : 'Alerts'} className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white active:bg-white/10">
+                    <Icon name="bell" className="h-6 w-6" />
+                    {unreadNotifications > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-night-950" />}
+                </Link>
+                <Link href="/profile" aria-label="My profile" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-night-700 text-base font-semibold text-white ring-1 ring-white/10 active:bg-night-600">{(first[0] || '?').toUpperCase()}</Link>
             </div>
-        </header>
+
+            <div className="relative mt-7">
+                <div className="absolute right-1 top-9 grid grid-cols-3 gap-3" aria-hidden="true">{Array.from({ length: 9 }).map((_, i) => <span key={i} className="h-1 w-1 rounded-full bg-white/60" />)}</div>
+                <span className="inline-block rounded-md border border-sun-400/60 px-2.5 py-0.5 text-[12px] font-medium tracking-wide text-sun-300">{ROLE[role]}</span>
+                <h1 className="mt-3 max-w-[17.5rem] text-[2rem] font-bold leading-[1.13] tracking-tight text-white">{lead} <span className="text-sun-400">{gold}</span></h1>
+                <div className="mt-5 h-px w-4/5 bg-white/10" />
+            </div>
+        </>
     );
 }
 
-const Eyebrow = ({ children, className = '' }) => <div className={`text-[11px] font-bold uppercase tracking-[0.14em] ${className}`}>{children}</div>;
-
-/** The single most useful next thing, inside the green header. */
-function UpNext({ item, emptyHint, emptyHref, emptyLabel }) {
-    if (!item) {
-        return (
-            <div className="rounded-2xl bg-white/[0.08] p-4 ring-1 ring-inset ring-white/15">
-                <Eyebrow className="text-gold-200">Up next</Eyebrow>
-                <div className="mt-1.5 text-lg font-bold">Nothing scheduled yet</div>
-                <p className="mt-0.5 text-sm text-white/70">{emptyHint}</p>
-                {emptyHref && <Link href={emptyHref} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-gold-300 px-4 text-sm font-bold text-brand-950 active:bg-gold-400">{emptyLabel}<Icon name="arrow" className="h-4 w-4" /></Link>}
-            </div>
-        );
-    }
+/** Key numbers in one card; each opens its list. items: [value, label, href, icon, tint] */
+function Numbers({ items }) {
+    const cols = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }[items.length];
     return (
-        <Link href={item.href} className="block rounded-2xl bg-white/[0.08] p-4 ring-1 ring-inset ring-white/15 transition-colors active:bg-white/[0.14]">
+        <div className={`mt-6 grid ${cols} rounded-2xl bg-night-800 py-4 ring-1 ring-white/[0.06]`}>
+            {items.map(([n, label, href, icon, tint], i) => (
+                <Link key={label} href={href} className="relative flex flex-col items-center px-1 text-center">
+                    {i > 0 && <span className="absolute left-0 top-1/2 h-14 w-px -translate-y-1/2 bg-white/10" aria-hidden="true" />}
+                    <Icon name={icon} className={`h-7 w-7 ${TINT[tint]}`} />
+                    <span className="mt-2 text-2xl font-bold leading-none tabular-nums text-white">{n ?? 0}</span>
+                    <span className="mt-1.5 text-[12px] leading-tight text-gray-400">{label}</span>
+                </Link>
+            ))}
+        </div>
+    );
+}
+
+/** Gold-tinted card for the one thing to look at now. */
+function Attention({ href, title, sub, icon = 'info', action }) {
+    return (
+        <Link href={href} className="mt-4 flex items-center gap-4 rounded-2xl bg-gradient-to-r from-sun-500/[0.16] via-sun-500/[0.05] to-transparent p-4 ring-1 ring-sun-400/25 active:from-sun-500/[0.22]">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sun-400/15">
+                {icon === 'info'
+                    ? <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sun-400 font-serif text-lg font-bold text-night-950">i</span>
+                    : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sun-400 text-night-950"><Icon name={icon} className="h-[18px] w-[18px]" /></span>}
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-white">{title}</span>
+                {sub && <span className="block text-[13px] leading-snug text-gray-400">{sub}</span>}
+            </span>
+            {action ? <span className="shrink-0 rounded-full bg-sun-400 px-4 py-2 text-sm font-bold text-night-950">{action}</span> : <Icon name="chevron" className="h-5 w-5 shrink-0 text-white/80" />}
+        </Link>
+    );
+}
+
+/** Next class or meeting. */
+function UpNext({ item }) {
+    return (
+        <Link href={item.href} className="mt-4 block rounded-2xl bg-night-800 p-4 ring-1 ring-white/[0.06] active:bg-night-700">
             <div className="flex items-center justify-between gap-2">
-                <Eyebrow className="text-gold-200">Up next</Eyebrow>
-                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white/90">{item.day}</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sun-400">Up next</span>
+                <span className="rounded-full bg-white/[0.07] px-2.5 py-0.5 text-xs font-semibold text-gray-200">{item.day}</span>
             </div>
-            <div className="mt-2 text-[1.15rem] font-bold leading-snug">{item.title}</div>
-            {item.sub && <div className="text-sm text-white/70">{item.sub}</div>}
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-white/85">
-                {item.time && <span className="flex items-center gap-1.5"><Icon name="clock" className="h-4 w-4 text-gold-200" />{item.time}</span>}
-                {item.where && <span className="flex items-center gap-1.5"><Icon name="pin" className="h-4 w-4 text-gold-200" />{item.where}</span>}
+            <div className="mt-2 text-[1.1rem] font-bold leading-snug text-white">{item.title}</div>
+            {item.sub && <div className="text-sm text-gray-400">{item.sub}</div>}
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-300">
+                {item.time && <span className="flex items-center gap-1.5"><Icon name="clock" className="h-4 w-4 text-sun-400" />{item.time}</span>}
+                {item.where && <span className="flex items-center gap-1.5"><Icon name="pin" className="h-4 w-4 text-sun-400" />{item.where}</span>}
             </div>
         </Link>
     );
 }
 
-/** On a meeting day: the call to take attendance. */
+/** On a meeting day: solid gold call to take attendance. */
 function AttendanceCall({ a }) {
     return (
-        <Link href={a.url} className="flex items-center gap-3 rounded-2xl bg-gold-300 p-3.5 text-brand-950 shadow-lg shadow-black/10 active:bg-gold-400">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-950/10"><Icon name="check" /></span>
+        <Link href={a.url} className="mt-4 flex items-center gap-3 rounded-2xl bg-sun-400 p-4 text-night-950 shadow-lg shadow-sun-500/10 active:bg-sun-300">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-night-950/10"><Icon name="check" /></span>
             <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-brand-900/70">Today · {a.when}</span>
+                <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-night-950/60">Today · {a.when}</span>
                 <span className="block truncate text-base font-bold">Take attendance: {a.group}</span>
-                {a.taken > 0 && <span className="block text-xs font-semibold text-brand-900/70">{a.taken} marked so far</span>}
+                {a.taken > 0 && <span className="block text-xs font-semibold text-night-950/60">{a.taken} marked so far</span>}
             </span>
             <Icon name="chevron" className="h-5 w-5 shrink-0" />
         </Link>
     );
 }
 
-/** A row of key numbers inside the header; each one opens its list. */
-function Numbers({ items }) {
-    const cols = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }[items.length];
+/* ---------- Sections ---------- */
+
+function Heading({ title, icon, more }) {
     return (
-        <div className={`grid ${cols} rounded-2xl bg-white/[0.07] py-3 ring-1 ring-inset ring-white/10`}>
-            {items.map(([n, label, href], i) => (
-                <Link key={label} href={href} className={`px-1.5 text-center ${i ? 'border-l border-white/10' : ''}`}>
-                    <div className="text-[1.6rem] font-bold leading-none tabular-nums">{n ?? 0}</div>
-                    <div className="mt-1.5 text-[11px] font-medium leading-tight text-white/65">{label}</div>
-                </Link>
-            ))}
+        <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-3 text-[1.3rem] font-bold tracking-tight text-white">{icon && <Icon name={icon} className="h-7 w-7 text-sun-400" />}{title}</h2>
+            {more && <Link href={more.href} className="flex shrink-0 items-center gap-1.5 text-[14px] font-semibold text-sun-400">{more.label}<Icon name="arrow" className="h-4 w-4" /></Link>}
         </div>
     );
 }
 
-/* ---------- Body ---------- */
-
-/** Floating card of shortcuts that overlaps the bottom of the header. */
-function Actions({ items }) {
+/** Round shortcuts. items: [label, href, icon, tint, badge] */
+function QuickActions({ items, more }) {
+    const list = items.filter(Boolean);
+    const fits = list.length <= 5;
     return (
-        <div className="float-shadow relative -mt-10 rounded-[1.4rem] bg-white p-1.5">
-            <div className="grid grid-cols-4">
-                {items.filter(Boolean).map(([label, href, icon, badge]) => (
-                    <Link key={label} href={href} className="flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 active:bg-brand-50">
-                        <span className="relative flex h-11 w-11 items-center justify-center rounded-[0.9rem] bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
-                            <Icon name={icon} className="h-[22px] w-[22px]" />
-                            {badge > 0 && <span className="absolute -right-1.5 -top-1.5 min-w-[1.15rem] rounded-full bg-gold-500 px-1 text-center text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-white">{badge > 9 ? '9+' : badge}</span>}
+        <section className="mt-8">
+            <Heading title="Quick actions" more={more} />
+            <div className={fits ? `mt-4 grid ${['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4', 'grid-cols-5'][list.length]}` : '-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}>
+                {list.map(([label, href, icon, tint = 'light', badge]) => (
+                    <Link key={label} href={href} className={`flex flex-col items-center gap-2 ${fits ? '' : 'w-[4.6rem] shrink-0'}`}>
+                        <span className="relative flex h-[3.6rem] w-[3.6rem] items-center justify-center rounded-full bg-night-700 ring-1 ring-white/[0.06] active:bg-night-600">
+                            <Icon name={icon} className={`h-6 w-6 ${TINT[tint]}`} />
+                            {badge > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[1.2rem] rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-[1.2rem] text-white ring-2 ring-night-950">{badge > 9 ? '9+' : badge}</span>}
                         </span>
-                        <span className="text-center text-[12px] font-semibold leading-tight text-ink">{label}</span>
+                        <span className="text-center text-[12px] leading-tight text-gray-200">{label}</span>
                     </Link>
                 ))}
             </div>
-        </div>
-    );
-}
-
-function Body({ actions, children }) {
-    return (
-        <div className="mx-auto max-w-2xl px-4">
-            <Actions items={actions} />
-            <div className="mt-3"><InstallBanner /><AlertsBanner /><Flash /></div>
-            {children}
-        </div>
-    );
-}
-
-function Block({ title, more, children }) {
-    return (
-        <section className="mt-6">
-            <div className="mb-2.5 flex items-baseline justify-between px-1">
-                <h2 className="text-[1.05rem] font-bold tracking-tight text-ink">{title}</h2>
-                {more && <Link href={more.href} className="text-[13px] font-semibold text-brand-700">{more.label ?? 'See all'}</Link>}
-            </div>
-            {children}
         </section>
     );
 }
 
-const Sheet = ({ children }) => <div className="card-shadow divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.03]">{children}</div>;
+/** Timeline of recent things. items: {title, sub, url, when, icon} */
+function Activity({ items, more }) {
+    return (
+        <section className="mt-8 border-t border-white/[0.07] pt-6">
+            <Heading title="Recent activity" icon="pulse" more={items.length ? more : null} />
+            {items.length ? (
+                <ol className="mt-3">
+                    {items.map((a, i) => (
+                        <li key={i} className="relative flex gap-3">
+                            <div className="relative flex w-4 shrink-0 justify-center" aria-hidden="true">
+                                {i < items.length - 1 && <span className="absolute bottom-0 top-8 w-px bg-white/15" />}
+                                {i > 0 && <span className="absolute top-0 h-6 w-px bg-white/15" />}
+                                <span className={`relative mt-6 h-3 w-3 rounded-full ${i === 0 ? 'bg-sun-400 ring-4 ring-sun-400/15' : 'bg-gray-500'}`} />
+                            </div>
+                            <Link href={a.url} className={`flex min-w-0 flex-1 items-center gap-3 py-3 ${i ? 'border-t border-white/[0.06]' : ''}`}>
+                                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-night-700"><Icon name={a.icon} className={`h-6 w-6 ${i === 0 ? TINT.gold : TINT.light}`} /></span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-[15px] font-semibold text-white">{a.title}</span>
+                                    {a.sub && <span className="block truncate text-[13px] text-gray-400">{a.sub}</span>}
+                                </span>
+                                {a.when && <span className="shrink-0 self-start pt-1 text-[12px] text-gray-400">{a.when}</span>}
+                            </Link>
+                        </li>
+                    ))}
+                </ol>
+            ) : <p className="mt-3 rounded-2xl bg-night-800 px-4 py-5 text-center text-sm text-gray-400 ring-1 ring-white/[0.06]">Nothing yet. New alerts and updates will show here.</p>}
+        </section>
+    );
+}
+
+function List({ title, more, children }) {
+    return (
+        <section className="mt-8">
+            <Heading title={title} more={more} />
+            <div className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-night-800 ring-1 ring-white/[0.06]">{children}</div>
+        </section>
+    );
+}
 
 function Item({ href, lead, title, meta, right }) {
     return (
-        <Link href={href} className="flex min-h-[3.9rem] items-center gap-3 px-3.5 py-3 active:bg-gray-50">
+        <Link href={href} className="flex min-h-[3.9rem] items-center gap-3 px-3.5 py-3 active:bg-white/[0.04]">
             {lead}
             <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-semibold text-ink">{title}</div>
-                {meta && <div className="mt-0.5 truncate text-[13px] text-gray-500">{meta}</div>}
+                <div className="truncate text-[15px] font-semibold text-white">{title}</div>
+                {meta && <div className="mt-0.5 truncate text-[13px] text-gray-400">{meta}</div>}
             </div>
-            {right ?? <Icon name="chevron" className="h-4 w-4 shrink-0 text-gray-300" />}
+            {right ?? <Icon name="chevron" className="h-4 w-4 shrink-0 text-gray-500" />}
         </Link>
     );
 }
 
-const Lead = ({ icon }) => <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name={icon} className="h-5 w-5" /></span>;
+const Lead = ({ icon, tint = 'light' }) => <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-night-700"><Icon name={icon} className={`h-5 w-5 ${TINT[tint]}`} /></span>;
 
 function DateLead({ iso }) {
-    if (!iso) return <Lead icon="calendar" />;
+    if (!iso) return <Lead icon="calendar" tint="sky" />;
     const d = toDate(iso);
     return (
-        <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 leading-none ring-1 ring-inset ring-brand-100">
-            <span className="text-[9.5px] font-bold uppercase tracking-wider text-brand-600">{WEEKDAY[d.getDay()]}</span>
-            <span className="mt-0.5 text-[17px] font-bold text-brand-800">{d.getDate()}</span>
+        <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-night-700 leading-none">
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-sun-400">{WEEKDAY[d.getDay()]}</span>
+            <span className="mt-0.5 text-[17px] font-bold text-white">{d.getDate()}</span>
         </span>
     );
 }
 
 function Status({ status }) {
     const [tone, label] = STATUS[status] ?? ['gray', status];
-    const dot = { emerald: 'bg-emerald-500', amber: 'bg-amber-500', sky: 'bg-sky-500', rose: 'bg-rose-500' }[tone] ?? 'bg-gray-400';
-    return <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-gray-600"><span className={`h-2 w-2 rounded-full ${dot}`} />{label}</span>;
-}
-
-function Quiet({ icon, title, hint, action }) {
-    return (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white/50 px-4 py-6 text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name={icon} className="h-5 w-5" /></span>
-            <div className="mt-2.5 font-semibold text-ink">{title}</div>
-            {hint && <p className="mx-auto mt-1 max-w-xs text-sm text-gray-500">{hint}</p>}
-            {action && <Link href={action.href} className="mt-3 inline-flex min-h-10 items-center rounded-full bg-brand-700 px-4 text-sm font-bold text-white active:bg-brand-800">{action.label}</Link>}
-        </div>
-    );
-}
-
-function Dues({ dues }) {
-    if (!dues?.length) return null;
-    return (
-        <div className="space-y-2.5">
-            {dues.map((d) => (
-                <Link key={d.id} href={d.href} className="card-shadow flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-gold-200">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-100 text-gold-700"><Icon name="wallet" className="h-5 w-5" /></span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-gold-700">Payment due</span>
-                        <span className="block text-[15px] font-semibold leading-snug text-ink">{d.text}</span>
-                    </span>
-                    <span className="shrink-0 rounded-full bg-brand-700 px-4 py-2 text-sm font-bold text-white">Pay</span>
-                </Link>
-            ))}
-        </div>
-    );
+    const dot = { emerald: 'bg-emerald-400', amber: 'bg-sun-400', sky: 'bg-sky-400', rose: 'bg-rose-400' }[tone] ?? 'bg-gray-500';
+    return <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-gray-300"><span className={`h-2 w-2 rounded-full ${dot}`} />{label}</span>;
 }
 
 function Meetings({ meetings, more }) {
     if (!meetings?.length) return null;
     return (
-        <Block title="Coming up" more={more}>
-            <Sheet>{meetings.map((m, i) => <Item key={i} href={m.url} lead={<DateLead iso={m.date} />} title={m.group} meta={`${['Today', 'Tomorrow'].includes(m.day) ? `${m.day} · ` : ''}${m.title} · ${m.time}${m.venue ? ` · ${m.venue}` : ''}`} />)}</Sheet>
-        </Block>
+        <List title="Coming up" more={more}>
+            {meetings.map((m, i) => <Item key={i} href={m.url} lead={<DateLead iso={m.date} />} title={m.group} meta={`${['Today', 'Tomorrow'].includes(m.day) ? `${m.day} · ` : ''}${m.title} · ${m.time}${m.venue ? ` · ${m.venue}` : ''}`} />)}
+        </List>
     );
 }
 
-function News({ news }) {
-    return (
-        <Block title="Latest news" more={news.length ? { href: '/announcements' } : null}>
-            {news.length
-                ? <Sheet>{news.map((a) => <Item key={a.id} href={`/announcements/${a.id}`} lead={<Lead icon="megaphone" />} title={a.title} meta={a.meta} />)}</Sheet>
-                : <Quiet icon="megaphone" title="No news yet" hint="Announcements from Student Affairs will show up here." />}
-        </Block>
-    );
+function Dues({ dues }) {
+    return (dues ?? []).map((d) => <Attention key={d.id} href={d.href} icon="wallet" title="Payment due" sub={d.text} action="Pay" />);
 }
+
+/** Alerts if there are any, otherwise the latest news, so the timeline is never empty for no reason. */
+const timeline = (p) => (p.activity?.length ? p.activity : (p.news ?? []).map((n) => ({ title: n.title, sub: n.meta, url: `/announcements/${n.id}`, when: '', icon: 'megaphone' })));
+const timelineMore = (p) => ({ href: p.activity?.length ? '/notifications' : '/announcements', label: 'View all' });
 
 /* ---------- Next-up helpers ---------- */
 
@@ -258,29 +283,21 @@ function pickNext(next, meetings = []) {
 /* ---------- Roles ---------- */
 
 function StudentHome({ p }) {
+    const c = p.counts ?? {};
     const [up, rest] = pickNext(p.next, p.meetings);
     return (
         <>
-            <Hero><UpNext item={up} emptyHint="Join a programme or a club and your next class shows here." emptyHref="/programmes" emptyLabel="Browse programmes" /></Hero>
-            <Body actions={[['Programmes', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Schedule', '/schedule', 'calendar'], ['Get help', '/requests/new', 'chat']]}>
-                <Dues dues={p.dues} />
-                <Meetings meetings={rest} more={{ href: '/my-groups', label: 'My groups' }} />
-                <Block title="My programmes" more={p.programmes.length ? { href: '/programmes?scope=mine' } : null}>
-                    {p.programmes.length
-                        ? <Sheet>{p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" />} title={r.title} meta={r.meta} right={<Status status={r.status} />} />)}</Sheet>
-                        : <Quiet icon="grid" title="You haven't joined anything yet" hint="Classes, events and trainings open to you are listed under Programmes." action={{ href: '/programmes', label: 'Browse programmes' }} />}
-                </Block>
-                {!p.groups && (
-                    <Block title="Clubs and associations">
-                        <Link href="/groups" className="card-shadow flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-black/[0.03] active:bg-gray-50">
-                            <Lead icon="users" />
-                            <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-ink">Find your people</span><span className="block text-[13px] text-gray-500">Join a club or association that fits you</span></span>
-                            <Icon name="chevron" className="h-4 w-4 shrink-0 text-gray-300" />
-                        </Link>
-                    </Block>
-                )}
-                <News news={p.news} />
-            </Body>
+            <Numbers items={[[c.programmes, 'Programmes', '/programmes?scope=mine', 'grid', 'blue'], [c.groups, 'Groups', '/my-groups', 'users', 'violet'], [c.requests, 'Requests', '/requests', 'chat', 'pink'], [c.unread, 'Alerts', '/notifications', 'bell', 'gold']]} />
+            <Dues dues={p.dues} />
+            {up ? <UpNext item={up} /> : <Attention href="/programmes" title="Nothing scheduled yet" sub="Join a programme or a club and your next class shows here." />}
+            <QuickActions items={[['Programmes', '/programmes', 'grid'], ['Clubs', '/groups', 'users', 'violet'], ['Schedule', '/schedule', 'calendar', 'sky'], ['Get help', '/requests/new', 'chat'], ['News', '/announcements', 'megaphone']]} />
+            <Meetings meetings={rest} more={{ href: '/my-groups', label: 'My groups' }} />
+            {p.programmes.length > 0 && (
+                <List title="My programmes" more={{ href: '/programmes?scope=mine', label: 'See all' }}>
+                    {p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" tint="blue" />} title={r.title} meta={r.meta} right={<Status status={r.status} />} />)}
+                </List>
+            )}
+            <Activity items={timeline(p)} more={timelineMore(p)} />
         </>
     );
 }
@@ -289,80 +306,77 @@ function LeaderHome({ p }) {
     const c = p.counts;
     return (
         <>
-            <Hero>
-                {p.attendanceToday?.map((a, i) => <AttendanceCall key={i} a={a} />)}
-                <Numbers items={[[c.groups, 'Groups I lead', '/my-groups'], [c.join_requests, 'Join requests', '/my-groups'], [c.programmes, 'Programmes', '/programmes?scope=mine'], [c.proposals_pending, 'In review', '/proposals']]} />
-            </Hero>
-            <Body actions={[
-                ['My groups', '/my-groups', 'users', c.join_requests], ['New programme', '/programmes/create', 'plus'], ['Announce', '/announcements/create', 'megaphone'], ['Proposals', '/proposals', 'file'],
-                ...(p.canStartClub ? [['Start a club', '/clubs/new', 'flag'], ['Find groups', '/groups', 'search'], ['Schedule', '/schedule', 'calendar'], ['Get help', '/requests/new', 'chat']] : []),
-            ]}>
-                <Dues dues={p.dues} />
-                <Meetings meetings={p.meetings} />
-                <Block title="Our programmes" more={p.programmes.length ? { href: '/programmes?scope=mine' } : null}>
-                    {p.programmes.length
-                        ? <Sheet>{p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" />} title={r.title} right={<Status status={r.status} />} />)}</Sheet>
-                        : <Quiet icon="grid" title="No programmes yet" hint="Create one, or send a proposal to Student Affairs." action={{ href: '/programmes/create', label: 'New programme' }} />}
-                </Block>
-                <News news={p.news} />
-            </Body>
+            <Numbers items={[[c.groups, 'Groups', '/my-groups', 'users', 'violet'], [c.programmes, 'Programmes', '/programmes?scope=mine', 'grid', 'blue'], [c.proposals_pending, 'In review', '/proposals', 'file', 'gold'], [c.join_requests, 'Join requests', '/my-groups', 'chat', 'pink']]} />
+            {p.attendanceToday?.map((a, i) => <AttendanceCall key={i} a={a} />)}
+            <Dues dues={p.dues} />
+            <Attention href="/my-groups" title="Needs your attention" sub={c.join_requests ? `${plural(c.join_requests, 'join request')} waiting for a decision.` : 'No join requests waiting.'} />
+            <QuickActions more={{ href: '/my-groups', label: 'See all' }} items={[
+                ['My groups', '/my-groups', 'users', 'light', c.join_requests], ['New programme', '/programmes/create', 'plus', 'violet'], ['Announce', '/announcements/create', 'megaphone'], ['Proposals', '/proposals', 'file', 'sky'],
+                p.canStartClub && ['Start a club', '/clubs/new', 'flag', 'gold'], ['Schedule', '/schedule', 'calendar', 'sky'], ['Get help', '/requests/new', 'chat'],
+            ]} />
+            <Meetings meetings={p.meetings} />
+            {p.programmes.length > 0 && (
+                <List title="Our programmes" more={{ href: '/programmes?scope=mine', label: 'See all' }}>
+                    {p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" tint="blue" />} title={r.title} right={<Status status={r.status} />} />)}
+                </List>
+            )}
+            <Activity items={timeline(p)} more={timelineMore(p)} />
         </>
     );
 }
 
 function CoordinatorHome({ p }) {
+    const up = fromSession(p.next);
     return (
         <>
-            <Hero>
-                {p.attendanceToday?.length ? p.attendanceToday.map((a, i) => <AttendanceCall key={i} a={a} />) : <UpNext item={fromSession(p.next)} emptyHint="Sessions for the programmes you coordinate will show here." />}
-                <Numbers items={[[p.counts.programmes, 'Programmes', '/programmes'], [p.counts.participants, 'Participants', '/programmes']]} />
-            </Hero>
-            <Body actions={[['Programmes', '/programmes', 'grid'], ['Schedule', '/schedule', 'calendar'], ['Announce', '/announcements/create', 'megaphone'], ['New programme', '/programmes/create', 'plus']]}>
-                <Block title="Assigned programmes" more={p.programmes.length ? { href: '/programmes' } : null}>
-                    {p.programmes.length
-                        ? <Sheet>{p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" />} title={r.title} meta={`${r.taken} participant${r.taken === 1 ? '' : 's'}`} right={<Status status={r.status} />} />)}</Sheet>
-                        : <Quiet icon="grid" title="No programmes assigned" hint="Student Affairs will assign programmes to you." />}
-                </Block>
-                <News news={p.news} />
-            </Body>
+            <Numbers items={[[p.counts.programmes, 'Programmes', '/programmes', 'grid', 'blue'], [p.counts.participants, 'Participants', '/programmes', 'users', 'violet']]} />
+            {p.attendanceToday?.map((a, i) => <AttendanceCall key={i} a={a} />)}
+            {up ? <UpNext item={up} /> : <Attention href="/programmes" title="Nothing scheduled yet" sub="Sessions for the programmes you coordinate will show here." />}
+            <QuickActions items={[['Programmes', '/programmes', 'grid'], ['Schedule', '/schedule', 'calendar', 'sky'], ['Announce', '/announcements/create', 'megaphone'], ['New programme', '/programmes/create', 'plus', 'violet'], ['Groups', '/groups', 'users']]} />
+            {p.programmes.length > 0 && (
+                <List title="Assigned programmes" more={{ href: '/programmes', label: 'See all' }}>
+                    {p.programmes.map((r) => <Item key={r.id} href={`/programmes/${r.id}`} lead={<Lead icon="grid" tint="blue" />} title={r.title} meta={plural(r.taken, 'participant')} right={<Status status={r.status} />} />)}
+                </List>
+            )}
+            <Activity items={timeline(p)} more={timelineMore(p)} />
         </>
     );
 }
 
 function AdminHome({ p }) {
     const c = p.counts;
-    const waiting = p.proposals.length + p.requests.length;
+    const parts = [c.pending_proposals && plural(c.pending_proposals, 'proposal'), c.open_requests && plural(c.open_requests, 'request'), c.pending_groups && `${plural(c.pending_groups, 'club')} to approve`].filter(Boolean);
+    const href = c.pending_proposals ? '/proposals' : c.open_requests ? '/requests' : c.pending_groups ? '/admin/groups' : '/requests';
     return (
         <>
-            <Hero>
-                <Numbers items={[[c.students, 'Students', '/admin/users'], [c.programmes, 'Programmes', '/programmes'], [c.open_requests, 'Requests', '/requests'], [c.pending_proposals, 'Proposals', '/proposals']]} />
-            </Hero>
-            <Body actions={[
-                ['Clubs', '/admin/groups', 'users', c.pending_groups], ['New programme', '/programmes/create', 'plus'], ['Announce', '/announcements/create', 'megaphone'], ['People', '/admin/users', 'user'],
-                ['Invite', '/admin/invitations', 'mail'], ['Coordinators', '/admin/coordinators', 'shield'], ['Reports', '/admin/reports', 'chart'], ['Activity', '/admin/audit', 'file'],
-            ]}>
-                <Block title="Needs your attention">
-                    {waiting
-                        ? <Sheet>
-                            {p.proposals.map((x) => <Item key={`p${x.id}`} href={`/proposals/${x.id}`} lead={<Lead icon="file" />} title={x.title} meta={`Proposal · ${x.meta}`} />)}
-                            {p.requests.map((x) => <Item key={`r${x.id}`} href={`/requests/${x.id}`} lead={<Lead icon="chat" />} title={x.title} meta={x.meta} />)}
-                        </Sheet>
-                        : <Quiet icon="check" title="All caught up" hint="No proposals or requests are waiting." />}
-                </Block>
-                <News news={p.news} />
-            </Body>
+            <Numbers items={[[c.students, 'Students', '/admin/users', 'users', 'violet'], [c.programmes, 'Programmes', '/programmes', 'grid', 'blue'], [c.pending_proposals, 'Proposals', '/proposals', 'file', 'gold'], [c.open_requests, 'Requests', '/requests', 'chat', 'pink']]} />
+            <Attention href={href} title="Needs your attention" sub={parts.length ? `${parts.join(' · ')} waiting.` : 'No pending proposals or requests.'} />
+            {p.proposals.length + p.requests.length > 0 && (
+                <div className="mt-3 divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-night-800 ring-1 ring-white/[0.06]">
+                    {p.proposals.map((x) => <Item key={`p${x.id}`} href={`/proposals/${x.id}`} lead={<Lead icon="file" tint="gold" />} title={x.title} meta={`Proposal · ${x.meta}`} />)}
+                    {p.requests.map((x) => <Item key={`r${x.id}`} href={`/requests/${x.id}`} lead={<Lead icon="chat" tint="pink" />} title={x.title} meta={x.meta} />)}
+                </div>
+            )}
+            <QuickActions more={{ href: '/admin', label: 'See all' }} items={[['Clubs', '/admin/groups', 'users', 'light', c.pending_groups], ['New programme', '/programmes/create', 'plus', 'violet'], ['Announce', '/announcements/create', 'megaphone'], ['Schedule', '/schedule', 'calendar', 'sky'], ['Admin', '/admin', 'gear']]} />
+            <Activity items={p.activity ?? []} more={{ href: '/admin/audit', label: 'View all' }} />
         </>
     );
 }
 
 export default function Dashboard(props) {
+    useDarkChrome();
     return (
-        <>
+        <div className="relative overflow-hidden">
             <Head title="Home" />
-            {props.role === 'student' && <StudentHome p={props} />}
-            {props.role === 'leader' && <LeaderHome p={props} />}
-            {props.role === 'coordinator' && <CoordinatorHome p={props} />}
-            {props.role === 'admin' && <AdminHome p={props} />}
-        </>
+            <div className="pointer-events-none absolute -right-48 top-28 h-[26rem] w-[26rem] rounded-full bg-white/[0.025]" aria-hidden="true" />
+            <div className="relative mx-auto max-w-2xl px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+                <Top role={props.role} />
+                <div className="mt-5 empty:hidden"><Flash dark /><InstallBanner dark /><AlertsBanner dark /></div>
+                {props.role === 'student' && <StudentHome p={props} />}
+                {props.role === 'leader' && <LeaderHome p={props} />}
+                {props.role === 'coordinator' && <CoordinatorHome p={props} />}
+                {props.role === 'admin' && <AdminHome p={props} />}
+            </div>
+        </div>
     );
 }

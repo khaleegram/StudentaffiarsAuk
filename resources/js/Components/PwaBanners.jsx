@@ -3,8 +3,15 @@ import { useEffect, useState } from 'react';
 import { isAndroid, isIOS, isStandalone, pushSupported, subscribePush, useInstall } from '../lib/pwa';
 import { Button, Icon } from './ui';
 
+/* Light pages use the white card; the dark home passes dark. */
+const SKIN = {
+    light: { box: 'lift bg-white ring-black/[0.04]', title: 'text-gray-900', sub: 'text-gray-500', main: 'bg-brand-700 text-white', soft: 'bg-emerald-100 text-emerald-800', chip: 'bg-brand-50 text-brand-700', x: 'text-gray-400', steps: 'border-gray-100 text-gray-700' },
+    dark: { box: 'bg-night-800 ring-white/[0.06]', title: 'text-white', sub: 'text-gray-400', main: 'bg-sun-400 text-night-950', soft: 'bg-sun-400/15 text-sun-300', chip: 'bg-night-700 text-sun-400', x: 'text-gray-500', steps: 'border-white/10 text-gray-300' },
+};
+
 /* Install banner: shown on every page load until the app is installed. "Not now" only hides it until the next reload. */
-export function InstallBanner() {
+export function InstallBanner({ dark = false }) {
+    const k = SKIN[dark ? 'dark' : 'light'];
     const { installed, prompt } = useInstall();
     const [hidden, setHidden] = useState(false);
     const [showSteps, setShowSteps] = useState(false);
@@ -20,18 +27,18 @@ export function InstallBanner() {
                 : ['Look for the install icon at the right end of the address bar, or open the browser menu.', 'Choose "Install Student Affairs" (or "Add to Home screen").'];
 
     return (
-        <div role="region" aria-label="Install the app" className="lift mb-3 rounded-2xl bg-white p-2.5 ring-1 ring-black/[0.04]">
+        <div role="region" aria-label="Install the app" className={`mb-3 rounded-2xl p-2.5 ring-1 ${k.box}`}>
             <div className="flex items-center gap-2.5">
                 <img src="/icons/icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-xl" />
-                <div className="min-w-0 flex-1 text-sm font-bold leading-tight text-gray-900">Add to your home screen<span className="block text-xs font-medium text-gray-500">Opens like an app, loads faster</span></div>
+                <div className={`min-w-0 flex-1 text-sm font-bold leading-tight ${k.title}`}>Add to your home screen<span className={`block text-xs font-medium ${k.sub}`}>Opens like an app, loads faster</span></div>
                 {prompt
-                    ? <button onClick={prompt} className="min-h-10 shrink-0 rounded-full bg-brand-700 px-4 text-sm font-bold text-white active:scale-95">Install</button>
-                    : <button onClick={() => setShowSteps((v) => !v)} className="min-h-10 shrink-0 rounded-full bg-emerald-100 px-4 text-sm font-bold text-emerald-800 active:scale-95">{showSteps ? 'Hide' : 'How'}</button>}
-                <button onClick={() => setHidden(true)} aria-label="Dismiss" className="flex h-10 w-8 shrink-0 items-center justify-center text-lg text-gray-400">✕</button>
+                    ? <button onClick={prompt} className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold active:scale-95 ${k.main}`}>Install</button>
+                    : <button onClick={() => setShowSteps((v) => !v)} className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold active:scale-95 ${k.soft}`}>{showSteps ? 'Hide' : 'How'}</button>}
+                <button onClick={() => setHidden(true)} aria-label="Dismiss" className={`flex h-10 w-8 shrink-0 items-center justify-center text-lg ${k.x}`}>✕</button>
             </div>
             {showSteps && !prompt && (
-                <ol className="mt-2 space-y-1.5 border-t border-gray-100 pt-2 text-sm text-gray-700">
-                    {steps.map((s, i) => <li key={i} className="flex gap-2"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{i + 1}</span><span>{s}</span></li>)}
+                <ol className={`mt-2 space-y-1.5 border-t pt-2 text-sm ${k.steps}`}>
+                    {steps.map((s, i) => <li key={i} className="flex gap-2"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${k.soft}`}>{i + 1}</span><span>{s}</span></li>)}
                 </ol>
             )}
         </div>
@@ -40,7 +47,8 @@ export function InstallBanner() {
 
 /* Alerts banner: shown on every page load until this device is subscribed, then never again.
    On iPhone it only appears once the app is installed (iOS blocks push in Safari tabs). */
-export function AlertsBanner() {
+export function AlertsBanner({ dark = false }) {
+    const k = SKIN[dark ? 'dark' : 'light'];
     const { vapidPublicKey, auth } = usePage().props;
     const [state, setState] = useState('checking'); // checking | ask | blocked | done
     const [busy, setBusy] = useState(false);
@@ -70,12 +78,12 @@ export function AlertsBanner() {
 
     if (hidden || state === 'checking' || state === 'done') return null;
     return (
-        <div role="region" aria-label="Turn on alerts" className="lift mb-3 rounded-2xl bg-white p-2.5 ring-1 ring-black/[0.04]">
+        <div role="region" aria-label="Turn on alerts" className={`mb-3 rounded-2xl p-2.5 ring-1 ${k.box}`}>
             <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="bell" className="h-5 w-5" /></span>
-                <div className="min-w-0 flex-1 text-sm font-bold leading-tight text-gray-900">{state === 'blocked' ? 'Alerts are blocked' : 'Turn on alerts'}<span className="block text-xs font-medium text-gray-500">{state === 'blocked' ? 'Allow Notifications in site settings, then reload' : 'News and approvals, even when closed'}</span></div>
-                {state === 'ask' && <button onClick={allow} disabled={busy} className="min-h-10 shrink-0 rounded-full bg-brand-700 px-4 text-sm font-bold text-white active:scale-95 disabled:opacity-60">Allow</button>}
-                <button onClick={() => setHidden(true)} aria-label="Dismiss" className="flex h-10 w-8 shrink-0 items-center justify-center text-lg text-gray-400">✕</button>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${k.chip}`}><Icon name="bell" className="h-5 w-5" /></span>
+                <div className={`min-w-0 flex-1 text-sm font-bold leading-tight ${k.title}`}>{state === 'blocked' ? 'Alerts are blocked' : 'Turn on alerts'}<span className={`block text-xs font-medium ${k.sub}`}>{state === 'blocked' ? 'Allow Notifications in site settings, then reload' : 'News and approvals, even when closed'}</span></div>
+                {state === 'ask' && <button onClick={allow} disabled={busy} className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold active:scale-95 disabled:opacity-60 ${k.main}`}>Allow</button>}
+                <button onClick={() => setHidden(true)} aria-label="Dismiss" className={`flex h-10 w-8 shrink-0 items-center justify-center text-lg ${k.x}`}>✕</button>
             </div>
         </div>
     );
