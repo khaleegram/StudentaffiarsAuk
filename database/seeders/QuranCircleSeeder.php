@@ -45,8 +45,15 @@ class QuranCircleSeeder extends Seeder
             $club->schedules()->create(['title' => 'Friday recitation', 'days' => [5], 'time_mode' => 'prayer', 'prayer' => 'maghrib', 'offset_minutes' => 0, 'is_active' => true, 'position' => 1]);
         }
 
-        if ($club->details()->count() === 0) {
-            $club->details()->create(['title' => 'How the circle works', 'position' => 1, 'body' => "We meet every Friday after Maghrib.\n\nPick the level that matches how much hadda you do in a day. Not sure? Choose the closest one. You can ask a leader to move you up or down at any time.\n\nAttendance is taken on the leaders' phones, so there is nothing to sign and no paper to bring."]);
+        // Each block is added only if a block with that title is missing, so leaders' later edits are never overwritten.
+        $blocks = [
+            ['Our method', 0, 'The circle follows the Dariqatul Kamsaniya approach to hadda (memorisation), taught level by level.'],
+            ['How the circle works', 1, "We meet every Friday after Maghrib.\n\nPick the level that matches how much hadda you do in a day. Not sure? Choose the closest one. You can ask a leader to move you up or down at any time.\n\nAttendance is taken on the leaders' phones, so there is nothing to sign and no paper to bring."],
+        ];
+        foreach ($blocks as [$title, $position, $body]) {
+            if (! $club->details()->where('title', $title)->exists()) {
+                $club->details()->create(['title' => $title, 'position' => $position, 'body' => $body]);
+            }
         }
     }
 }
