@@ -67,14 +67,13 @@ class StudentRequestController extends Controller
             'body' => 'required|string|min:10|max:5000',
             'contact_phone' => 'nullable|string|max:30',
             'programme_id' => 'nullable|exists:programmes,id',
-            'student_id' => [blank($u->student_id) ? 'required' : 'nullable', 'string', 'max:30', 'unique:users,student_id,'.$u->id],
             'attachments' => 'nullable|array|max:3',
             'attachments.*' => 'file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
-        ], ['student_id.required' => 'Please enter your registration number.', 'body.min' => 'Please tell us a little more (at least 10 characters).']);
+        ], ['body.min' => 'Please tell us a little more (at least 10 characters).']);
 
-        // The registration number is the student's identity: save it once, then it can't be changed here.
+        // The registration number comes from the account itself and is stamped on the request.
         if (blank($u->student_id)) {
-            $u->update(['student_id' => $data['student_id']]);
+            return back()->withErrors(['subject' => 'Your account has no registration number yet. Please ask Student Affairs to add it, then try again.'])->withInput();
         }
 
         $r = StudentRequest::create([

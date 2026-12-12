@@ -13,7 +13,7 @@ class StudentRequest extends Model
 
     public const CATEGORIES = [
         'academic' => 'Academic matters', 'finance' => 'Fees and payments', 'hostel' => 'Hostel and accommodation',
-        'programme' => 'Programmes and associations', 'welfare' => 'Health and welfare', 'ict' => 'Portal or ICT problem',
+        'programme' => 'Programmes and associations', 'welfare' => 'Health and welfare',
         'discipline' => 'Discipline or conduct', 'other' => 'Something else',
     ];
 

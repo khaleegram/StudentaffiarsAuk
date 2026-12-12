@@ -54,12 +54,19 @@ class CommunicationAndFilesTest extends TestCase
         $this->actingAs(User::factory()->create())->post('/announcements', ['title' => 'x', 'body' => 'y'])->assertForbidden();
     }
 
+    public function test_request_is_blocked_without_a_registration_number(): void
+    {
+        $s = User::factory()->create(['student_id' => null]);
+        $this->actingAs($s)->post('/requests', ['type' => 'request', 'category' => 'academic', 'priority' => 'normal', 'subject' => 'Letter', 'body' => 'Need a letter please'])->assertSessionHasErrors('subject');
+        $this->assertSame(0, StudentRequest::count());
+    }
+
     public function test_request_flow_student_to_admin_reply(): void
     {
         $admin = User::factory()->create(['role' => Role::Admin]);
-        $s = User::factory()->create();
+        $s = User::factory()->create(['student_id' => 'AUK/2024/0042']);
 
-        $this->actingAs($s)->post('/requests', ['type' => 'complaint', 'category' => 'hostel', 'priority' => 'urgent', 'subject' => 'Broken fan', 'body' => 'Hall A is very hot', 'student_id' => 'AUK/2024/0042'])->assertRedirect();
+        $this->actingAs($s)->post('/requests', ['type' => 'complaint', 'category' => 'hostel', 'priority' => 'urgent', 'subject' => 'Broken fan', 'body' => 'Hall A is very hot'])->assertRedirect();
         $req = \App\Models\StudentRequest::latest('id')->first();
         $this->assertSame('AUK/2024/0042', $req->requester_reg_no);
         $this->assertSame($s->name, $req->requester_name);

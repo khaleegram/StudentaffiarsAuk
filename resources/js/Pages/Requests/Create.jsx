@@ -4,7 +4,7 @@ import { Button, Card, Field, Icon, Input, PageTitle, Segmented, Select, Textare
 const HINT = { request: 'Ask for something, like a letter, a document or an appointment.', complaint: 'Tell us what went wrong so we can fix it.', feedback: 'Share an idea or say what you think.' };
 
 export default function Create({ me, categories, programmes }) {
-    const f = useForm({ type: 'request', category: 'academic', priority: 'normal', subject: '', body: '', contact_phone: me.phone ?? '', programme_id: '', student_id: '', attachments: [] });
+    const f = useForm({ type: 'request', category: 'academic', priority: 'normal', subject: '', body: '', contact_phone: me.phone ?? '', programme_id: '', attachments: [] });
     const set = (k) => (e) => f.setData(k, e.target.value);
     return (
         <>
@@ -14,9 +14,7 @@ export default function Create({ me, categories, programmes }) {
                 <Card className="bg-emerald-100 !ring-0">
                     <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-emerald-800">Sending as</div>
                     <div className="text-lg font-bold text-gray-900">{me.name}</div>
-                    {me.student_id ? <div className="font-semibold text-emerald-800">Reg. no. {me.student_id}</div> : (
-                        <div className="mt-2"><Field label="Your registration number" error={f.errors.student_id} hint="We attach this to every request. You only enter it once."><Input value={f.data.student_id} onChange={set('student_id')} placeholder="AUK/2024/0001" autoCapitalize="characters" /></Field></div>
-                    )}
+                    {me.student_id ? <div className="font-semibold text-emerald-800">Reg. no. {me.student_id}</div> : <div className="mt-1 text-sm font-semibold text-rose-700">No registration number on your account. Ask Student Affairs to add it before sending.</div>}
                 </Card>
 
                 <Segmented options={[['request', 'Request'], ['complaint', 'Complaint'], ['feedback', 'Feedback']]} value={f.data.type} onChange={(v) => f.setData('type', v)} />
