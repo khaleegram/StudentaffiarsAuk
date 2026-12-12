@@ -11,10 +11,10 @@ export default function Create({ me, categories, programmes }) {
             <Head title="Get help" />
             <PageTitle title="Get help" back="/requests" subtitle="Student Affairs will reply here." />
             <form onSubmit={(e) => { e.preventDefault(); f.post('/requests', { forceFormData: true }); }} className="space-y-4">
-                <Card className="bg-emerald-100 !ring-0">
-                    <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-emerald-800">Sending as</div>
+                <Card className="bg-brand-50 !ring-0">
+                    <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand-800">Sending as</div>
                     <div className="text-lg font-bold text-gray-900">{me.name}</div>
-                    {me.student_id ? <div className="font-semibold text-emerald-800">Reg. no. {me.student_id}</div> : <div className="mt-1 text-sm font-semibold text-rose-700">No registration number on your account. Ask Student Affairs to add it before sending.</div>}
+                    {me.student_id ? <div className="font-semibold text-brand-800">Reg. no. {me.student_id}</div> : <div className="mt-1 text-sm font-semibold text-rose-700">No registration number on your account. Ask Student Affairs to add it before sending.</div>}
                 </Card>
 
                 <Segmented options={[['request', 'Request'], ['complaint', 'Complaint'], ['feedback', 'Feedback']]} value={f.data.type} onChange={(v) => f.setData('type', v)} />
@@ -33,7 +33,7 @@ export default function Create({ me, categories, programmes }) {
                 <Field label="Add files (optional)" error={f.errors.attachments || f.errors['attachments.0']} hint="Up to 3 files: photos, PDF or Word. 5 MB each.">
                     <input type="file" multiple accept=".pdf,.doc,.docx,image/*" onChange={(e) => f.setData('attachments', Array.from(e.target.files).slice(0, 3))} className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:font-semibold file:text-gray-700" />
                 </Field>
-                {f.progress && <div className="h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full bg-emerald-600" style={{ width: `${f.progress.percentage}%` }} /></div>}
+                {f.progress && <div className="h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full bg-brand-700" style={{ width: `${f.progress.percentage}%` }} /></div>}
                 <Button disabled={f.processing} className="w-full"><Icon name="send" className="h-5 w-5" />Send</Button>
             </form>
         </>

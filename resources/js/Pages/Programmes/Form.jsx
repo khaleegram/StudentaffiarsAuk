@@ -38,7 +38,7 @@ export default function Form({ programme, groups, coordinators, canPublish }) {
                     <Field label="Status" hint="Only 'Open' programmes can be joined by students."><Select value={f.data.status} onChange={set('status')}><option value="draft">Draft (hidden)</option><option value="open">Open for registration</option><option value="closed">Closed</option><option value="archived">Archived</option></Select></Field>
                 ) : <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900">Saved as a draft. Student Affairs will review and publish it.</p>}
                 <Field label="Banner image (optional)" hint="Photos are shrunk automatically to save data." error={f.errors.banner}>
-                    <input type="file" accept="image/*" onChange={(e) => f.setData('banner', e.target.files[0])} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2.5 file:font-bold file:text-indigo-700" />
+                    <input type="file" accept="image/*" onChange={(e) => f.setData('banner', e.target.files[0])} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-700 file:px-4 file:py-2.5 file:font-bold file:text-brand-700" />
                 </Field>
                 <Button disabled={f.processing} className="w-full">{edit ? 'Save changes' : 'Create programme'}</Button>
             </form>

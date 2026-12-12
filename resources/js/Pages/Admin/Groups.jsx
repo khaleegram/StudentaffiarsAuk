@@ -12,7 +12,7 @@ function Row({ g }) {
                 <Badge tone={TONE[g.status]}>{g.status}</Badge>
             </Link>
             <div className="mt-2 flex gap-2">
-                {g.status !== 'active' && <button onClick={() => set('active')} className="min-h-10 rounded-full bg-emerald-100 px-4 text-sm font-semibold text-emerald-800">{g.status === 'pending' ? 'Approve' : 'Reactivate'}</button>}
+                {g.status !== 'active' && <button onClick={() => set('active')} className="min-h-10 rounded-full bg-brand-50 px-4 text-sm font-semibold text-brand-800">{g.status === 'pending' ? 'Approve' : 'Reactivate'}</button>}
                 {g.status === 'active' && <button onClick={() => confirm(`Suspend ${g.name}?`) && set('suspended')} className="min-h-10 rounded-full bg-rose-100 px-4 text-sm font-semibold text-rose-700">Suspend</button>}
                 <Link href={`/groups/${g.kind}/${g.id}/members`} className="inline-flex min-h-10 items-center rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700">People</Link>
             </div>

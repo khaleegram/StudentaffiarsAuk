@@ -22,9 +22,10 @@ class GroupController extends Controller
     {
         return [
             'id' => $g->id, 'kind' => $kind, 'name' => $g->name, 'short' => $g->short_name ?? null, 'motto' => $g->motto,
-            'about' => \Illuminate\Support\Str::limit((string) $g->description, 110),
+            'about' => \Illuminate\Support\Str::limit((string) $g->description, 120),
             'label' => $kind === 'clubs' ? (Club::CATEGORIES[$g->category] ?? 'Club') : (Association::TYPES[$g->type] ?? 'Association'),
             'parent' => $kind === 'clubs' ? $g->association?->name : null,
+            'key' => $kind === 'clubs' ? $g->category : $g->type,
             'members' => $g->members_count ?? 0, 'logo' => $g->logoUrl(), 'mine' => $mine[$kind][$g->id] ?? null,
         ];
     }

@@ -24,7 +24,7 @@ function useOnline() {
 /** Success and error messages from the last action. */
 export function Flash({ dark = false }) {
     const { flash } = usePage().props;
-    const ok = dark ? 'bg-emerald-500/10 text-emerald-200 ring-emerald-400/20' : 'bg-emerald-50 text-emerald-900 ring-emerald-100';
+    const ok = dark ? 'bg-brand-500/10 text-emerald-200 ring-emerald-400/20' : 'bg-brand-50 text-emerald-900 ring-emerald-100';
     const bad = dark ? 'bg-rose-500/10 text-rose-200 ring-rose-400/20' : 'bg-rose-50 text-rose-900 ring-rose-100';
     return (
         <>

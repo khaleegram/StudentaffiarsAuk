@@ -4,7 +4,7 @@ import { Button, Card, Chip, Empty, Icon, PageTitle } from '../../Components/ui'
 import { post } from '../../lib/pwa';
 
 const STYLE = {
-    present: 'bg-emerald-100 ring-emerald-300',
+    present: 'bg-brand-50 ring-emerald-300',
     late: 'bg-amber-100 ring-amber-300',
     excused: 'bg-sky-100 ring-sky-300',
     absent: 'bg-rose-100 ring-rose-300',
@@ -87,10 +87,10 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
 
             {schedules.length > 1 && <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1">{schedules.map((s) => <Chip key={s.id} tone="copper" active={s.id === schedule.id} onClick={() => go({ schedule: s.id, date: undefined })}>{s.title}</Chip>)}</div>}
 
-            <Card className="mb-3 bg-emerald-100 !ring-0">
+            <Card className="mb-3 bg-brand-50 !ring-0">
                 <div className="text-lg font-bold text-gray-900">{schedule.title}</div>
                 <div className="text-emerald-900">{date_label}</div>
-                <div className="text-sm text-emerald-800">{schedule.summary}{schedule.venue ? ` · ${schedule.venue}` : ''}</div>
+                <div className="text-sm text-brand-800">{schedule.summary}{schedule.venue ? ` · ${schedule.venue}` : ''}</div>
             </Card>
 
             <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1">{dates.map((d) => <Chip key={d.value} active={d.value === date} onClick={() => go({ date: d.value })}>{d.label}</Chip>)}</div>
@@ -104,7 +104,7 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
                     {levels.length > 0 && !schedule.level_id && <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1"><Chip active={level === 'all'} onClick={() => setLevel('all')}>All</Chip>{levels.map((l) => <Chip key={l.id} active={level === String(l.id)} onClick={() => setLevel(String(l.id))}>{l.name} {roster.filter((r) => r.level_id === l.id).length}</Chip>)}</div>}
                     <div className="relative mb-3">
                         <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-                        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or reg. number" className="w-full rounded-full border-0 bg-white py-3.5 pl-12 pr-4 text-base shadow-sm ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-emerald-600" />
+                        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or reg. number" className="w-full rounded-full border-0 bg-white py-3.5 pl-12 pr-4 text-base shadow-sm ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-brand-600" />
                     </div>
 
                     {roster.length === 0 ? <Empty icon="users" title="No members yet" hint="Approved members will appear here." /> : (
@@ -115,7 +115,7 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
                                     <li key={r.id} className={`rounded-2xl ring-1 transition ${st ? STYLE[st] : 'bg-white ring-gray-200'}`}>
                                         <div className="flex min-h-16 items-center">
                                             <button onClick={() => mark(r.id, st === 'present' ? null : 'present')} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 text-left active:opacity-70" aria-label={`${r.name}: ${st ? WORD[st] : 'not marked'}. Tap to ${st === 'present' ? 'clear' : 'mark here'}`}>
-                                                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${st === 'present' ? 'bg-emerald-600 text-white' : st ? 'bg-white/70 text-gray-700' : 'bg-gray-100 text-transparent'}`}>{st === 'present' ? <Icon name="check" className="h-5 w-5" /> : st ? <span className="text-xs font-bold">{WORD[st][0]}</span> : <Icon name="check" className="h-5 w-5" />}</span>
+                                                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${st === 'present' ? 'bg-brand-700 text-white' : st ? 'bg-white/70 text-gray-700' : 'bg-gray-100 text-transparent'}`}>{st === 'present' ? <Icon name="check" className="h-5 w-5" /> : st ? <span className="text-xs font-bold">{WORD[st][0]}</span> : <Icon name="check" className="h-5 w-5" />}</span>
                                                 <span className="min-w-0"><span className="block truncate text-base font-bold text-gray-900">{r.name}</span><span className="block truncate text-sm text-gray-600">{r.reg_no || 'No reg. number'}{st && st !== 'present' ? ` · ${WORD[st]}` : ''}</span></span>
                                             </button>
                                             <button onClick={() => setOpen(open === r.id ? null : r.id)} aria-label={`More choices for ${r.name}`} className="flex min-h-16 w-14 shrink-0 items-center justify-center text-gray-500 active:opacity-60"><span className="text-2xl leading-none">⋯</span></button>
@@ -140,7 +140,7 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
                                     <div className="text-lg font-bold">{here} of {total} here</div>
                                     <div className="truncate text-xs text-gray-300">{waiting ? `${waiting} waiting to send${online ? '…' : ' (offline)'}` : 'All saved'}</div>
                                 </div>
-                                <button onClick={() => mark(shown.filter((r) => !marks[r.id]).map((r) => r.id), 'present')} disabled={!shown.some((r) => !marks[r.id])} className="min-h-11 rounded-full bg-emerald-500 px-4 text-sm font-bold text-white disabled:opacity-40 active:scale-95">Mark rest here</button>
+                                <button onClick={() => mark(shown.filter((r) => !marks[r.id]).map((r) => r.id), 'present')} disabled={!shown.some((r) => !marks[r.id])} className="min-h-11 rounded-full bg-brand-500 px-4 text-sm font-bold text-white disabled:opacity-40 active:scale-95">Mark rest here</button>
                             </div>
                         </div>
                     )}

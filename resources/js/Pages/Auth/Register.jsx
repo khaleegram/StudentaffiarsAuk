@@ -17,7 +17,7 @@ export default function Register() {
                 <Field label="Repeat password"><Input type="password" autoComplete="new-password" {...f('password_confirmation')} /></Field>
                 <Button disabled={processing} className="w-full">Create account</Button>
             </form>
-            <p className="mt-5 text-center text-gray-500">Already have one? <Link href="/login" className="font-semibold text-amber-600">Sign in</Link></p>
+            <p className="mt-5 text-center text-gray-500">Already have one? <Link href="/login" className="font-semibold text-brand-700">Sign in</Link></p>
         </AuthShell>
     );
 }

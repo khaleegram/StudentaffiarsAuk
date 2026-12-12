@@ -9,7 +9,7 @@ export default function Show({ proposal: p, canReview }) {
             <Head title={p.title} />
             <PageTitle title={p.title} back="/proposals" subtitle={`${p.association} · by ${p.by} · ${p.when}`} action={<StatusBadge status={p.status} />} />
             <Card><p className="whitespace-pre-line leading-relaxed text-gray-800">{p.summary}</p></Card>
-            {p.files.map((x) => <a key={x.id} href={x.url} target="_blank" rel="noreferrer" className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl bg-white p-3 font-semibold text-indigo-700 shadow-sm ring-1 ring-black/5"><Icon name="download" />{x.name}</a>)}
+            {p.files.map((x) => <a key={x.id} href={x.url} target="_blank" rel="noreferrer" className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl bg-white p-3 font-semibold text-brand-700 shadow-sm ring-1 ring-black/5"><Icon name="download" />{x.name}</a>)}
             {p.review_note && <Card className="mt-3 bg-amber-50 ring-amber-200"><div className="mb-1 text-sm font-bold text-amber-900">Note from Student Affairs</div><p className="text-gray-800">{p.review_note}</p></Card>}
             {canReview && (
                 <div className="mt-5 space-y-4">

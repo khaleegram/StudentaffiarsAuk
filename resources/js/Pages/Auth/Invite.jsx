@@ -18,10 +18,10 @@ export default function Invite({ token, invite }) {
     return (
         <AuthShell title="You're in!" subtitle="Finish your account">
             <Head title="Create your account" />
-            <div className="mb-5 rounded-2xl bg-emerald-100 p-4 text-center">
+            <div className="mb-5 rounded-2xl bg-brand-50 p-4 text-center">
                 <div className="text-sm font-semibold text-gray-500">{invite.email}</div>
-                <div className="mt-1 text-lg font-bold text-emerald-800">{ROLE[invite.role]}</div>
-                {invite.association && <div className="text-sm font-semibold text-emerald-700">{invite.association}</div>}
+                <div className="mt-1 text-lg font-bold text-brand-800">{ROLE[invite.role]}</div>
+                {invite.association && <div className="text-sm font-semibold text-brand-700">{invite.association}</div>}
             </div>
             <form onSubmit={(e) => { e.preventDefault(); post(`/invite/${token}`); }} className="space-y-4">
                 <Field label="Your full name" error={errors.name}><Input autoComplete="name" value={data.name} onChange={(e) => setData('name', e.target.value)} /></Field>

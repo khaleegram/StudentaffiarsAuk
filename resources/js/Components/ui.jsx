@@ -47,35 +47,36 @@ export const feeLabel = (kobo, period) => (kobo > 0 ? `${naira(kobo)}${period ==
 
 /* Colour tones. Full class names so Tailwind can see them. */
 export const TONES = {
-    emerald: { soft: 'bg-emerald-100 text-emerald-700', solid: 'bg-emerald-600 text-white', pastel: 'bg-emerald-100 text-emerald-800', chip: 'bg-white/70 text-emerald-700', ring: 'ring-emerald-200' },
-    indigo: { soft: 'bg-indigo-100 text-indigo-700', solid: 'bg-indigo-600 text-white', pastel: 'bg-indigo-100 text-indigo-800', chip: 'bg-white/70 text-indigo-700', ring: 'ring-indigo-200' },
-    amber: { soft: 'bg-amber-100 text-amber-700', solid: 'bg-amber-600 text-white', pastel: 'bg-amber-100 text-amber-800', chip: 'bg-white/70 text-amber-700', ring: 'ring-amber-200' },
-    rose: { soft: 'bg-rose-100 text-rose-700', solid: 'bg-rose-600 text-white', pastel: 'bg-rose-100 text-rose-800', chip: 'bg-white/70 text-rose-700', ring: 'ring-rose-200' },
-    sky: { soft: 'bg-sky-100 text-sky-700', solid: 'bg-sky-600 text-white', pastel: 'bg-sky-100 text-sky-800', chip: 'bg-white/70 text-sky-700', ring: 'ring-sky-200' },
-    violet: { soft: 'bg-violet-100 text-violet-700', solid: 'bg-violet-600 text-white', pastel: 'bg-violet-100 text-violet-800', chip: 'bg-white/70 text-violet-700', ring: 'ring-violet-200' },
-    gray: { soft: 'bg-gray-100 text-gray-700', solid: 'bg-gray-700 text-white', pastel: 'bg-gray-100 text-gray-800', chip: 'bg-white/70 text-gray-700', ring: 'ring-gray-200' },
+    emerald: { soft: 'bg-brand-50 text-brand-800', solid: 'bg-brand-700 text-white', pastel: 'bg-brand-50 text-brand-800', chip: 'bg-white text-brand-700', ring: 'ring-brand-100' },
+    indigo: { soft: 'bg-brand-50 text-brand-800', solid: 'bg-brand-700 text-white', pastel: 'bg-brand-50 text-brand-800', chip: 'bg-white text-brand-700', ring: 'ring-brand-100' },
+    violet: { soft: 'bg-brand-50 text-brand-800', solid: 'bg-brand-700 text-white', pastel: 'bg-brand-50 text-brand-800', chip: 'bg-white text-brand-700', ring: 'ring-brand-100' },
+    sky: { soft: 'bg-zinc-100 text-zinc-700', solid: 'bg-zinc-700 text-white', pastel: 'bg-zinc-100 text-zinc-800', chip: 'bg-white text-zinc-600', ring: 'ring-zinc-200' },
+    amber: { soft: 'bg-gold-50 text-gold-600', solid: 'bg-gold-500 text-white', pastel: 'bg-gold-50 text-gold-600', chip: 'bg-white text-gold-600', ring: 'ring-gold-200' },
+    rose: { soft: 'bg-rose-50 text-rose-700', solid: 'bg-rose-600 text-white', pastel: 'bg-rose-50 text-rose-800', chip: 'bg-white text-rose-700', ring: 'ring-rose-200' },
+    gray: { soft: 'bg-zinc-100 text-zinc-700', solid: 'bg-zinc-700 text-white', pastel: 'bg-zinc-100 text-zinc-800', chip: 'bg-white text-zinc-600', ring: 'ring-zinc-200' },
+    warn: { soft: 'bg-amber-50 text-amber-800', solid: 'bg-amber-600 text-white', pastel: 'bg-amber-50 text-amber-800', chip: 'bg-white text-amber-700', ring: 'ring-amber-200' },
 };
 
-const AVATAR = ['bg-emerald-100 text-emerald-800', 'bg-indigo-100 text-indigo-800', 'bg-amber-100 text-amber-800', 'bg-violet-100 text-violet-800', 'bg-rose-100 text-rose-800', 'bg-sky-100 text-sky-800'];
-/** Logo if there is one, otherwise the first letters on a soft colour chosen from the name. */
+/** Logo if there is one, otherwise the first letters on soft green. */
 export function Avatar({ name = '?', logo, size = 'h-12 w-12', text = 'text-lg' }) {
-    const tone = AVATAR[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR.length];
     const initials = name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
-    return logo ? <img src={logo} alt="" className={`${size} shrink-0 rounded-2xl bg-white object-cover ring-1 ring-gray-200`} /> : <span className={`${size} ${text} ${tone} flex shrink-0 items-center justify-center rounded-2xl font-bold`}>{initials}</span>;
+    return logo
+        ? <img src={logo} alt="" className={`${size} shrink-0 rounded-xl bg-white object-cover ring-1 ring-zinc-200`} />
+        : <span className={`${size} ${text} flex shrink-0 items-center justify-center rounded-xl bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-100`}>{initials}</span>;
 }
 
 export function Card({ className = '', children, ...p }) {
-    return <div className={`soft-shadow rounded-2xl bg-white p-3.5 ring-1 ring-black/[0.04] ${className}`} {...p}>{children}</div>;
+    return <div className={`panel rounded-xl p-4 ${className}`} {...p}>{children}</div>;
 }
 
 export function PageTitle({ title, subtitle, back, action }) {
     return (
-        <div className="mb-4">
-            {back && <Link href={back} className="mb-2 -ml-1 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-gray-600"><Icon name="back" className="h-5 w-5" />Back</Link>}
+        <div className="mb-5">
+            {back && <Link href={back} className="-ml-1 mb-1 inline-flex min-h-10 items-center gap-1 text-[13.5px] font-medium text-zinc-500"><Icon name="back" className="h-4 w-4" />Back</Link>}
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold tracking-tight text-gray-900">{title}</h1>
-                    {subtitle && <p className="mt-1 text-gray-500">{subtitle}</p>}
+                    <h1 className="text-[25px] font-semibold leading-tight tracking-[-0.02em] text-zinc-900">{title}</h1>
+                    {subtitle && <p className="mt-1 text-[14px] text-zinc-600">{subtitle}</p>}
                 </div>
                 {action}
             </div>
@@ -85,10 +86,10 @@ export function PageTitle({ title, subtitle, back, action }) {
 
 export function Section({ title, action, children }) {
     return (
-        <section className="mt-5">
-            <div className="mb-2.5 flex items-center justify-between">
-                <h2 className="text-lg font-bold tracking-tight text-gray-900">{title}</h2>
-                {action && <Link href={action.href} className="text-sm font-semibold text-amber-600">{action.label}</Link>}
+        <section className="mt-8">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">{title}</h2>
+                {action && <Link href={action.href} className="shrink-0 text-[13.5px] font-medium text-brand-700">{action.label}</Link>}
             </div>
             {children}
         </section>
@@ -96,12 +97,12 @@ export function Section({ title, action, children }) {
 }
 
 export function Badge({ tone = 'gray', children }) {
-    return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-bold ${TONES[tone].soft}`}>{children}</span>;
+    return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${TONES[tone].soft}`}>{children}</span>;
 }
 
 export const STATUS = {
-    open: ['emerald', 'Open'], closed: ['gray', 'Closed'], draft: ['amber', 'Draft'], archived: ['gray', 'Archived'],
-    confirmed: ['emerald', 'Registered'], pending_payment: ['amber', 'Payment needed'], cancelled: ['gray', 'Cancelled'],
+    open: ['emerald', 'Open'], closed: ['gray', 'Closed'], draft: ['gray', 'Draft'], archived: ['gray', 'Archived'],
+    confirmed: ['emerald', 'Registered'], pending_payment: ['warn', 'Payment needed'], cancelled: ['gray', 'Cancelled'],
     submitted: ['sky', 'Under review'], approved: ['emerald', 'Approved'], rejected: ['rose', 'Not approved'],
     in_review: ['sky', 'In review'], resolved: ['emerald', 'Resolved'],
 };
@@ -113,67 +114,68 @@ export function StatusBadge({ status }) {
 /* Minimum 48px tall so thumbs hit it easily. */
 export function Button({ href, variant = 'primary', className = '', children, ...p }) {
     const v = {
-        primary: 'bg-amber-600 text-white shadow-md shadow-amber-700/20 active:scale-[0.97] active:bg-amber-700',
-        indigo: 'bg-indigo-600 text-white shadow-md shadow-indigo-700/20 active:scale-[0.97] active:bg-indigo-700',
-        amber: 'bg-emerald-600 text-white shadow-md shadow-emerald-700/20 active:scale-[0.97] active:bg-emerald-700',
-        soft: 'bg-gray-100 text-gray-700 active:bg-gray-200',
-        outline: 'bg-white text-gray-700 ring-1 ring-gray-200 active:bg-gray-50',
-        danger: 'bg-rose-100 text-rose-700 active:bg-rose-200',
-        light: 'bg-white/20 text-white active:bg-white/30',
+        primary: 'bg-brand-700 text-white active:bg-brand-800',
+        indigo: 'bg-brand-700 text-white active:bg-brand-800',
+        amber: 'bg-brand-700 text-white active:bg-brand-800',
+        soft: 'bg-brand-50 text-brand-800 active:bg-brand-100',
+        outline: 'bg-white text-zinc-800 ring-1 ring-zinc-300 active:bg-zinc-50',
+        danger: 'bg-white text-rose-700 ring-1 ring-rose-200 active:bg-rose-50',
+        light: 'bg-white/15 text-white active:bg-white/25',
     }[variant];
-    const cls = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition duration-150 disabled:opacity-60 ${v} ${className}`;
+    const cls = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-medium transition-colors duration-150 disabled:opacity-60 ${v} ${className}`;
     return href ? <Link href={href} className={cls} {...p}>{children}</Link> : <button className={cls} {...p}>{children}</button>;
 }
 
-export function Tile({ href, icon, label, hint, tone = 'emerald', badge }) {
+/** A shortcut: small icon, label, hint. Used on admin lists. */
+export function Tile({ href, icon, label, hint, badge }) {
     return (
-        <Link href={href} className={`lift relative flex flex-col items-start gap-2 rounded-2xl p-3.5 transition active:scale-[0.97] ${TONES[tone].pastel}`}>
-            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${TONES[tone].chip}`}><Icon name={icon} /></span>
-            <span>
-                <span className="block text-[15px] font-bold leading-snug text-gray-900">{label}</span>
-                <span className="block text-xs text-gray-600">{hint}</span>
+        <Link href={href} className="panel relative flex items-center gap-3 rounded-xl p-3.5 transition-colors hover:border-zinc-300 active:bg-zinc-50">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100"><Icon name={icon} className="h-5 w-5" /></span>
+            <span className="min-w-0">
+                <span className="block truncate text-[14.5px] font-medium text-zinc-900">{label}</span>
+                <span className="block truncate text-[12.5px] text-zinc-500">{hint}</span>
             </span>
-            {badge > 0 && <span className="absolute right-3 top-3 min-w-6 rounded-full bg-rose-600 px-1.5 py-0.5 text-center text-xs font-bold text-white">{badge}</span>}
+            {badge > 0 && <span className="absolute right-3 top-3 min-w-5 rounded-full bg-gold-500 px-1.5 text-center text-[11px] font-semibold leading-5 text-white">{badge}</span>}
         </Link>
     );
 }
 
-export function Stat({ value, label, tone = 'emerald', icon }) {
+export function Stat({ value, label }) {
     return (
-        <div className={`lift rounded-2xl p-3 ${TONES[tone].pastel}`}>
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider opacity-80">{icon && <Icon name={icon} className="h-4 w-4" />}{label}</div>
-            <div className="text-2xl font-bold text-gray-900">{value}</div>
+        <div className="panel rounded-xl px-4 py-3.5">
+            <div className="text-[24px] font-semibold tabular-nums tracking-[-0.02em] text-zinc-900">{value}</div>
+            <div className="mt-0.5 truncate text-[12.5px] text-zinc-500">{label}</div>
         </div>
     );
 }
 
-export function Row({ href, icon, tone = 'indigo', title, meta, right, unread }) {
+export function Row({ href, icon, title, meta, right, unread }) {
     const inner = (
         <>
-            {icon && <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONES[tone].soft}`}><Icon name={icon} /></span>}
+            {icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name={icon} className="h-[18px] w-[18px]" /></span>}
             <span className="min-w-0 flex-1">
-                <span className={`block line-clamp-2 text-[15px] leading-snug text-gray-900 ${unread ? 'font-bold' : 'font-semibold'}`}>{title}</span>
-                {meta && <span className="block truncate text-sm text-gray-500">{meta}</span>}
+                <span className={`block line-clamp-2 text-[14.5px] leading-snug text-zinc-900 ${unread ? 'font-semibold' : 'font-medium'}`}>{title}</span>
+                {meta && <span className="block truncate text-[12.5px] text-zinc-500">{meta}</span>}
             </span>
-            {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500" />}
+            {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-gold-500" />}
             {right}
-            {href && <Icon name="chevron" className="h-5 w-5 shrink-0 text-gray-300" />}
+            {href && <Icon name="chevron" className="h-4 w-4 shrink-0 text-zinc-400" />}
         </>
     );
-    const cls = 'flex min-h-14 items-center gap-3 py-2.5';
+    const cls = 'flex min-h-[3.5rem] items-center gap-3 py-2.5';
     return href ? <Link href={href} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
 export function List({ children }) {
-    return <Card className="divide-y divide-gray-100 !py-1">{children}</Card>;
+    return <div className="panel divide-y divide-zinc-100 rounded-xl px-4">{children}</div>;
 }
 
 export function Empty({ icon = 'grid', title, hint, action }) {
     return (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-gray-300 bg-white/60 px-5 py-7 text-center">
-            <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 text-gray-500"><Icon name={icon} className="h-6 w-6" /></span>
-            <div className="font-bold text-gray-800">{title}</div>
-            {hint && <div className="mt-1 text-sm text-gray-500">{hint}</div>}
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-zinc-300 px-5 py-8 text-center">
+            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name={icon} className="h-5 w-5" /></span>
+            <div className="text-[15px] font-medium text-zinc-900">{title}</div>
+            {hint && <div className="mt-1 max-w-xs text-[13.5px] text-zinc-500">{hint}</div>}
             {action && <div className="mt-4">{action}</div>}
         </div>
     );
@@ -190,14 +192,14 @@ export function Pager({ data }) {
 }
 
 /* ---- Forms: large inputs, labels always visible, errors in plain words ---- */
-const input = 'w-full rounded-xl border-0 bg-white px-3.5 py-3 text-[15px] text-gray-900 shadow-sm ring-1 ring-gray-200 placeholder:text-gray-400 focus:ring-2 focus:ring-emerald-600 outline-none';
+const input = 'w-full rounded-xl border-0 bg-white px-3.5 py-3 text-[15px] text-zinc-900 ring-1 ring-zinc-300 placeholder:text-zinc-400 focus:ring-2 focus:ring-brand-600 outline-none';
 
 export function Field({ label, error, hint, children }) {
     return (
         <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-gray-700">{label}</span>
+            <span className="mb-1.5 block text-[13.5px] font-medium text-zinc-700">{label}</span>
             {children}
-            {hint && !error && <span className="mt-1 block text-sm text-gray-500">{hint}</span>}
+            {hint && !error && <span className="mt-1 block text-[13px] text-zinc-500">{hint}</span>}
             {error && <span className="mt-1 block text-sm font-medium text-rose-600">{error}</span>}
         </label>
     );
@@ -208,9 +210,9 @@ export const Select = ({ children, ...p }) => <select className={input} {...p}>{
 
 export function Segmented({ options, value, onChange }) {
     return (
-        <div className="flex gap-1 rounded-full bg-gray-100 p-1">
+        <div className="flex gap-1 rounded-xl bg-zinc-200/60 p-1">
             {options.map(([v, l]) => (
-                <button type="button" key={v} onClick={() => onChange(v)} className={`min-h-9 flex-1 rounded-full px-2 text-sm font-bold transition ${value === v ? 'bg-white text-gray-900 shadow' : 'text-gray-500'}`}>{l}</button>
+                <button type="button" key={v} onClick={() => onChange(v)} className={`min-h-9 flex-1 rounded-lg px-2 text-[13.5px] font-medium transition ${value === v ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'}`}>{l}</button>
             ))}
         </div>
     );
@@ -220,16 +222,16 @@ export function Segmented({ options, value, onChange }) {
 export function Toggle({ on, onChange, label, disabled }) {
     return (
         <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
-            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition disabled:opacity-60 ${on ? 'bg-emerald-600' : 'bg-gray-300'}`}>
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition disabled:opacity-60 ${on ? 'bg-brand-700' : 'bg-zinc-300'}`}>
             <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-7' : 'translate-x-1'}`} />
         </button>
     );
 }
 
 /** Small pill buttons used for choices (days, filters). */
-export function Chip({ active, onClick, children, tone = 'emerald' }) {
+export function Chip({ active, onClick, children }) {
     return (
         <button type="button" onClick={onClick} aria-pressed={!!active}
-            className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-bold transition active:scale-95 ${active ? (tone === 'copper' ? 'bg-amber-600 text-white' : 'bg-emerald-600 text-white') : 'bg-gray-100 text-gray-700'}`}>{children}</button>
+            className={`min-h-10 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition active:scale-95 ${active ? 'bg-brand-700 text-white' : 'bg-white text-zinc-700 ring-1 ring-zinc-300'}`}>{children}</button>
     );
 }

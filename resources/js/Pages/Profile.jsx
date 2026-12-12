@@ -10,7 +10,20 @@ export default function Profile({ profile }) {
     return (
         <>
             <Head title="Profile" />
-            <PageTitle title={profile.name} subtitle={profile.email} action={<Badge tone="indigo">{ROLE[profile.role]}</Badge>} />
+            <div className="member-card relative overflow-hidden rounded-2xl p-5 text-white">
+                <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white p-[3px]"><img src="/images/logo-128.png" alt="" className="h-full w-full object-contain" /></span>
+                    <span className="min-w-0 leading-tight">
+                        <span className="block truncate text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/90">Al-Qalam University</span>
+                        <span className="block text-[11px] text-white/60">Katsina</span>
+                    </span>
+                    <span className="ml-auto whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gold-300">{ROLE[profile.role]}</span>
+                </div>
+                <div className="mt-9 truncate text-[21px] font-medium tracking-[-0.01em]">{profile.name}</div>
+                {profile.student_id && <div className="mt-1 font-mono text-[12.5px] tracking-[0.1em] text-white/70">{profile.student_id}</div>}
+                <div className="mt-0.5 truncate text-[12.5px] text-white/60">{profile.email}</div>
+            </div>
+            <div className="mt-5"></div>
             <PushSetup />
             <Section title="My details">
                 <form onSubmit={(e) => { e.preventDefault(); info.put('/profile'); }} className="space-y-4">

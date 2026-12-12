@@ -14,15 +14,19 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
         <>
             <Head title={g.name} />
             <PageTitle title="" back={isClub ? '/groups?tab=clubs' : '/groups'} />
-            <div className="-mt-6">
+            <div className="-mt-3">
                 {g.status !== 'active' && <Card className="mb-4 bg-amber-100 !ring-0"><div className="font-bold text-amber-800">{g.status === 'pending' ? 'Waiting for approval' : 'This group is suspended'}</div><div className="text-sm text-amber-900">{g.status === 'pending' ? 'Student Affairs is checking it. You will get an alert once it is live.' : 'Contact Student Affairs for details.'}</div></Card>}
-                <Card className="text-center">
-                    <div className="mx-auto w-fit"><Avatar name={g.name} logo={g.logo} size="h-20 w-20" text="text-2xl" /></div>
-                    <h1 className="mt-3 text-2xl font-bold tracking-tight text-gray-900">{g.name}</h1>
-                    {g.motto && <p className="mt-1 italic text-gray-500">“{g.motto}”</p>}
+                <div className="text-center">
+                    <div className="mx-auto w-fit">
+                        {g.logo
+                            ? <img src={g.logo} alt="" className="h-24 w-24 rounded-full bg-white object-cover shadow-sm ring-2 ring-gold-300" />
+                            : <span className="flex h-24 w-24 items-center justify-center rounded-full bg-white text-[28px] font-semibold tracking-wide text-brand-800 shadow-sm ring-2 ring-gold-300">{g.name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>}
+                    </div>
+                    <h1 className="mt-4 text-[25px] font-semibold leading-tight tracking-[-0.02em] text-zinc-900">{g.name}</h1>
+                    {g.motto && <p className="mt-1 text-[14.5px] italic text-zinc-500">“{g.motto}”</p>}
                     <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-                        <Badge tone={isClub ? 'violet' : 'indigo'}>{g.label}</Badge>
-                        {g.parent && <Link href={`/groups/associations/${g.parent.id}`}><Badge tone="sky">Part of {g.parent.name}</Badge></Link>}
+                        <Badge tone="emerald">{g.label}</Badge>
+                        {g.parent && <Link href={`/groups/associations/${g.parent.id}`}><Badge tone="gray">Part of {g.parent.name}</Badge></Link>}
                         <Badge tone="gray">{g.members} member{g.members === 1 ? '' : 's'}</Badge>
                     </div>
                     <div className="mt-5">
@@ -30,16 +34,23 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                         {mine?.status === 'pending' && <div className="space-y-2"><Badge tone="amber">Request sent. Waiting for the leaders.</Badge><div><button onClick={leave} className="min-h-10 text-sm font-semibold text-gray-500">Cancel request</button></div></div>}
                         {mine?.status === 'active' && <div className="space-y-1"><Badge tone="emerald">{mine.executive ? `You lead this group · ${mine.position}` : 'You are a member'}</Badge>{mine.level && <div className="pt-1 text-lg font-bold text-gray-900">{info.level_label}: {mine.level}</div>}{attendance && <div className="text-sm font-semibold text-gray-600">You came {attendance.came} of the last {attendance.of} meetings</div>}<div><button onClick={leave} className="min-h-10 text-sm font-semibold text-gray-500">Leave group</button></div></div>}
                     </div>
-                </Card>
+                </div>
 
                 {canManage && (
                     <Section title="Manage">
-                        <div className="grid grid-cols-2 gap-3">
-                            {tools.includes('attendance') && <Button href={`${base(kind, g.id)}/attendance`} variant="primary" className="col-span-2"><Icon name="check" className="h-5 w-5" />Take attendance</Button>}
-                            <Button href={`${base(kind, g.id)}/members`} variant="amber"><Icon name="users" className="h-5 w-5" />People</Button>
-                            <Button href={`${base(kind, g.id)}/tools`} variant="indigo">Set up</Button>
-                            <Button href={`${base(kind, g.id)}/edit`} variant="soft" className="col-span-2">Edit details</Button>
-                            {!isClub && canLead && <Button href={`/clubs/new?association=${g.id}`} variant="outline" className="col-span-2"><Icon name="plus" className="h-5 w-5" />Start a club under this association</Button>}
+                        <div className="flex flex-wrap gap-x-7 gap-y-4">
+                            {[
+                                tools.includes('attendance') && ['Attendance', `${base(kind, g.id)}/attendance`, 'check'],
+                                ['People', `${base(kind, g.id)}/members`, 'users'],
+                                ['Set up', `${base(kind, g.id)}/tools`, 'gear'],
+                                ['Edit', `${base(kind, g.id)}/edit`, 'file'],
+                                !isClub && canLead && ['Add a club', `/clubs/new?association=${g.id}`, 'plus'],
+                            ].filter(Boolean).map(([label, href, icon]) => (
+                                <Link key={label} href={href} className="flex flex-col items-center gap-1.5">
+                                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100"><Icon name={icon} className="h-5 w-5" /></span>
+                                    <span className="text-[12px] font-medium text-zinc-700">{label}</span>
+                                </Link>
+                            ))}
                         </div>
                     </Section>
                 )}
@@ -59,8 +70,8 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                         {mine?.status === 'active' && info.level_choice === 'student' ? (
                             <>
                                 {changing ? <LevelCards levels={info.levels} value={mine.level_id} onChange={(id) => { router.post(`${base(kind, g.id)}/my-level`, { level_id: id }, { preserveScroll: true, onSuccess: () => setChanging(false) }); }} />
-                                    : <><div className="space-y-2.5">{info.levels.map((l) => <Card key={l.id} className={mine.level_id === l.id ? '!bg-emerald-100 !ring-emerald-600' : ''}><div className="font-bold text-gray-900">{l.name}{mine.level_id === l.id && <span className="ml-2"><Badge tone="emerald">Yours</Badge></span>}</div>{l.portion && <div className="text-gray-800">{l.portion}</div>}{l.teacher && <div className="text-sm text-gray-500">Teacher: {l.teacher}</div>}</Card>)}</div>
-                                        <button onClick={() => setChanging(true)} className="mt-3 min-h-11 text-sm font-semibold text-amber-700">Change my {info.level_label.toLowerCase()}</button></>}
+                                    : <><div className="space-y-2.5">{info.levels.map((l) => <Card key={l.id} className={mine.level_id === l.id ? '!bg-brand-50 !ring-emerald-600' : ''}><div className="font-bold text-gray-900">{l.name}{mine.level_id === l.id && <span className="ml-2"><Badge tone="emerald">Yours</Badge></span>}</div>{l.portion && <div className="text-gray-800">{l.portion}</div>}{l.teacher && <div className="text-sm text-gray-500">Teacher: {l.teacher}</div>}</Card>)}</div>
+                                        <button onClick={() => setChanging(true)} className="mt-3 min-h-11 text-sm font-semibold text-brand-700">Change my {info.level_label.toLowerCase()}</button></>}
                             </>
                         ) : (
                             <div className="space-y-2.5">{info.levels.map((l) => <Card key={l.id}><div className="font-bold text-gray-900">{l.name}</div>{l.portion && <div className="text-gray-800">{l.portion}</div>}{l.teacher && <div className="text-sm text-gray-500">Teacher: {l.teacher}</div>}{l.note && <div className="mt-1 text-sm text-gray-600">{l.note}</div>}</Card>)}</div>
@@ -77,8 +88,8 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                     <Section title="Details">
                         <Card className="space-y-2 text-gray-800">
                             {g.meeting && <div className="flex gap-2"><Icon name="clock" className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" /><span className="whitespace-pre-line">{g.meeting}</span></div>}
-                            {g.email && <div className="flex gap-2"><Icon name="send" className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" /><a href={`mailto:${g.email}`} className="font-semibold text-amber-700">{g.email}</a></div>}
-                            {g.phone && <div className="flex gap-2"><Icon name="chat" className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" /><a href={`tel:${g.phone}`} className="font-semibold text-amber-700">{g.phone}</a></div>}
+                            {g.email && <div className="flex gap-2"><Icon name="send" className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" /><a href={`mailto:${g.email}`} className="font-semibold text-brand-700">{g.email}</a></div>}
+                            {g.phone && <div className="flex gap-2"><Icon name="chat" className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" /><a href={`tel:${g.phone}`} className="font-semibold text-brand-700">{g.phone}</a></div>}
                             {g.founded && <div className="text-sm text-gray-500">Founded {g.founded}</div>}
                             <div className="text-sm text-gray-500">{g.join_label}</div>
                         </Card>

@@ -24,7 +24,7 @@ function Person({ m, base, positions, levels, levelLabel, canLead }) {
                 {!m.executive ? (
                     <>
                         <input list="positions" value={pos} onChange={(e) => setPos(e.target.value)} placeholder="Position, e.g. Treasurer" className="min-w-0 flex-1 rounded-2xl border-0 bg-gray-50 px-3 py-2.5 text-sm ring-1 ring-gray-200" />
-                        <button onClick={() => pos.trim() && act({ is_executive: true, position: pos.trim() })} className="min-h-10 shrink-0 rounded-full bg-emerald-100 px-4 text-sm font-semibold text-emerald-800">Make leader</button>
+                        <button onClick={() => pos.trim() && act({ is_executive: true, position: pos.trim() })} className="min-h-10 shrink-0 rounded-full bg-brand-50 px-4 text-sm font-semibold text-brand-800">Make leader</button>
                     </>
                 ) : <button onClick={() => act({ is_executive: false })} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700">Make a normal member</button>}
             </div>}
@@ -61,7 +61,7 @@ export default function Members({ kind, group, pending, members, positions, invi
                 <Card>
                     <form onSubmit={(e) => { e.preventDefault(); leader.post(`${base}/members/leader`, { preserveScroll: true, onSuccess: () => leader.reset() }); }} className="space-y-3">
                         <Field label="Their email" hint="If they have no account yet, we email them an invitation." error={leader.errors.email}><Input type="email" inputMode="email" value={leader.data.email} onChange={(e) => leader.setData('email', e.target.value)} /></Field>
-                        <Field label="Position" error={leader.errors.position}><input list="positions" value={leader.data.position} onChange={(e) => leader.setData('position', e.target.value)} placeholder="e.g. President" className="w-full rounded-2xl border-0 bg-white px-4 py-3.5 text-base shadow-sm ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-emerald-600" /></Field>
+                        <Field label="Position" error={leader.errors.position}><input list="positions" value={leader.data.position} onChange={(e) => leader.setData('position', e.target.value)} placeholder="e.g. President" className="w-full rounded-2xl border-0 bg-white px-4 py-3.5 text-base shadow-sm ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-brand-600" /></Field>
                         <Button disabled={leader.processing} className="w-full">Add leader</Button>
                     </form>
                 </Card>

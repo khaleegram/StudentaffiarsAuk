@@ -39,7 +39,7 @@ export default function PushSetup() {
     return (
         <Card className="space-y-3">
             <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><Icon name="bell" /></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="bell" /></span>
                 <div>
                     <div className="font-bold text-gray-900">Phone alerts</div>
                     <div className="text-sm text-gray-500">

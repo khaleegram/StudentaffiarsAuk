@@ -20,7 +20,7 @@ export default function Reports({ totals, programmes }) {
                             <Card key={p.id}>
                                 <div className="flex items-start justify-between gap-2"><div className="font-bold text-gray-900">{p.title}</div><StatusBadge status={p.status} /></div>
                                 <div className="mt-2 flex gap-4 text-sm text-gray-600"><span><b className="text-gray-900">{p.confirmed}</b> confirmed</span><span><b className="text-gray-900">{p.pending}</b> unpaid</span><span><b className="text-gray-900">{naira(p.revenue_kobo)}</b> paid</span></div>
-                                {pct !== null && <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-sky-500" style={{ width: `${pct}%` }} /></div>}
+                                {pct !== null && <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} /></div>}
                             </Card>
                         );
                     })}</div>

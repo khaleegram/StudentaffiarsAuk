@@ -8,11 +8,11 @@ export default function Schedule({ days }) {
             <PageTitle title="My schedule" subtitle="Your upcoming sessions" />
             {days.length ? days.map((d) => (
                 <div key={d.day} className="mb-5">
-                    <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wide text-indigo-600">{d.day}</h2>
+                    <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-zinc-500">{d.day}</h2>
                     <div className="space-y-2">
                         {d.items.map((s) => (
-                            <Link key={s.id} href={`/programmes/${s.programme_id}`} className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/5">
-                                <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 py-2 text-white"><Icon name="clock" className="mb-1 h-4 w-4 opacity-80" /><span className="text-sm font-extrabold">{s.time}</span></div>
+                            <Link key={s.id} href={`/programmes/${s.programme_id}`} className="flex gap-3 panel rounded-xl p-3">
+                                <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-700 py-2 text-white"><Icon name="clock" className="mb-1 h-4 w-4 opacity-80" /><span className="text-sm font-extrabold">{s.time}</span></div>
                                 <div className="min-w-0 py-1"><div className="truncate font-bold text-gray-900">{s.programme}</div><div className="truncate text-sm text-gray-500">{s.title}{s.venue ? ` · ${s.venue}` : ''}</div></div>
                             </Link>
                         ))}

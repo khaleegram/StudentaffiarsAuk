@@ -12,7 +12,7 @@ export default function Index({ requests, isAdmin, status, category, q, categori
                 action={!isAdmin && <Button href="/requests/new" className="!min-h-10 !px-3 text-sm"><Icon name="plus" className="h-5 w-5" />New</Button>} />
             {isAdmin && (
                 <div className="mb-4 space-y-3">
-                    <form onSubmit={(e) => { e.preventDefault(); go({ q: new FormData(e.target).get('q') }); }}><input name="q" defaultValue={q} placeholder="Search name, reg. number or title" className="w-full rounded-2xl border-0 bg-white px-4 py-3 shadow-sm ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-emerald-600" /></form>
+                    <form onSubmit={(e) => { e.preventDefault(); go({ q: new FormData(e.target).get('q') }); }}><input name="q" defaultValue={q} placeholder="Search name, reg. number or title" className="w-full rounded-2xl border-0 bg-white px-4 py-3 shadow-sm ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-brand-600" /></form>
                     <select value={category ?? ''} onChange={(e) => go({ category: e.target.value })} className="w-full rounded-2xl border-0 bg-white px-4 py-3 shadow-sm ring-1 ring-gray-200"><option value="">All topics</option>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                 </div>
             )}

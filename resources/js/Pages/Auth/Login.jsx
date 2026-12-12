@@ -25,10 +25,10 @@ export default function Login() {
             <form onSubmit={(e) => { e.preventDefault(); post('/login'); }} className="space-y-4">
                 <Field label="Email" error={errors.email}><Input type="email" autoComplete="username" inputMode="email" value={data.email} onChange={(e) => setData('email', e.target.value)} placeholder="you@example.com" /></Field>
                 <Field label="Password"><Input type="password" autoComplete="current-password" value={data.password} onChange={(e) => setData('password', e.target.value)} /></Field>
-                <div className="text-right"><Link href="/forgot-password" className="text-sm font-semibold text-amber-600">Forgot password?</Link></div>
+                <div className="text-right"><Link href="/forgot-password" className="text-sm font-semibold text-brand-700">Forgot password?</Link></div>
                 <Button disabled={processing} className="w-full">Sign in</Button>
             </form>
-            <p className="mt-5 text-center text-gray-500">New here? <Link href="/register" className="font-bold text-amber-600">Create an account</Link></p>
+            <p className="mt-5 text-center text-gray-500">New here? <Link href="/register" className="font-bold text-brand-700">Create an account</Link></p>
         </AuthShell>
     );
 }

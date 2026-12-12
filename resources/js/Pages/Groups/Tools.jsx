@@ -23,7 +23,7 @@ export default function Tools({ kind, group, tools }) {
                             <Toggle on={t.on} onChange={(v) => set(t.key, v)} label={t.title} />
                         </div>
                         {t.on && (
-                            <Link href={`${base}/${EDIT[t.key]}`} className="mt-3 flex min-h-12 items-center justify-between rounded-2xl bg-emerald-100 px-4 text-sm font-bold text-emerald-800">
+                            <Link href={`${base}/${EDIT[t.key]}`} className="mt-3 flex min-h-12 items-center justify-between rounded-2xl bg-brand-50 px-4 text-sm font-bold text-brand-800">
                                 <span>{t.key === 'attendance' ? 'Take attendance' : t.count ? `Edit (${t.count})` : 'Set it up'}</span>
                                 <Icon name="chevron" className="h-5 w-5" />
                             </Link>
