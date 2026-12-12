@@ -13,7 +13,8 @@ class DashboardController extends Controller
     public function __invoke(Request $request, PaymentService $payments)
     {
         $u = $request->user();
-        $props = ['role' => $u->role->value, 'dues' => [], 'news' => $this->news($u), 'activity' => $u->role === Role::Admin ? $this->adminActivity() : $this->alerts($u)];
+        $props = ['role' => $u->role->value, 'dues' => [], 'news' => $this->news($u), 'activity' => $u->role === Role::Admin ? $this->adminActivity() : $this->alerts($u),
+            'me' => ['name' => $u->name, 'reg' => $u->student_id]];
 
         switch ($u->role) {
             case Role::Student:
@@ -45,6 +46,7 @@ class DashboardController extends Controller
                 $props['meetings'] = GroupService::upcomingMeetings($u);
                 $props['attendanceToday'] = GroupService::attendanceToday($u);
                 $props['canStartClub'] = $aIds !== [];
+                $props['me']['leads'] = collect(GroupService::managedGroups($u))->pluck('name')->all();
                 break;
             case Role::Coordinator:
                 $mine = Programme::where('coordinator_id', $u->id);
