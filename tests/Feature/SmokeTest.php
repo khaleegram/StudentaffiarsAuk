@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{Announcement, Association, Programme, Proposal, StudentRequest, User};
+use App\Models\{Announcement, Association, Club, Programme, Proposal, StudentRequest, User};
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,13 +22,15 @@ class SmokeTest extends TestCase
         $req = StudentRequest::create(['user_id' => $student->id, 'subject' => 's', 'body' => 'b']);
         $proposal = Proposal::create(['association_id' => $assoc->id, 'submitted_by' => $u('leader')->id, 'title' => 't', 'summary' => 's']);
         $news = Announcement::first();
+        $club = Club::where('slug', 'football-club')->first();
+        $groupUrls = ['/groups', '/my-groups', "/groups/associations/{$assoc->id}", "/groups/clubs/{$club->id}"];
 
         $common = ['/dashboard', '/programmes', "/programmes/{$prog->id}", '/schedule', '/announcements', "/announcements/{$news->id}", '/notifications', '/profile'];
         $matrix = [
-            'student' => [...$common, '/requests', '/requests/new', "/requests/{$req->id}"],
-            'leader' => [...$common, '/programmes/create', "/programmes/{$prog->id}", '/proposals', '/proposals/new', "/proposals/{$proposal->id}", '/announcements/create', '/requests/new'],
-            'coordinator' => [...$common, "/programmes/{$prog->id}/participants", "/programmes/{$prog->id}/edit", '/announcements/create'],
-            'admin' => [...$common, '/programmes/create', "/programmes/{$prog->id}/edit", "/programmes/{$prog->id}/participants", '/announcements/create', '/requests', "/requests/{$req->id}",
+            'student' => [...$common, ...$groupUrls, '/clubs/new', '/requests', '/requests/new', "/requests/{$req->id}"],
+            'leader' => [...$common, ...$groupUrls, '/clubs/new', "/groups/clubs/{$club->id}/edit", "/groups/clubs/{$club->id}/members", '/programmes/create', "/programmes/{$prog->id}", '/proposals', '/proposals/new', "/proposals/{$proposal->id}", '/announcements/create', '/requests/new'],
+            'coordinator' => [...$common, ...$groupUrls, "/programmes/{$prog->id}/participants", "/programmes/{$prog->id}/edit", '/announcements/create'],
+            'admin' => [...$common, ...$groupUrls, '/admin/groups', "/groups/associations/{$assoc->id}/edit", "/groups/associations/{$assoc->id}/members", '/programmes/create', "/programmes/{$prog->id}/edit", "/programmes/{$prog->id}/participants", '/announcements/create', '/requests', "/requests/{$req->id}",
                 '/proposals', "/proposals/{$proposal->id}", '/admin', '/admin/users', '/admin/associations', "/admin/associations/{$assoc->id}", '/admin/coordinators', '/admin/reports', '/admin/audit'],
         ];
 

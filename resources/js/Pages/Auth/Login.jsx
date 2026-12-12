@@ -7,7 +7,7 @@ export function AuthShell({ title, subtitle, children }) {
             <div className="mx-auto max-w-sm">
                 <div className="hero relative mb-5 overflow-hidden rounded-[2rem] p-6">
                     <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/50" />
-                    <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-700 text-2xl font-bold text-white">A</div>
+                    <img src="/images/logo-128.png" alt="Al-Qalam University Katsina" className="relative h-20 w-20" />
                     <h1 className="relative mt-8 text-3xl font-bold leading-tight tracking-tight text-gray-900">{title}</h1>
                     <p className="relative mt-1 text-gray-600">{subtitle}</p>
                 </div>

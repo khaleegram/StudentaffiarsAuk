@@ -1,14 +1,14 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Button, Field, Input, PageTitle, Select, Textarea } from '../../Components/ui';
 
-export default function Create({ associations }) {
-    const f = useForm({ association_id: associations[0]?.id ?? '', title: '', summary: '', document: null });
+export default function Create({ groups }) {
+    const f = useForm({ group: groups[0]?.value ?? '', title: '', summary: '', document: null });
     return (
         <>
             <Head title="New proposal" />
             <PageTitle title="New proposal" back="/proposals" subtitle="Student Affairs will review it and reply." />
             <form onSubmit={(e) => { e.preventDefault(); f.post('/proposals', { forceFormData: true }); }} className="space-y-4">
-                {associations.length > 1 && <Field label="Association"><Select value={f.data.association_id} onChange={(e) => f.setData('association_id', e.target.value)}>{associations.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>}
+                {groups.length > 1 && <Field label="For which group?" error={f.errors.group}><Select value={f.data.group} onChange={(e) => f.setData('group', e.target.value)}>{groups.map((g) => <option key={g.value} value={g.value}>{g.name}</option>)}</Select></Field>}
                 <Field label="Event or programme name" error={f.errors.title}><Input value={f.data.title} onChange={(e) => f.setData('title', e.target.value)} /></Field>
                 <Field label="Describe your idea" hint="What, when, who it is for, and roughly what it needs." error={f.errors.summary}><Textarea rows={7} value={f.data.summary} onChange={(e) => f.setData('summary', e.target.value)} /></Field>
                 <Field label="Supporting document (optional)" hint="PDF, Word or image, up to 5 MB. Only you and Student Affairs can open it." error={f.errors.document}>

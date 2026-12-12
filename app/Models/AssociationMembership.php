@@ -11,7 +11,7 @@ class AssociationMembership extends Model
 
     protected function casts(): array
     {
-        return ['is_executive' => 'boolean', 'tenure_start' => 'date', 'tenure_end' => 'date'];
+        return ['is_executive' => 'boolean', 'tenure_start' => 'date', 'tenure_end' => 'date', 'joined_at' => 'datetime'];
     }
 
     public function user(): BelongsTo

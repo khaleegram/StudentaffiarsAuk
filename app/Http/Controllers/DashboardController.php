@@ -22,12 +22,18 @@ class DashboardController extends Controller
                 $props['programmes'] = Registration::with('programme:id,title,starts_at,fee_kobo,billing_period')->where('user_id', $u->id)->whereIn('status', ['confirmed', 'pending_payment'])->latest()->limit(5)->get()
                     ->map(fn ($r) => ['id' => $r->programme_id, 'title' => $r->programme->title, 'meta' => $r->programme->starts_at?->format('D, j M · g:i A') ?? 'Date to be announced', 'status' => $r->status]);
                 $props['unread'] = $u->unreadNotifications()->count();
+                $props['groups'] = $u->memberships()->where('status', 'active')->count() + $u->clubMemberships()->where('status', 'active')->count();
                 break;
             case Role::Leader:
-                $ids = $u->executiveAssociationIds();
-                $props['associations'] = Association::whereIn('id', $ids)->get(['id', 'name']);
-                $props['programmes'] = Programme::whereIn('association_id', $ids)->latest()->limit(5)->get(['id', 'title', 'status']);
-                $props['counts'] = ['proposals_pending' => Proposal::whereIn('association_id', $ids)->where('status', 'submitted')->count(), 'programmes' => Programme::whereIn('association_id', $ids)->count()];
+                $aIds = $u->executiveAssociationIds();
+                $cIds = $u->executiveClubIds();
+                $mine = fn () => Programme::where(fn ($w) => $w->whereIn('club_id', $cIds)->orWhere(fn ($x) => $x->whereNull('club_id')->whereIn('association_id', $aIds)));
+                $props['programmes'] = $mine()->latest()->limit(5)->get(['id', 'title', 'status']);
+                $props['counts'] = [
+                    'proposals_pending' => Proposal::where(fn ($w) => $w->whereIn('association_id', $aIds)->orWhereIn('club_id', $cIds))->where('status', 'submitted')->count(),
+                    'programmes' => $mine()->count(), 'groups' => count($aIds) + count($cIds),
+                    'join_requests' => \App\Models\AssociationMembership::whereIn('association_id', $aIds)->where('status', 'pending')->count() + \App\Models\ClubMembership::whereIn('club_id', $cIds)->where('status', 'pending')->count(),
+                ];
                 $props['dues'] = $payments->duesFor($u);
                 break;
             case Role::Coordinator:
@@ -37,7 +43,7 @@ class DashboardController extends Controller
                 $props['counts'] = ['programmes' => (clone $mine)->count(), 'participants' => Registration::whereIn('programme_id', (clone $mine)->select('id'))->where('status', 'confirmed')->count()];
                 break;
             case Role::Admin:
-                $props['counts'] = ['students' => User::where('role', Role::Student)->count(), 'programmes' => Programme::count(), 'pending_proposals' => Proposal::where('status', 'submitted')->count(), 'open_requests' => StudentRequest::where('status', 'open')->count()];
+                $props['counts'] = ['students' => User::where('role', Role::Student)->count(), 'programmes' => Programme::count(), 'pending_proposals' => Proposal::where('status', 'submitted')->count(), 'pending_groups' => \App\Models\Club::where('status', 'pending')->count(), 'open_requests' => StudentRequest::where('status', 'open')->count()];
                 $props['proposals'] = Proposal::with('association:id,name')->where('status', 'submitted')->latest()->limit(4)->get()->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'meta' => $p->association->name]);
                 $props['requests'] = StudentRequest::with('user:id,name')->where('status', 'open')->latest()->limit(4)->get()->map(fn ($r) => ['id' => $r->id, 'title' => $r->subject, 'meta' => $r->user->name.' · '.ucfirst($r->type)]);
                 break;

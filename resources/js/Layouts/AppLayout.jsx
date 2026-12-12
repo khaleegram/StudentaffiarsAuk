@@ -4,9 +4,9 @@ import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
 import { Icon } from '../Components/ui';
 
 const TABS = {
-    student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Schedule', '/schedule', 'calendar'], ['Help', '/requests', 'chat'], ['Alerts', '/notifications', 'bell']],
-    leader: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Proposals', '/proposals', 'file'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
-    coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Schedule', '/schedule', 'calendar'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
+    student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Alerts', '/notifications', 'bell']],
+    leader: [['Home', '/dashboard', 'home'], ['My groups', '/my-groups', 'users'], ['Programmes', '/programmes', 'grid'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
+    coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
     admin: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Requests', '/requests', 'chat'], ['Admin', '/admin', 'shield'], ['Alerts', '/notifications', 'bell']],
 };
 
@@ -52,7 +52,7 @@ export default function AppLayout({ children }) {
                 <header className="hero relative overflow-hidden rounded-[2rem] p-5">
                     <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/50" />
                     <div className="relative flex items-center justify-between">
-                        <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-2 text-sm font-semibold text-gray-700"><Icon name="calendar" className="h-4 w-4" />{date}</span>
+                        <span className="flex items-center gap-3"><img src="/images/logo-128.png" alt="Al-Qalam University" className="h-12 w-12" /><span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-2 text-sm font-semibold text-gray-700"><Icon name="calendar" className="h-4 w-4" />{date}</span></span>
                         <Link href="/profile" aria-label="My profile" className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-700 text-lg font-bold text-white ring-4 ring-white/80">{initial}</Link>
                     </div>
                     <div className="relative mt-8">

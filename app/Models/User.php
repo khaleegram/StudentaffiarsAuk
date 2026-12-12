@@ -45,9 +45,59 @@ class User extends Authenticatable
     /** Association ids where this user is a current executive. */
     public function executiveAssociationIds(): array
     {
-        return $this->memberships()->where('is_executive', true)
+        return $this->memberships()->where('is_executive', true)->where('status', 'active')
             ->where(fn ($q) => $q->whereNull('tenure_end')->orWhere('tenure_end', '>=', now()->toDateString()))
             ->pluck('association_id')->all();
+    }
+
+    public function clubMemberships(): HasMany
+    {
+        return $this->hasMany(ClubMembership::class);
+    }
+
+    /** Club ids where this user is a current executive. Managing a club means being one of its executives. */
+    public function executiveClubIds(): array
+    {
+        return $this->clubMemberships()->where('is_executive', true)->where('status', 'active')
+            ->where(fn ($q) => $q->whereNull('tenure_end')->orWhere('tenure_end', '>=', now()->toDateString()))
+            ->pluck('club_id')->all();
+    }
+
+    /** Groups this user coordinates (external coordinators assigned by group leaders). */
+    public function coordinatedGroups(): array
+    {
+        return ['associations' => Association::where('coordinator_id', $this->id)->pluck('id')->all(), 'clubs' => Club::where('coordinator_id', $this->id)->pluck('id')->all()];
+    }
+
+    public function isGroupExecutive(): bool
+    {
+        return $this->executiveAssociationIds() !== [] || $this->executiveClubIds() !== [];
+    }
+
+    /** May manage this association or club: admins, or one of its current executives. */
+    public function canManageGroup(\Illuminate\Database\Eloquent\Model $group): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $group instanceof Club
+            ? in_array($group->id, $this->executiveClubIds(), true)
+            : in_array($group->id, $this->executiveAssociationIds(), true);
+    }
+
+    /** Students who lead a group become "leaders" so they get the leader tools; they go back when they lead nothing. */
+    public function syncLeaderRole(): void
+    {
+        if ($this->isAdmin() || $this->hasRole(Role::Coordinator)) {
+            return;
+        }
+        $leads = $this->isGroupExecutive();
+        if ($leads && $this->role === Role::Student) {
+            $this->forceFill(['role' => Role::Leader])->save();
+        } elseif (! $leads && $this->role === Role::Leader) {
+            $this->forceFill(['role' => Role::Student])->save();
+        }
     }
 
     public function registrations(): HasMany

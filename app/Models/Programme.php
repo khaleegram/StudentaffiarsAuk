@@ -15,6 +15,11 @@ class Programme extends Model
         return ['starts_at' => 'datetime', 'ends_at' => 'datetime'];
     }
 
+    public function club(): BelongsTo
+    {
+        return $this->belongsTo(Club::class);
+    }
+
     public function association(): BelongsTo
     {
         return $this->belongsTo(Association::class);

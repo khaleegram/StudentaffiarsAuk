@@ -45,8 +45,11 @@ class InviteController extends Controller
             abort_if(User::where('email', $inv->email)->exists(), 422, 'An account with this email already exists.');
 
             $user = User::create(['name' => $data['name'], 'email' => $inv->email, 'phone' => $data['phone'] ?? null, 'student_id' => $data['student_id'] ?? null, 'password' => $data['password'], 'role' => $inv->role, 'is_active' => true]);
-            if ($inv->association_id) {
-                AssociationMembership::create(['association_id' => $inv->association_id, 'user_id' => $user->id, 'position' => $inv->position ?: 'Executive', 'is_executive' => true, 'tenure_start' => now()]);
+            $group = $inv->club_id ? \App\Models\Club::find($inv->club_id) : ($inv->association_id ? \App\Models\Association::find($inv->association_id) : null);
+            if ($group && $inv->as_coordinator) {
+                $group->update(['coordinator_id' => $user->id]);
+            } elseif ($group) {
+                \App\Services\GroupService::makeExecutive($group, $user, $inv->position ?: 'Executive');
             }
             $inv->update(['accepted_at' => now()]);
             AuditLog::record('invite.accepted', $user, ['role' => $inv->role->value]);

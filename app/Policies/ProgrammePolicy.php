@@ -7,23 +7,37 @@ use App\Models\{Programme, User};
 
 class ProgrammePolicy
 {
-    /** Create/edit programme records: admins, plus leaders who are executives of at least one association. */
+    /** Create programmes: admins, leaders who run an association or club, and coordinators assigned to one. */
     public function create(User $u): bool
     {
-        return $u->isAdmin() || ($u->hasRole(Role::Leader) && $u->executiveAssociationIds() !== []);
+        if ($u->isAdmin()) {
+            return true;
+        }
+        if ($u->hasRole(Role::Leader)) {
+            return $u->isGroupExecutive();
+        }
+
+        return $u->hasRole(Role::Coordinator) && array_filter($u->coordinatedGroups()) !== [];
     }
 
-    /** Manage = edit, schedule sessions, see participants. */
+    /** Manage = edit, schedule sessions, see participants. A club programme belongs to its club's leaders only. */
     public function manage(User $u, Programme $p): bool
     {
         if ($u->isAdmin()) {
             return true;
         }
-        if ($u->hasRole(Role::Coordinator) && $p->coordinator_id === $u->id) {
-            return true;
+        if ($u->hasRole(Role::Coordinator)) {
+            $g = $u->coordinatedGroups();
+
+            return $p->coordinator_id === $u->id || ($p->club_id && in_array($p->club_id, $g['clubs'], true)) || (! $p->club_id && $p->association_id && in_array($p->association_id, $g['associations'], true));
+        }
+        if (! $u->hasRole(Role::Leader)) {
+            return false;
         }
 
-        return $u->hasRole(Role::Leader) && $p->association_id && in_array($p->association_id, $u->executiveAssociationIds(), true);
+        return $p->club_id
+            ? in_array($p->club_id, $u->executiveClubIds(), true)
+            : ($p->association_id && in_array($p->association_id, $u->executiveAssociationIds(), true));
     }
 
     public function view(User $u, Programme $p): bool

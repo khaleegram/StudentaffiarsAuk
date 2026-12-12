@@ -21,6 +21,11 @@ class Announcement extends Model
         return $this->belongsTo(Programme::class);
     }
 
+    public function club(): BelongsTo
+    {
+        return $this->belongsTo(Club::class);
+    }
+
     public function association(): BelongsTo
     {
         return $this->belongsTo(Association::class);
@@ -37,11 +42,13 @@ class Announcement extends Model
         $audience = ['all', array_search($u->role->value, self::AUDIENCE_ROLE, true) ?: 'all'];
         $programmeIds = Registration::where('user_id', $u->id)->whereIn('status', ['confirmed', 'pending_payment'])->pluck('programme_id')
             ->merge(Programme::where('coordinator_id', $u->id)->pluck('id'));
-        $assocIds = AssociationMembership::where('user_id', $u->id)->pluck('association_id');
+        $assocIds = AssociationMembership::where('user_id', $u->id)->where('status', 'active')->pluck('association_id');
+        $clubIds = \App\Models\ClubMembership::where('user_id', $u->id)->where('status', 'active')->pluck('club_id');
 
         return $q->where(fn ($w) => $w
             ->where('author_id', $u->id)
-            ->orWhere(fn ($g) => $g->whereNull('programme_id')->whereNull('association_id')->whereIn('audience', $audience))
+            ->orWhere(fn ($g) => $g->whereNull('programme_id')->whereNull('association_id')->whereNull('club_id')->whereIn('audience', $audience))
+            ->orWhereIn('club_id', $clubIds)
             ->orWhereIn('programme_id', $programmeIds)
             ->orWhereIn('association_id', $assocIds));
     }

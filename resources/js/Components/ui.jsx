@@ -51,6 +51,14 @@ export const TONES = {
     gray: { soft: 'bg-gray-100 text-gray-700', solid: 'bg-gray-700 text-white', pastel: 'bg-gray-100 text-gray-800', chip: 'bg-white/70 text-gray-700', ring: 'ring-gray-200' },
 };
 
+const AVATAR = ['bg-emerald-100 text-emerald-800', 'bg-indigo-100 text-indigo-800', 'bg-amber-100 text-amber-800', 'bg-violet-100 text-violet-800', 'bg-rose-100 text-rose-800', 'bg-sky-100 text-sky-800'];
+/** Logo if there is one, otherwise the first letters on a soft colour chosen from the name. */
+export function Avatar({ name = '?', logo, size = 'h-12 w-12', text = 'text-lg' }) {
+    const tone = AVATAR[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR.length];
+    const initials = name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+    return logo ? <img src={logo} alt="" className={`${size} shrink-0 rounded-2xl bg-white object-cover ring-1 ring-gray-200`} /> : <span className={`${size} ${text} ${tone} flex shrink-0 items-center justify-center rounded-2xl font-bold`}>{initials}</span>;
+}
+
 export function Card({ className = '', children, ...p }) {
     return <div className={`soft-shadow rounded-3xl bg-white p-4 ring-1 ring-gray-200 ${className}`} {...p}>{children}</div>;
 }

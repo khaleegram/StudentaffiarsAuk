@@ -19,7 +19,7 @@ class AdminController extends Controller
     public function index()
     {
         return Inertia::render('Admin/Index', ['counts' => [
-            'users' => User::count(), 'associations' => Association::count(),
+            'users' => User::count(), 'associations' => Association::count(), 'pending_groups' => \App\Models\Club::where('status', 'pending')->count(),
             'pending_proposals' => Proposal::where('status', 'submitted')->count(), 'open_requests' => StudentRequest::where('status', 'open')->count(),
         ]]);
     }
@@ -117,11 +117,11 @@ class AdminController extends Controller
 
     public function storeAssociation(Request $request)
     {
-        $data = $request->validate(['name' => 'required|string|max:120|unique:associations', 'description' => 'nullable|string|max:2000']);
-        $a = Association::create([...$data, 'slug' => Str::slug($data['name'])]);
+        $data = $request->validate(['name' => 'required|string|max:120|unique:associations', 'type' => ['required', Rule::in(array_keys(Association::TYPES))], 'description' => 'nullable|string|max:2000']);
+        $a = Association::create([...$data, 'slug' => \App\Services\GroupService::slug($data['name'], Association::class), 'status' => 'active', 'created_by' => $request->user()->id]);
         AuditLog::record('association.created', $a);
 
-        return redirect("/admin/associations/{$a->id}")->with('success', 'Association created.');
+        return redirect("/groups/associations/{$a->id}/members")->with('success', 'Association created. Now add its leaders.');
     }
 
     public function association(Association $association)

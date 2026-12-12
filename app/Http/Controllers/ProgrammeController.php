@@ -16,15 +16,15 @@ class ProgrammeController extends Controller
     public function index(Request $request)
     {
         $u = $request->user();
-        $q = Programme::query()->with('association:id,name')->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])]);
+        $q = Programme::query()->with('association:id,name', 'club:id,name')->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])]);
 
         $scope = $request->query('scope', 'all');
         if ($scope === 'mine') {
             $q->where(fn ($w) => $w->whereHas('registrations', fn ($r) => $r->where('user_id', $u->id))->orWhere('coordinator_id', $u->id)
-                ->orWhereIn('association_id', $u->executiveAssociationIds()));
+                ->orWhere(fn ($g) => $g->whereNull('club_id')->whereIn('association_id', $u->executiveAssociationIds()))->orWhereIn('club_id', $u->executiveClubIds()));
         } elseif (! $u->isAdmin()) {
             $q->where(fn ($w) => $w->whereIn('status', ['open', 'closed'])
-                ->orWhere('coordinator_id', $u->id)->orWhereIn('association_id', $u->executiveAssociationIds()));
+                ->orWhere('coordinator_id', $u->id)->orWhere(fn ($g) => $g->whereNull('club_id')->whereIn('association_id', $u->executiveAssociationIds()))->orWhereIn('club_id', $u->executiveClubIds()));
         }
         if ($s = trim((string) $request->query('q'))) {
             $q->where('title', 'like', "%{$s}%");
@@ -43,7 +43,7 @@ class ProgrammeController extends Controller
     private function card(Programme $p, ?string $myStatus = null): array
     {
         return [
-            'id' => $p->id, 'title' => $p->title, 'status' => $p->status, 'association' => $p->association?->name,
+            'id' => $p->id, 'title' => $p->title, 'status' => $p->status, 'association' => ($p->club ?? $p->association)?->name,
             'starts_at' => $p->starts_at?->format('D, j M · g:i A'), 'fee_kobo' => $p->fee_kobo, 'billing_period' => $p->billing_period,
             'banner' => $p->banner_file_id ? "/files/{$p->banner_file_id}" : null,
             'spots_left' => $p->capacity !== null ? max(0, $p->capacity - ($p->taken ?? 0)) : null, 'my_status' => $myStatus,
@@ -54,7 +54,7 @@ class ProgrammeController extends Controller
     {
         $this->authorize('view', $programme);
         $u = $request->user();
-        $programme->load(['association:id,name', 'coordinator:id,name', 'sessions']);
+        $programme->load(['association:id,name', 'club:id,name', 'coordinator:id,name', 'sessions']);
         $reg = Registration::where('programme_id', $programme->id)->where('user_id', $u->id)->first();
         $period = PaymentService::currentPeriod($programme);
         $paidThisPeriod = $reg && $programme->isPaid() && Payment::where('registration_id', $reg->id)->where('period', $period)->where('status', 'success')->exists();
@@ -87,7 +87,7 @@ class ProgrammeController extends Controller
         $this->authorize('manage', $programme);
 
         return Inertia::render('Programmes/Form', [
-            'programme' => [...$programme->only(['id', 'title', 'description', 'venue', 'status', 'capacity', 'billing_period', 'association_id', 'coordinator_id']),
+            'programme' => [...$programme->only(['id', 'title', 'description', 'venue', 'status', 'capacity', 'billing_period', 'association_id', 'club_id', 'coordinator_id']),
                 'fee' => $programme->fee_kobo / 100, 'starts_at' => $programme->starts_at?->format('Y-m-d\TH:i'), 'ends_at' => $programme->ends_at?->format('Y-m-d\TH:i'),
                 'banner' => $programme->banner_file_id ? "/files/{$programme->banner_file_id}" : null],
             ...$this->formOptions($request->user()),
@@ -96,10 +96,13 @@ class ProgrammeController extends Controller
 
     private function formOptions(User $u): array
     {
-        $assoc = $u->isAdmin() ? Association::orderBy('name')->get(['id', 'name']) : Association::whereIn('id', $u->executiveAssociationIds())->get(['id', 'name']);
+        $groups = collect();
+        $a = $u->isAdmin() ? Association::where('status', 'active')->orderBy('name')->get() : Association::whereIn('id', array_merge($u->executiveAssociationIds(), $u->coordinatedGroups()['associations']))->get();
+        $c = $u->isAdmin() ? \App\Models\Club::where('status', 'active')->orderBy('name')->get() : \App\Models\Club::whereIn('id', array_merge($u->executiveClubIds(), $u->coordinatedGroups()['clubs']))->get();
+        $groups = $a->map(fn ($g) => ['value' => "association:{$g->id}", 'name' => $g->name.' (association)'])->merge($c->map(fn ($g) => ['value' => "club:{$g->id}", 'name' => $g->name.' (club)']))->values();
 
         return [
-            'associations' => $assoc,
+            'groups' => $groups,
             'coordinators' => $u->isAdmin() ? User::where('role', Role::Coordinator)->orderBy('name')->get(['id', 'name']) : [],
             'canPublish' => ! $u->hasRole(Role::Leader),
         ];
@@ -139,17 +142,31 @@ class ProgrammeController extends Controller
             'status' => 'nullable|in:draft,open,closed,archived', 'capacity' => 'nullable|integer|min:1|max:100000',
             'fee' => 'nullable|numeric|min:0|max:10000000', 'billing_period' => 'nullable|in:monthly',
             'starts_at' => 'nullable|date', 'ends_at' => 'nullable|date|after_or_equal:starts_at',
-            'association_id' => 'nullable|exists:associations,id', 'coordinator_id' => 'nullable|exists:users,id',
+            'association_id' => 'nullable|exists:associations,id', 'club_id' => 'nullable|exists:clubs,id', 'coordinator_id' => 'nullable|exists:users,id',
             'banner' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
-        // Leaders can only attach programmes to their own associations and cannot publish.
+        // A programme belongs to one club OR one association. Club programmes are not managed by the parent association.
+        if (! empty($v['club_id'])) {
+            $v['association_id'] = null;
+        }
+        // Leaders and group coordinators can only use their own groups, and cannot publish.
         if ($u->hasRole(Role::Leader)) {
-            abort_unless(in_array((int) ($v['association_id'] ?? 0), $u->executiveAssociationIds(), true), 403);
+            $ok = ! empty($v['club_id']) ? in_array((int) $v['club_id'], $u->executiveClubIds(), true) : in_array((int) ($v['association_id'] ?? 0), $u->executiveAssociationIds(), true);
+            abort_unless($ok, 403);
             $v['status'] = $existing?->status ?? 'draft';
             unset($v['coordinator_id']);
         } elseif ($u->hasRole(Role::Coordinator)) {
-            unset($v['coordinator_id'], $v['association_id']);
+            $g = $u->coordinatedGroups();
+            if ($existing) {
+                unset($v['association_id'], $v['club_id']);
+            } else {
+                $ok = ! empty($v['club_id']) ? in_array((int) $v['club_id'], $g['clubs'], true) : in_array((int) ($v['association_id'] ?? 0), $g['associations'], true);
+                abort_unless($ok, 403);
+                $v['coordinator_id'] = $u->id;
+            }
+            $v['status'] = $existing?->status ?? 'draft';
+            unset($v['coordinator_id_input']);
         } elseif (! empty($v['coordinator_id'])) {
             abort_unless(User::whereKey($v['coordinator_id'])->where('role', Role::Coordinator)->exists(), 422);
         }

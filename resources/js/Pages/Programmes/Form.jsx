@@ -1,15 +1,16 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Button, Field, Input, PageTitle, Select, Textarea } from '../../Components/ui';
 
-export default function Form({ programme, associations, coordinators, canPublish }) {
+export default function Form({ programme, groups, coordinators, canPublish }) {
     const edit = !!programme;
     const f = useForm({
         title: programme?.title ?? '', description: programme?.description ?? '', venue: programme?.venue ?? '', status: programme?.status ?? 'draft',
         capacity: programme?.capacity ?? '', fee: programme?.fee ?? 0, billing_period: programme?.billing_period ?? '',
-        starts_at: programme?.starts_at ?? '', ends_at: programme?.ends_at ?? '', association_id: programme?.association_id ?? (associations[0]?.id ?? ''),
+        starts_at: programme?.starts_at ?? '', ends_at: programme?.ends_at ?? '', group: programme?.club_id ? `club:${programme.club_id}` : programme?.association_id ? `association:${programme.association_id}` : (groups[0]?.value ?? ''),
         coordinator_id: programme?.coordinator_id ?? '', banner: null,
     });
     const set = (k) => (e) => f.setData(k, e.target.value);
+    f.transform((d) => { const [kind, id] = (d.group || ':').split(':'); const { group, ...rest } = d; return { ...rest, association_id: kind === 'association' ? id : '', club_id: kind === 'club' ? id : '' }; });
     const submit = (e) => { e.preventDefault(); f.post(edit ? `/programmes/${programme.id}` : '/programmes', { forceFormData: true }); };
 
     return (
@@ -31,7 +32,7 @@ export default function Form({ programme, associations, coordinators, canPublish
                 {Number(f.data.fee) > 0 && (
                     <Field label="How is it paid?"><Select value={f.data.billing_period} onChange={set('billing_period')}><option value="">One-time, when joining</option><option value="monthly">Every month (dues)</option></Select></Field>
                 )}
-                {associations.length > 0 && <Field label="Association" error={f.errors.association_id}><Select value={f.data.association_id} onChange={set('association_id')}>{coordinators.length > 0 && <option value="">None</option>}{associations.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>}
+                {groups.length > 0 && !edit && <Field label="Which group is this for?" error={f.errors.association_id || f.errors.club_id}><Select value={f.data.group} onChange={set('group')}>{coordinators.length > 0 && <option value="">No group</option>}{groups.map((g) => <option key={g.value} value={g.value}>{g.name}</option>)}</Select></Field>}
                 {coordinators.length > 0 && <Field label="Coordinator"><Select value={f.data.coordinator_id} onChange={set('coordinator_id')}><option value="">Not assigned</option>{coordinators.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>}
                 {canPublish ? (
                     <Field label="Status" hint="Only 'Open' programmes can be joined by students."><Select value={f.data.status} onChange={set('status')}><option value="draft">Draft (hidden)</option><option value="open">Open for registration</option><option value="closed">Closed</option><option value="archived">Archived</option></Select></Field>

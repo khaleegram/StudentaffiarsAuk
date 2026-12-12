@@ -10,6 +10,14 @@ class Invitation extends Model
 {
     protected $guarded = [];
 
+    /** Set only while sending, never stored. */
+    public ?string $plainToken = null;
+
+    public function club(): BelongsTo
+    {
+        return $this->belongsTo(Club::class);
+    }
+
     protected function casts(): array
     {
         return ['role' => Role::class, 'expires_at' => 'datetime', 'accepted_at' => 'datetime'];

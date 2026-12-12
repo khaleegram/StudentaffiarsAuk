@@ -2,12 +2,22 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\IsGroup;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Association extends Model
 {
+    use IsGroup;
+
+    public const TYPES = ['union' => 'Students union', 'faculty' => 'Faculty association', 'department' => 'Departmental association', 'religious' => 'Religious society', 'cultural' => 'Cultural or state association', 'professional' => 'Professional body', 'general' => 'General'];
+
     protected $guarded = [];
+
+    public function clubs(): HasMany
+    {
+        return $this->hasMany(Club::class);
+    }
 
     public function memberships(): HasMany
     {

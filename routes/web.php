@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, PublicController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
+use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, GroupController, GroupManageController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, PublicController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
 use Illuminate\Support\Facades\Route;
 
 // Public, indexable pages (server-rendered): landing, clubs/associations directory, one page per association.
@@ -78,6 +78,26 @@ Route::middleware('auth')->group(function () {
     Route::get('/proposals/{proposal}', [ProposalController::class, 'show'])->middleware('role:leader,admin');
     Route::post('/proposals/{proposal}/review', [ProposalController::class, 'review'])->middleware('role:admin');
 
+    // Associations and clubs
+    Route::get('/groups', [GroupController::class, 'index']);
+    Route::get('/my-groups', [GroupManageController::class, 'mine']);
+    Route::get('/clubs/new', [GroupManageController::class, 'createClub']);
+    Route::post('/clubs', [GroupManageController::class, 'storeClub'])->middleware('throttle:10,1');
+    Route::prefix('groups/{kind}/{id}')->where(['kind' => 'associations|clubs', 'id' => '[0-9]+'])->group(function () {
+        Route::get('/', [GroupController::class, 'show']);
+        Route::post('/join', [GroupController::class, 'join'])->middleware('throttle:20,1');
+        Route::delete('/join', [GroupController::class, 'leave']);
+        Route::get('/edit', [GroupManageController::class, 'edit']);
+        Route::post('/update', [GroupManageController::class, 'update']);
+        Route::get('/members', [GroupManageController::class, 'members']);
+        Route::post('/members/leader', [GroupManageController::class, 'addLeader'])->middleware('throttle:30,1');
+        Route::post('/members/coordinator', [GroupManageController::class, 'assignCoordinator'])->middleware('throttle:30,1');
+        Route::delete('/members/coordinator', [GroupManageController::class, 'removeCoordinator']);
+        Route::post('/members/{membership}/decide', [GroupManageController::class, 'decide']);
+        Route::put('/members/{membership}', [GroupManageController::class, 'updateMember']);
+        Route::delete('/members/{membership}', [GroupManageController::class, 'removeMember']);
+    });
+
     // Student Affairs administration
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'index']);
@@ -87,6 +107,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/users', [AdminController::class, 'users']);
         Route::post('/users', [AdminController::class, 'storeUser']);
         Route::put('/users/{user}', [AdminController::class, 'updateUser']);
+        Route::get('/groups', [GroupManageController::class, 'adminIndex']);
+        Route::put('/groups/{kind}/{id}/status', [GroupManageController::class, 'setStatus'])->where(['kind' => 'associations|clubs', 'id' => '[0-9]+']);
         Route::get('/associations', [AdminController::class, 'associations']);
         Route::post('/associations', [AdminController::class, 'storeAssociation']);
         Route::get('/associations/{association}', [AdminController::class, 'association']);

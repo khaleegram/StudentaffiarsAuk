@@ -13,42 +13,45 @@ class ProposalController extends Controller
     public function index(Request $request)
     {
         $u = $request->user();
-        $q = Proposal::with('association:id,name', 'submitter:id,name')->latest();
+        $q = Proposal::with('association:id,name', 'club:id,name', 'submitter:id,name')->latest();
         if (! $u->isAdmin()) {
-            $q->whereIn('association_id', $u->executiveAssociationIds());
+            $q->where(fn ($w) => $w->whereIn('association_id', $u->executiveAssociationIds())->orWhereIn('club_id', $u->executiveClubIds()));
         } elseif ($s = $request->query('status')) {
             $q->where('status', $s);
         }
 
         return Inertia::render('Proposals/Index', [
             'proposals' => $q->paginate(15)->withQueryString()->through(fn ($p) => $this->row($p)),
-            'isAdmin' => $u->isAdmin(), 'canSubmit' => $u->executiveAssociationIds() !== [], 'status' => $request->query('status'),
+            'isAdmin' => $u->isAdmin(), 'canSubmit' => $u->isGroupExecutive(), 'status' => $request->query('status'),
         ]);
     }
 
     private function row(Proposal $p): array
     {
-        return ['id' => $p->id, 'title' => $p->title, 'status' => $p->status, 'association' => $p->association->name, 'by' => $p->submitter->name, 'when' => $p->created_at->diffForHumans()];
+        return ['id' => $p->id, 'title' => $p->title, 'status' => $p->status, 'association' => ($p->club ?? $p->association)->name, 'by' => $p->submitter->name, 'when' => $p->created_at->diffForHumans()];
     }
 
     public function create(Request $request)
     {
-        $ids = $request->user()->executiveAssociationIds();
-        abort_if($ids === [], 403);
+        $u = $request->user();
+        abort_unless($u->isGroupExecutive(), 403);
+        $groups = Association::whereIn('id', $u->executiveAssociationIds())->get()->map(fn ($g) => ['value' => "association:{$g->id}", 'name' => $g->name])
+            ->merge(\App\Models\Club::whereIn('id', $u->executiveClubIds())->get()->map(fn ($g) => ['value' => "club:{$g->id}", 'name' => $g->name.' (club)']))->values();
 
-        return Inertia::render('Proposals/Create', ['associations' => Association::whereIn('id', $ids)->get(['id', 'name'])]);
+        return Inertia::render('Proposals/Create', ['groups' => $groups]);
     }
 
     public function store(Request $request, FileService $files)
     {
         $u = $request->user();
         $data = $request->validate([
-            'association_id' => 'required|exists:associations,id', 'title' => 'required|string|max:150', 'summary' => 'required|string|max:5000',
+            'group' => ['required', 'regex:/^(association|club):[0-9]+$/'], 'title' => 'required|string|max:150', 'summary' => 'required|string|max:5000',
             'document' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
         ]);
-        abort_unless(in_array((int) $data['association_id'], $u->executiveAssociationIds(), true), 403);
+        [$kind, $gid] = explode(':', $data['group']);
+        abort_unless(in_array((int) $gid, $kind === 'club' ? $u->executiveClubIds() : $u->executiveAssociationIds(), true), 403);
 
-        $proposal = Proposal::create(['association_id' => $data['association_id'], 'title' => $data['title'], 'summary' => $data['summary'], 'submitted_by' => $u->id]);
+        $proposal = Proposal::create([$kind === 'club' ? 'club_id' : 'association_id' => (int) $gid, 'title' => $data['title'], 'summary' => $data['summary'], 'submitted_by' => $u->id]);
         if ($request->hasFile('document')) {
             $files->store($request->file('document'), false, $proposal);
         }
@@ -60,7 +63,7 @@ class ProposalController extends Controller
     public function show(Request $request, Proposal $proposal)
     {
         $this->authorize('view', $proposal);
-        $proposal->load('association:id,name', 'submitter:id,name', 'files');
+        $proposal->load('association:id,name', 'club:id,name', 'submitter:id,name', 'files');
 
         return Inertia::render('Proposals/Show', [
             'proposal' => [...$this->row($proposal), 'summary' => $proposal->summary, 'review_note' => $proposal->review_note,
@@ -79,7 +82,7 @@ class ProposalController extends Controller
         $proposal->update(['status' => $data['decision'], 'review_note' => $data['review_note'] ?? null, 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
         $programme = null;
         if ($data['decision'] === 'approved') {
-            $programme = Programme::create(['association_id' => $proposal->association_id, 'title' => $proposal->title, 'description' => $proposal->summary, 'status' => 'draft']);
+            $programme = Programme::create(['association_id' => $proposal->association_id, 'club_id' => $proposal->club_id, 'title' => $proposal->title, 'description' => $proposal->summary, 'status' => 'draft']);
         }
         AuditLog::record('proposal.'.$data['decision'], $proposal);
         $proposal->submitter->notify(new GenericNotification('Proposal '.$data['decision'], $proposal->title, "/proposals/{$proposal->id}"));

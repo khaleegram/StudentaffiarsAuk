@@ -91,7 +91,7 @@ class CommunicationAndFilesTest extends TestCase
         $admin = User::factory()->create(['role' => Role::Admin]);
 
         $this->actingAs($leader)->post('/proposals', [
-            'association_id' => $a->id, 'title' => 'Debate Night', 'summary' => 'A night of debates',
+            'group' => 'association:'.$a->id, 'title' => 'Debate Night', 'summary' => 'A night of debates',
             'document' => UploadedFile::fake()->create('plan.pdf', 100, 'application/pdf'),
         ])->assertRedirect();
         $proposal = Proposal::first();
@@ -118,7 +118,7 @@ class CommunicationAndFilesTest extends TestCase
     {
         [$leader, $a] = $this->leaderWithAssociation();
 
-        $this->actingAs($leader)->post('/proposals', ['association_id' => $a->id, 'title' => 'x', 'summary' => 'y', 'document' => UploadedFile::fake()->create('shell.php', 10, 'application/x-php')])->assertSessionHasErrors('document');
+        $this->actingAs($leader)->post('/proposals', ['group' => 'association:'.$a->id, 'title' => 'x', 'summary' => 'y', 'document' => UploadedFile::fake()->create('shell.php', 10, 'application/x-php')])->assertSessionHasErrors('document');
         $this->assertSame(0, Proposal::count());
     }
 

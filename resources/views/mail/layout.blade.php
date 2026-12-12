@@ -7,7 +7,7 @@
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
     <tr><td style="padding:0 6px 16px">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="width:40px;height:40px;background:#3f6b4a;border-radius:12px;text-align:center;color:#fff;font:700 20px/40px Arial,Helvetica,sans-serif">A</td>
+        <td style="width:52px"><img src="{{ url('/images/logo-128.png') }}" width="52" height="52" alt="Al-Qalam University" style="display:block;border:0"></td>
         <td style="padding-left:12px;font:700 15px/1.2 Arial,Helvetica,sans-serif;color:#1c2434">AUK Student Affairs<br><span style="font-weight:400;font-size:12px;color:#727a8a">Al-Qalam University, Katsina</span></td>
       </tr></table>
     </td></tr>

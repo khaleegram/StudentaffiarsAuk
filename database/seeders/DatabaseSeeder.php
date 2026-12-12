@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
-use App\Models\{Announcement, Association, AssociationMembership, Programme, Registration, User};
+use App\Models\{Announcement, Association, AssociationMembership, Club, ClubMembership, Programme, Registration, User};
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -20,8 +20,12 @@ class DatabaseSeeder extends Seeder
         }
         $u['student']->update(['name' => 'Aisha Bello', 'student_id' => 'AUK/2024/0001']);
 
-        $debate = Association::firstOrCreate(['slug' => 'debate-society'], ['name' => 'Debate Society', 'description' => 'Public speaking and debate.']);
-        Association::firstOrCreate(['slug' => 'sports-association'], ['name' => 'Sports Association', 'description' => 'Inter-faculty sports.']);
+        $debate = Association::firstOrCreate(['slug' => 'debate-society'], ['name' => 'Debate Society', 'type' => 'cultural', 'status' => 'active', 'join_policy' => 'open', 'description' => 'Public speaking and debate. We run weekly practice rounds and an inter-university tournament every year.', 'meeting_info' => 'Wednesdays, 4pm, Lecture Hall B']);
+        $sports = Association::firstOrCreate(['slug' => 'sports-association'], ['name' => 'Sports Association', 'type' => 'union', 'status' => 'active', 'join_policy' => 'open', 'description' => 'Inter-faculty sports and the umbrella for every team on campus.']);
+        $football = Club::firstOrCreate(['slug' => 'football-club'], ['association_id' => $sports->id, 'name' => 'Football Club', 'category' => 'sports', 'status' => 'active', 'join_policy' => 'approval', 'description' => 'Training twice a week and weekend friendlies against other faculties.', 'created_by' => $u['leader']->id]);
+        Club::firstOrCreate(['slug' => 'coding-club'], ['name' => 'Coding Club', 'category' => 'tech', 'status' => 'active', 'join_policy' => 'open', 'description' => 'An independent club for students who like to build things with code.', 'created_by' => $u['leader']->id]);
+        ClubMembership::firstOrCreate(['club_id' => $football->id, 'user_id' => $u['leader']->id], ['position' => 'Captain', 'is_executive' => true, 'status' => 'active', 'tenure_start' => now()->toDateString(), 'joined_at' => now()]);
+        $debateMember = AssociationMembership::firstOrCreate(['association_id' => $debate->id, 'user_id' => $u['student']->id], ['position' => 'member', 'is_executive' => false, 'status' => 'active', 'joined_at' => now()]);
         AssociationMembership::firstOrCreate(['association_id' => $debate->id, 'user_id' => $u['leader']->id, 'position' => 'President'], ['is_executive' => true, 'tenure_start' => now()->toDateString()]);
 
         $progs = [

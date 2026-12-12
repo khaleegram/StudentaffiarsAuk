@@ -15,6 +15,11 @@ class Proposal extends Model
         return ['reviewed_at' => 'datetime'];
     }
 
+    public function club(): BelongsTo
+    {
+        return $this->belongsTo(Club::class);
+    }
+
     public function association(): BelongsTo
     {
         return $this->belongsTo(Association::class);

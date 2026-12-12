@@ -1,7 +1,7 @@
 /* Student Affairs service worker.
  * Caches only the offline fallback and public static assets (/build, /icons).
  * Authenticated pages, Inertia XHR responses, payments and admin actions are never cached. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const STATIC_CACHE = `static-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 

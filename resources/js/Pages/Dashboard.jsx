@@ -47,6 +47,12 @@ function StudentHome({ p, name }) {
                     <Tile href="/announcements" icon="megaphone" tone="rose" label="News" hint="Latest announcements" />
                 </div>
             </Section>
+            <Section title="Clubs and associations">
+                <List>
+                    <Row href="/groups" icon="users" tone="violet" title="Find a club or association" meta="Join one that fits you" />
+                    <Row href="/my-groups" icon="heart" tone="rose" title="My groups" meta={p.groups ? `You are in ${p.groups} group${p.groups === 1 ? '' : 's'}` : 'You have not joined any yet'} />
+                </List>
+            </Section>
             <Section title="My programmes" action={{ href: '/programmes?scope=mine', label: 'See all' }}>
                 {p.programmes.length ? <List>{p.programmes.map((r) => <Row key={r.id} href={`/programmes/${r.id}`} icon="grid" tone="emerald" title={r.title} meta={r.meta} right={<StatusBadge status={r.status} />} />)}</List>
                     : <Empty icon="grid" title="You haven't joined anything yet" hint="Find a club, class or event you like." action={<Button href="/programmes">Browse programmes</Button>} />}
@@ -61,12 +67,16 @@ function LeaderHome({ p, name }) {
         <>
             <Dues dues={p.dues} />
             <div className="grid grid-cols-2 gap-3">
+                <Stat value={p.counts.groups} label="Groups I lead" tone="violet" icon="users" />
+                <Stat value={p.counts.join_requests} label="Join requests" tone="rose" icon="heart" />
                 <Stat value={p.counts.programmes} label="Programmes" tone="emerald" icon="grid" />
                 <Stat value={p.counts.proposals_pending} label="Proposals in review" tone="amber" icon="file" />
             </div>
             <Section title="Quick actions">
                 <div className="grid grid-cols-2 gap-3">
-                    <Tile href="/programmes/create" icon="plus" tone="emerald" label="New programme" hint="Add a draft" />
+                    <Tile href="/my-groups" icon="users" tone="violet" label="My groups" hint="Members and requests" badge={p.counts.join_requests} />
+                    <Tile href="/clubs/new" icon="plus" tone="rose" label="Start a club" hint="Under your association" />
+                    <Tile href="/programmes/create" icon="grid" tone="emerald" label="New programme" hint="Add a draft" />
                     <Tile href="/proposals/new" icon="file" tone="indigo" label="Send a proposal" hint="Ask for approval" />
                     <Tile href="/announcements/create" icon="megaphone" tone="rose" label="Announce" hint="Tell your members" />
                     <Tile href="/proposals" icon="chart" tone="violet" label="My proposals" hint="See the status" />
@@ -96,6 +106,7 @@ function CoordinatorHome({ p, name }) {
                 <div className="grid grid-cols-2 gap-3">
                     <Tile href="/announcements/create" icon="megaphone" tone="rose" label="Message participants" hint="Send an announcement" />
                     <Tile href="/schedule" icon="calendar" tone="indigo" label="Schedule" hint="Upcoming sessions" />
+                    <Tile href="/programmes/create" icon="plus" tone="emerald" label="New programme" hint="For a group you coordinate" />
                 </div>
             </Section>
             <News news={p.news} />
