@@ -63,6 +63,27 @@ function BottomNav() {
     );
 }
 
+/** The top bar: always in view while the page scrolls under it. Bell opens Alerts and News. */
+function AppBar({ wide }) {
+    const { auth, unreadNotifications } = usePage().props;
+    const initials = (auth.user?.name || '?').replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+    return (
+        <header className="sticky top-0 z-20 border-b border-zinc-200/70 bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+            <div className={`mx-auto flex h-14 items-center gap-2.5 px-5 ${wide ? 'max-w-2xl lg:max-w-5xl lg:px-10' : 'max-w-2xl px-4'}`}>
+                <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <img src="/images/logo-128.png" alt="Al-Qalam University" className="h-8 w-8 shrink-0" />
+                    <span className="min-w-0 truncate text-[14px] font-medium text-zinc-800">Student Affairs<span className="hidden text-zinc-500 lg:inline"> · Al-Qalam University, Katsina</span></span>
+                </Link>
+                <Link href="/notifications" aria-label={unreadNotifications ? `Alerts and news, ${unreadNotifications} unread` : 'Alerts and news'} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600">
+                    <Glyph name="bell" weight="regular" className="h-[18px] w-[18px]" />
+                    {unreadNotifications > 0 && <span className="absolute right-[7px] top-[7px] h-1.5 w-1.5 rounded-full bg-rose-500" />}
+                </Link>
+                <Link href="/profile" aria-label="My profile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-800 text-[12.5px] font-semibold text-white">{initials}</Link>
+            </div>
+        </header>
+    );
+}
+
 export default function AppLayout({ children }) {
     const page = usePage();
     const { auth, unreadNotifications } = page.props;
@@ -74,37 +95,21 @@ export default function AppLayout({ children }) {
     // A chat room fills the screen with its own header and message box.
     if (/^\/chat\/\d+/.test(path)) return <div className="min-h-screen bg-paper">{offline}{children}</div>;
 
-    // Home draws its own full-width header, banners and messages.
-    if (path === '/dashboard') {
-        return (
-            <div className="min-h-screen bg-paper pb-24">
-                {offline}
-                {children}
-                <BottomNav />
-            </div>
-        );
-    }
-
+    const wide = path === '/dashboard';
     return (
         <div className="min-h-screen bg-paper pb-24">
             {offline}
-            <div className="mx-auto max-w-2xl px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-                <InstallBanner />
-                <AlertsBanner />
-                <header className="flex items-center gap-2.5 px-1 pb-1">
-                    <img src="/images/logo-128.png" alt="Al-Qalam University" className="h-8 w-8 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate text-sm font-bold text-gray-700">AUK Student Affairs</span>
-                    <Link href="/notifications" aria-label={unreadNotifications ? `Alerts and news, ${unreadNotifications} unread` : 'Alerts and news'} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600">
-                        <Glyph name="bell" weight="regular" className="h-[18px] w-[18px]" />
-                        {unreadNotifications > 0 && <span className="absolute right-[7px] top-[7px] h-1.5 w-1.5 rounded-full bg-rose-500" />}
-                    </Link>
-                    <Link href="/profile" aria-label="My profile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">{initial}</Link>
-                </header>
-                <main className="py-4">
-                    <Flash />
-                    {children}
-                </main>
-            </div>
+            <AppBar wide={wide} />
+            {wide ? children : (
+                <div className="mx-auto max-w-2xl px-4">
+                    <InstallBanner />
+                    <AlertsBanner />
+                    <main className="py-4">
+                        <Flash />
+                        {children}
+                    </main>
+                </div>
+            )}
             <BottomNav />
         </div>
     );
