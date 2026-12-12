@@ -10,7 +10,7 @@ class Club extends Model
 {
     use IsGroup;
 
-    public const CATEGORIES = ['academic' => 'Academic', 'sports' => 'Sports', 'arts' => 'Arts and culture', 'tech' => 'Technology', 'religious' => 'Faith', 'community' => 'Community service', 'social' => 'Social', 'general' => 'General'];
+    public const CATEGORIES = ['academic' => 'Academic', 'sports' => 'Sports', 'arts' => 'Arts and culture', 'tech' => 'Technology', 'community' => 'Community service', 'social' => 'Social', 'general' => 'General'];
 
     protected $guarded = [];
 

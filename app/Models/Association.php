@@ -10,7 +10,7 @@ class Association extends Model
 {
     use IsGroup;
 
-    public const TYPES = ['union' => 'Students union', 'faculty' => 'Faculty association', 'department' => 'Departmental association', 'religious' => 'Religious society', 'cultural' => 'Cultural or state association', 'professional' => 'Professional body', 'general' => 'General'];
+    public const TYPES = ['union' => 'Students union', 'faculty' => 'Faculty association', 'department' => 'Departmental association', 'cultural' => 'Cultural or state association', 'professional' => 'Professional body', 'general' => 'General'];
 
     protected $guarded = [];
 
