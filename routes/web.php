@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AdminController, AnnouncementController, AuthController, DashboardController, FileController, GroupController, GroupManageController, GroupToolsController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, PublicController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
+use App\Http\Controllers\{AdminController, AdminChatController, ChatController, AnnouncementController, AuthController, DashboardController, FileController, GroupController, GroupManageController, GroupToolsController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, PublicController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
 use Illuminate\Support\Facades\Route;
 
 // Public, indexable pages (server-rendered): landing, clubs/associations directory, one page per association.
@@ -128,6 +128,20 @@ Route::middleware('auth')->group(function () {
         Route::post('/attendance/cancel', [GroupToolsController::class, 'cancelMeeting']);
     });
 
+    // Chat: one room per association and club (membership follows the group), plus custom rooms joined by link
+    Route::get('/chat', [ChatController::class, 'index']);
+    Route::get('/chat/join/{token}', [ChatController::class, 'joinForm']);
+    Route::post('/chat/join/{token}', [ChatController::class, 'join'])->middleware('throttle:20,1');
+    Route::delete('/chat/messages/{message}', [ChatController::class, 'destroy']);
+    Route::middleware([])->whereNumber('room')->group(function () {
+        Route::get('/chat/{room}', [ChatController::class, 'show']);
+        Route::get('/chat/{room}/messages', [ChatController::class, 'messages'])->middleware('throttle:120,1');
+        Route::post('/chat/{room}/messages', [ChatController::class, 'send'])->middleware('throttle:40,1');
+        Route::post('/chat/{room}/mute', [ChatController::class, 'mute']);
+        Route::post('/chat/{room}/announcements', [ChatController::class, 'announcements']);
+        Route::delete('/chat/{room}/leave', [ChatController::class, 'leave']);
+    });
+
     // Student Affairs administration
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'index']);
@@ -148,5 +162,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/coordinators', [AdminController::class, 'appoint']);
         Route::get('/reports', [AdminController::class, 'reports']);
         Route::get('/audit', [AdminController::class, 'audit']);
+        Route::get('/chats', [AdminChatController::class, 'index']);
+        Route::post('/chats', [AdminChatController::class, 'store']);
+        Route::post('/chats/{room}/link', [AdminChatController::class, 'link']);
+        Route::delete('/chats/{room}', [AdminChatController::class, 'destroy']);
     });
 });

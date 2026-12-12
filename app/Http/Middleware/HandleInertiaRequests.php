@@ -19,6 +19,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role->value] : null,
             ],
             'unreadNotifications' => $user ? $user->unreadNotifications()->count() : 0,
+            'unreadChats' => $user ? app(\App\Services\ChatService::class)->unreadFor($user) : 0,
             'vapidPublicKey' => config('webpush.vapid.public_key'),
             'flash' => ['success' => fn () => $request->session()->get('success'), 'error' => fn () => $request->session()->get('error')],
         ];

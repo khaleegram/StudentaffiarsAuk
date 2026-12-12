@@ -12,7 +12,7 @@ const TABS = {
 };
 
 /** Pages that belong to a tab although they live under another address (News is part of the Inbox). */
-const ALSO = { '/notifications': ['/announcements'] };
+const ALSO = { '/notifications': ['/announcements', '/chat'] };
 
 function useOnline() {
     const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
@@ -39,7 +39,8 @@ export function Flash({ dark = false }) {
 
 function BottomNav() {
     const page = usePage();
-    const { auth, unreadNotifications } = page.props;
+    const { auth, unreadNotifications, unreadChats } = page.props;
+    const unread = (unreadNotifications || 0) + (unreadChats || 0);
     const tabs = TABS[auth.user?.role] ?? [];
     const path = page.url.split('?')[0];
     const within = (h) => path === h || path.startsWith(h + '/');
@@ -55,7 +56,7 @@ function BottomNav() {
                             {on && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-brand-700" aria-hidden="true" />}
                             <Glyph name={icon} weight={on ? 'fill' : 'regular'} className={`h-[22px] w-[22px] ${on ? 'text-brand-800' : 'text-zinc-500'}`} />
                             <span className={`text-[10.5px] leading-none ${on ? 'font-semibold text-brand-800' : 'font-medium text-zinc-500'}`}>{label}</span>
-                            {href === '/notifications' && unreadNotifications > 0 && <span className="absolute right-[calc(50%-1.3rem)] top-1.5 min-w-[1.05rem] rounded-full bg-rose-600 px-1 text-center text-[9.5px] font-bold leading-[1.05rem] text-white">{unreadNotifications > 9 ? '9+' : unreadNotifications}</span>}
+                            {href === '/notifications' && unread > 0 && <span className="absolute right-[calc(50%-1.3rem)] top-1.5 min-w-[1.05rem] rounded-full bg-rose-600 px-1 text-center text-[9.5px] font-bold leading-[1.05rem] text-white">{unread > 9 ? '9+' : unread}</span>}
                         </Link>
                     );
                 })}
@@ -71,6 +72,9 @@ export default function AppLayout({ children }) {
     const path = page.url.split('?')[0];
     const initial = (auth.user?.name || '?').trim().charAt(0).toUpperCase();
     const offline = !online && <div role="status" className="relative z-30 bg-amber-600 px-4 py-2 text-center text-sm font-semibold text-white">No internet. You can read this page, but changes need a connection.</div>;
+
+    // A chat room fills the screen with its own header and message box.
+    if (/^\/chat\/\d+/.test(path)) return <div className="min-h-screen bg-paper">{offline}{children}</div>;
 
     // Home draws its own full-width header, banners and messages.
     if (path === '/dashboard') {

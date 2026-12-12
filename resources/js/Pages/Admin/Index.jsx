@@ -15,6 +15,7 @@ export default function Index({ counts }) {
                 <Tile href="/announcements/create" icon="megaphone" tone="emerald" label="Announce" hint="Message students" />
                 <Tile href="/admin/reports" icon="chart" tone="violet" label="Reports" hint="Numbers and revenue" />
                 <Tile href="/requests" icon="chat" tone="amber" label="Requests" hint="Help and complaints" badge={counts.open_requests} />
+                <Tile href="/admin/chats" icon="chat" tone="emerald" label="Chats" hint="Make a chat, share a link" />
                 <Tile href="/admin/audit" icon="shield" tone="gray" label="Activity log" hint="Who did what" />
             </div>
         </>
