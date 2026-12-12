@@ -14,6 +14,7 @@
     .chip.on { background: #174c33; border-color: #174c33; color: #fff; }
     .go { display: inline-block; margin-top: 10px; padding: 12px 20px; border: 0; border-radius: 999px; background: #174c33; color: #fff; font: 600 15px/1 inherit; cursor: pointer; }
     .tip { margin: 8px 0 0; color: #71717a; font-size: 12px; }
+    @media (max-width: 600px) { .page { padding: 14px 10px; } th, td { padding: 6px 4px; font-size: 12px; } td.sign { width: 70px; } td.box { width: 52px; } th { font-size: 9.5px; } }
     .page { max-width: 820px; margin: 14px auto; background: #fff; padding: 22px 24px; border: 1px solid #e7e5df; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #174c33; padding-bottom: 8px; margin-bottom: 10px; }
     .head .u { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #174c33; font-weight: 700; }
