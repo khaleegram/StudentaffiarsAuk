@@ -42,17 +42,16 @@ function BottomNav() {
     const active = (href) => (href === '/dashboard' ? path === href : path === href || path.startsWith(href + '/'));
 
     return (
-        <nav aria-label="Main" className="fixed inset-x-3 bottom-2.5 z-20 mx-auto max-w-md rounded-[1.6rem] bg-night-900/95 pb-[env(safe-area-inset-bottom)] shadow-[0_14px_40px_-10px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur">
-            <div className="flex items-stretch px-1">
-                {tabs.map(([label, href, icon], i) => {
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/[0.08] bg-ink-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+            <div className="mx-auto flex max-w-xl items-stretch">
+                {tabs.map(([label, href, icon]) => {
                     const on = active(href);
                     return (
-                        <Link key={href} href={href} aria-current={on ? 'page' : undefined} className="relative flex min-h-[3.7rem] flex-1 flex-col items-center justify-center gap-1">
-                            {i > 0 && <span className="absolute left-0 top-1/2 h-7 w-px -translate-y-1/2 bg-white/10" aria-hidden="true" />}
-                            <Glyph name={icon} weight={on ? 'fill' : 'regular'} className={`h-6 w-6 ${on ? 'text-sun-400' : 'text-gray-400'}`} />
-                            <span className={`text-[11px] leading-none ${on ? 'font-semibold text-sun-400' : 'font-medium text-gray-400'}`}>{label}</span>
-                            {on && <span className="absolute bottom-0 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-full bg-sun-400" aria-hidden="true" />}
-                            {href === '/notifications' && unreadNotifications > 0 && <span className="absolute right-[calc(50%-1.35rem)] top-1.5 min-w-[1.15rem] rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-night-900">{unreadNotifications > 9 ? '9+' : unreadNotifications}</span>}
+                        <Link key={href} href={href} aria-current={on ? 'page' : undefined} className="relative flex min-h-[3.6rem] flex-1 flex-col items-center justify-center gap-1">
+                            {on && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-champ-400" aria-hidden="true" />}
+                            <Glyph name={icon} weight={on ? 'fill' : 'regular'} className={`h-[22px] w-[22px] ${on ? 'text-white' : 'text-zinc-500'}`} />
+                            <span className={`text-[10.5px] leading-none ${on ? 'font-semibold text-white' : 'font-medium text-zinc-500'}`}>{label}</span>
+                            {href === '/notifications' && unreadNotifications > 0 && <span className="absolute right-[calc(50%-1.3rem)] top-1.5 min-w-[1.05rem] rounded-full bg-champ-400 px-1 text-center text-[9.5px] font-bold leading-[1.05rem] text-black">{unreadNotifications > 9 ? '9+' : unreadNotifications}</span>}
                         </Link>
                     );
                 })}
@@ -72,7 +71,7 @@ export default function AppLayout({ children }) {
     // Home draws its own full-width header, banners and messages.
     if (path === '/dashboard') {
         return (
-            <div className="min-h-screen bg-night-950 pb-28 text-white">
+            <div className="min-h-screen bg-ink-950 pb-24 text-white">
                 {offline}
                 {children}
                 <BottomNav />
@@ -81,7 +80,7 @@ export default function AppLayout({ children }) {
     }
 
     return (
-        <div className="min-h-screen bg-paper pb-28">
+        <div className="min-h-screen bg-paper pb-24">
             {offline}
             <div className="mx-auto max-w-2xl px-4 pt-[max(1rem,env(safe-area-inset-top))]">
                 <InstallBanner />

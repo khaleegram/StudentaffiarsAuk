@@ -6,7 +6,7 @@ import { Button, Icon } from './ui';
 /* Light pages use the white card; the dark home passes dark. */
 const SKIN = {
     light: { box: 'lift bg-white ring-black/[0.04]', title: 'text-gray-900', sub: 'text-gray-500', main: 'bg-brand-700 text-white', soft: 'bg-emerald-100 text-emerald-800', chip: 'bg-brand-50 text-brand-700', x: 'text-gray-400', steps: 'border-gray-100 text-gray-700' },
-    dark: { box: 'bg-night-800 ring-white/[0.06]', title: 'text-white', sub: 'text-gray-400', main: 'bg-sun-400 text-night-950', soft: 'bg-sun-400/15 text-sun-300', chip: 'bg-night-700 text-sun-400', x: 'text-gray-500', steps: 'border-white/10 text-gray-300' },
+    dark: { box: 'bg-[#111113] ring-white/[0.075]', title: 'text-zinc-100 !font-medium', sub: 'text-zinc-500', main: 'bg-white text-black', soft: 'bg-white/[0.08] text-zinc-200', chip: 'bg-white/[0.05] text-zinc-300', x: 'text-zinc-500', steps: 'border-white/10 text-zinc-300' },
 };
 
 /* Install banner: shown on every page load until the app is installed. "Not now" only hides it until the next reload. */
