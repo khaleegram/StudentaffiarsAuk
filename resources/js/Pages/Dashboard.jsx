@@ -289,7 +289,7 @@ function StudentHome({ p }) {
         <>
             <Numbers items={[[c.programmes, 'Programmes', '/programmes?scope=mine', 'grid', 'blue'], [c.groups, 'Groups', '/my-groups', 'users', 'violet'], [c.requests, 'Requests', '/requests', 'chat', 'pink'], [c.unread, 'Alerts', '/notifications', 'bell', 'gold']]} />
             <Dues dues={p.dues} />
-            {up ? <UpNext item={up} /> : <Attention href="/programmes" title="Nothing scheduled yet" sub="Join a programme or a club and your next class shows here." />}
+            {up && <UpNext item={up} />}
             <QuickActions items={[['Programmes', '/programmes', 'grid'], ['Clubs', '/groups', 'users', 'violet'], ['Schedule', '/schedule', 'calendar', 'sky'], ['Get help', '/requests/new', 'chat'], ['News', '/announcements', 'megaphone']]} />
             <Meetings meetings={rest} more={{ href: '/my-groups', label: 'My groups' }} />
             {p.programmes.length > 0 && (
@@ -309,7 +309,7 @@ function LeaderHome({ p }) {
             <Numbers items={[[c.groups, 'Groups', '/my-groups', 'users', 'violet'], [c.programmes, 'Programmes', '/programmes?scope=mine', 'grid', 'blue'], [c.proposals_pending, 'In review', '/proposals', 'file', 'gold'], [c.join_requests, 'Join requests', '/my-groups', 'chat', 'pink']]} />
             {p.attendanceToday?.map((a, i) => <AttendanceCall key={i} a={a} />)}
             <Dues dues={p.dues} />
-            <Attention href="/my-groups" title="Needs your attention" sub={c.join_requests ? `${plural(c.join_requests, 'join request')} waiting for a decision.` : 'No join requests waiting.'} />
+            {c.join_requests > 0 && <Attention href="/my-groups" title="Needs your attention" sub={`${plural(c.join_requests, 'join request')} waiting for a decision.`} />}
             <QuickActions more={{ href: '/my-groups', label: 'See all' }} items={[
                 ['My groups', '/my-groups', 'users', 'light', c.join_requests], ['New programme', '/programmes/create', 'plus', 'violet'], ['Announce', '/announcements/create', 'megaphone'], ['Proposals', '/proposals', 'file', 'sky'],
                 p.canStartClub && ['Start a club', '/clubs/new', 'flag', 'gold'], ['Schedule', '/schedule', 'calendar', 'sky'], ['Get help', '/requests/new', 'chat'],
@@ -331,7 +331,7 @@ function CoordinatorHome({ p }) {
         <>
             <Numbers items={[[p.counts.programmes, 'Programmes', '/programmes', 'grid', 'blue'], [p.counts.participants, 'Participants', '/programmes', 'users', 'violet']]} />
             {p.attendanceToday?.map((a, i) => <AttendanceCall key={i} a={a} />)}
-            {up ? <UpNext item={up} /> : <Attention href="/programmes" title="Nothing scheduled yet" sub="Sessions for the programmes you coordinate will show here." />}
+            {up && <UpNext item={up} />}
             <QuickActions items={[['Programmes', '/programmes', 'grid'], ['Schedule', '/schedule', 'calendar', 'sky'], ['Announce', '/announcements/create', 'megaphone'], ['New programme', '/programmes/create', 'plus', 'violet'], ['Groups', '/groups', 'users']]} />
             {p.programmes.length > 0 && (
                 <List title="Assigned programmes" more={{ href: '/programmes', label: 'See all' }}>
@@ -350,7 +350,7 @@ function AdminHome({ p }) {
     return (
         <>
             <Numbers items={[[c.students, 'Students', '/admin/users', 'users', 'violet'], [c.programmes, 'Programmes', '/programmes', 'grid', 'blue'], [c.pending_proposals, 'Proposals', '/proposals', 'file', 'gold'], [c.open_requests, 'Requests', '/requests', 'chat', 'pink']]} />
-            <Attention href={href} title="Needs your attention" sub={parts.length ? `${parts.join(' · ')} waiting.` : 'No pending proposals or requests.'} />
+            {parts.length > 0 && <Attention href={href} title="Needs your attention" sub={`${parts.join(' · ')} waiting.`} />}
             {p.proposals.length + p.requests.length > 0 && (
                 <div className="mt-3 divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-night-800 ring-1 ring-white/[0.06]">
                     {p.proposals.map((x) => <Item key={`p${x.id}`} href={`/proposals/${x.id}`} lead={<Lead icon="file" tint="gold" />} title={x.title} meta={`Proposal · ${x.meta}`} />)}
