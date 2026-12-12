@@ -35,7 +35,7 @@ class PaystackService
 
     public function validSignature(string $payload, ?string $signature): bool
     {
-        $secret = (string) config('services.paystack.secret_key');
+        $secret = (string) (config('services.paystack.webhook_secret') ?: config('services.paystack.secret_key'));
 
         return $secret !== '' && $signature && hash_equals(hash_hmac('sha512', $payload, $secret), $signature);
     }
