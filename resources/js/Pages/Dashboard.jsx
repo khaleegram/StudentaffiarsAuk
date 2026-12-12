@@ -3,7 +3,7 @@ import { Badge, Button, Card, Empty, Icon, List, Row, Section, StatusBadge, Stat
 
 function Dues({ dues }) {
     return dues.map((d) => (
-        <Link key={d.id} href={d.href} className="mb-3 flex items-center gap-3 rounded-2xl bg-amber-100 p-4">
+        <Link key={d.id} href={d.href} className="lift mb-3 flex items-center gap-3 rounded-2xl bg-amber-100 p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white"><Icon name="wallet" /></span>
             <span className="flex-1 text-base font-semibold text-amber-950">{d.text}</span>
             <span className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-bold text-white">Pay</span>
@@ -12,9 +12,9 @@ function Dues({ dues }) {
 }
 
 function NextUp({ next, empty }) {
-    if (!next) return empty ? <div className="rounded-3xl bg-emerald-700 p-5 text-white"><div className="text-sm font-semibold text-emerald-100">Next up</div><div className="mt-1 text-lg font-bold">Nothing scheduled yet</div><div className="mt-1 text-emerald-100">{empty}</div></div> : null;
+    if (!next) return empty ? <div className="lift rounded-3xl bg-emerald-700 p-5 text-white"><div className="text-sm font-semibold text-emerald-100">Next up</div><div className="mt-1 text-lg font-bold">Nothing scheduled yet</div><div className="mt-1 text-emerald-100">{empty}</div></div> : null;
     return (
-        <div className="rounded-3xl bg-emerald-700 p-5 text-white">
+        <div className="lift rounded-3xl bg-emerald-700 p-5 text-white">
             <div className="text-sm font-semibold text-emerald-100">Next up</div>
             <div className="mt-1 text-xl font-bold">{next.title}</div>
             <div className="mt-3 space-y-1.5 text-emerald-50">
@@ -40,7 +40,7 @@ function AttendanceToday({ items }) {
     return (
         <div className="mb-5 space-y-3">
             {items.map((a, i) => (
-                <Link key={i} href={a.url} className="flex items-center gap-3 rounded-3xl bg-emerald-700 p-4 text-white active:scale-[0.98]">
+                <Link key={i} href={a.url} className="lift flex items-center gap-3 rounded-3xl bg-emerald-700 p-4 text-white active:scale-[0.98]">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20"><Icon name="check" /></span>
                     <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-emerald-100">Today · {a.when}</span><span className="block truncate text-lg font-bold">Take attendance: {a.group}</span>{a.taken > 0 && <span className="block text-sm text-emerald-100">{a.taken} marked here so far</span>}</span>
                     <Icon name="chevron" className="h-6 w-6 shrink-0" />

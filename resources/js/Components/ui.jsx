@@ -60,7 +60,7 @@ export function Avatar({ name = '?', logo, size = 'h-12 w-12', text = 'text-lg' 
 }
 
 export function Card({ className = '', children, ...p }) {
-    return <div className={`soft-shadow rounded-3xl bg-white p-4 ring-1 ring-gray-200 ${className}`} {...p}>{children}</div>;
+    return <div className={`soft-shadow rounded-3xl bg-white p-4 ring-1 ring-black/[0.04] ${className}`} {...p}>{children}</div>;
 }
 
 export function PageTitle({ title, subtitle, back, action }) {
@@ -122,7 +122,7 @@ export function Button({ href, variant = 'primary', className = '', children, ..
 
 export function Tile({ href, icon, label, hint, tone = 'emerald', badge }) {
     return (
-        <Link href={href} className={`relative flex flex-col items-start gap-3 rounded-3xl p-4 transition active:scale-[0.97] ${TONES[tone].pastel}`}>
+        <Link href={href} className={`lift relative flex flex-col items-start gap-3 rounded-3xl p-4 transition active:scale-[0.97] ${TONES[tone].pastel}`}>
             <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${TONES[tone].chip}`}><Icon name={icon} /></span>
             <span>
                 <span className="block text-base font-bold text-gray-900">{label}</span>
@@ -135,7 +135,7 @@ export function Tile({ href, icon, label, hint, tone = 'emerald', badge }) {
 
 export function Stat({ value, label, tone = 'emerald', icon }) {
     return (
-        <div className={`rounded-3xl p-4 ${TONES[tone].pastel}`}>
+        <div className={`lift rounded-3xl p-4 ${TONES[tone].pastel}`}>
             <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider opacity-80">{icon && <Icon name={icon} className="h-4 w-4" />}{label}</div>
             <div className="text-3xl font-bold text-gray-900">{value}</div>
         </div>

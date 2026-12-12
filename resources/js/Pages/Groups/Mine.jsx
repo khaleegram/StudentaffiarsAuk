@@ -12,7 +12,7 @@ export default function Mine({ leading, coordinating = [], member, waiting, canC
                 <Section title="I lead">
                     <div className="space-y-3">
                         {leading.map((g) => (
-                            <div key={`${g.kind}${g.id}`} className="soft-shadow rounded-3xl bg-white p-4 ring-1 ring-gray-200">
+                            <div key={`${g.kind}${g.id}`} className="soft-shadow rounded-3xl bg-white p-4 ring-1 ring-black/[0.04]">
                                 <Link href={link(g)} className="flex items-center gap-3">
                                     <Avatar name={g.name} logo={g.logo} size="h-14 w-14" />
                                     <div className="min-w-0 flex-1"><div className="line-clamp-2 font-bold text-gray-900">{g.name}</div><div className="text-sm text-gray-500">{g.label} · {g.members} member{g.members === 1 ? '' : 's'}</div></div>
