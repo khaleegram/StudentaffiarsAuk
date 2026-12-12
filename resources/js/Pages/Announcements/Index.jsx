@@ -1,11 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
+import InboxTabs from '../../Components/InboxTabs';
 import { Badge, Button, Empty, Icon, Pager, PageTitle } from '../../Components/ui';
 
 export default function Index({ announcements, canPost }) {
     return (
         <>
-            <Head title="News" />
-            <PageTitle title="News" subtitle="Announcements for you" action={canPost && <Button href="/announcements/create" className="!min-h-10 !px-3 text-sm"><Icon name="plus" className="h-5 w-5" />New</Button>} />
+            <Head title="Inbox" />
+            <PageTitle title="Inbox" subtitle="Announcements from your groups and Student Affairs" action={canPost && <Button href="/announcements/create" className="!min-h-10 !px-3 text-sm"><Icon name="plus" className="h-5 w-5" />New</Button>} />
+            <InboxTabs />
             {announcements.data.length ? (
                 <div className="space-y-3">
                     {announcements.data.map((a) => (

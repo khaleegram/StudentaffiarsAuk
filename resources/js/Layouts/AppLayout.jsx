@@ -5,11 +5,14 @@ import { Icon } from '../Components/ui';
 import Glyph from '../Components/Glyph';
 
 const TABS = {
-    student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Alerts', '/notifications', 'bell']],
-    leader: [['Home', '/dashboard', 'home'], ['My groups', '/my-groups', 'users'], ['Programmes', '/programmes', 'grid'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
-    coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
-    admin: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Requests', '/requests', 'chat'], ['Admin', '/admin', 'shield'], ['Alerts', '/notifications', 'bell']],
+    student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Inbox', '/notifications', 'inbox']],
+    leader: [['Home', '/dashboard', 'home'], ['My groups', '/my-groups', 'users'], ['Programmes', '/programmes', 'grid'], ['Inbox', '/notifications', 'inbox']],
+    coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['Inbox', '/notifications', 'inbox']],
+    admin: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Requests', '/requests', 'chat'], ['Admin', '/admin', 'shield'], ['Inbox', '/notifications', 'inbox']],
 };
+
+/** Pages that belong to a tab although they live under another address (News is part of the Inbox). */
+const ALSO = { '/notifications': ['/announcements'] };
 
 function useOnline() {
     const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
@@ -39,7 +42,8 @@ function BottomNav() {
     const { auth, unreadNotifications } = page.props;
     const tabs = TABS[auth.user?.role] ?? [];
     const path = page.url.split('?')[0];
-    const active = (href) => (href === '/dashboard' ? path === href : path === href || path.startsWith(href + '/'));
+    const within = (h) => path === h || path.startsWith(h + '/');
+    const active = (href) => (href === '/dashboard' ? path === href : within(href) || (ALSO[href] ?? []).some(within));
 
     return (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">

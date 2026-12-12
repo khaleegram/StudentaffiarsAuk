@@ -1,4 +1,5 @@
 import {
+    Tray,
     X,
     Bank, BookOpen, Briefcase, Buildings, ChatsCircle, Code, GraduationCap, HandHeart, MapTrifold, Palette, SoccerBall, Sparkle,
     ArrowRight, Bell, CalendarDots, CaretRight, ChartBar, ChatCircleText, CheckCircle, ClipboardText, Clock, EnvelopeSimple, FileText, Flag,
@@ -10,7 +11,7 @@ const MAP = {
     home: House, grid: SquaresFour, users: UsersThree, chat: ChatCircleText, bell: Bell, megaphone: Megaphone, calendar: CalendarDots,
     file: FileText, plus: PlusCircle, gear: GearSix, shield: ShieldCheck, wallet: Wallet, attendance: ClipboardText, check: CheckCircle, flag: Flag,
     mail: EnvelopeSimple, user: User, pulse: Pulse, arrow: ArrowRight, chevron: CaretRight, clock: Clock, pin: MapPin, info: Info,
-    chart: ChartBar, search: MagnifyingGlass, close: X,
+    inbox: Tray, chart: ChartBar, search: MagnifyingGlass, close: X,
     // Association types and club interests
     'a-union': Bank, 'a-faculty': GraduationCap, 'a-department': Buildings, 'a-cultural': MapTrifold, 'a-professional': Briefcase, 'a-general': UsersThree,
     'c-academic': BookOpen, 'c-sports': SoccerBall, 'c-arts': Palette, 'c-tech': Code, 'c-community': HandHeart, 'c-social': ChatsCircle, 'c-general': Sparkle,

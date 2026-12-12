@@ -25,7 +25,7 @@ function Header() {
         <header className="flex items-center gap-2.5">
             <img src="/images/logo-128.png" alt="Al-Qalam University" className="h-8 w-8 shrink-0" />
             <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-zinc-800">Student Affairs<span className="hidden text-zinc-500 lg:inline"> · Al-Qalam University, Katsina</span></span>
-            <Link href="/notifications" aria-label={unreadNotifications ? `Alerts, ${unreadNotifications} unread` : 'Alerts'} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600">
+            <Link href="/notifications" aria-label={unreadNotifications ? `Inbox, ${unreadNotifications} unread` : 'Inbox'} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600">
                 <Glyph name="bell" weight="regular" className="h-[18px] w-[18px]" />
                 {unreadNotifications > 0 && <span className="absolute right-[7px] top-[7px] h-1.5 w-1.5 rounded-full bg-rose-500" />}
             </Link>
