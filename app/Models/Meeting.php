@@ -9,11 +9,6 @@ class Meeting extends Model
 {
     protected $guarded = [];
 
-    protected function casts(): array
-    {
-        return ['date' => 'immutable_date'];
-    }
-
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(MeetingSchedule::class, 'meeting_schedule_id');
