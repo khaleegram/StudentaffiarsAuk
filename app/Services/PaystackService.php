@@ -16,10 +16,12 @@ class PaystackService
     /** @return string authorization_url */
     public function initialize(string $email, int $amountKobo, string $reference, string $callbackUrl, array $metadata = []): string
     {
-        $res = $this->client()->post('/transaction/initialize', [
+        $channels = config('services.paystack.channels');
+        $res = $this->client()->post('/transaction/initialize', array_filter([
             'email' => $email, 'amount' => $amountKobo, 'reference' => $reference,
             'callback_url' => $callbackUrl, 'currency' => 'NGN', 'metadata' => $metadata,
-        ]);
+            'channels' => $channels ?: null,
+        ], fn ($v) => $v !== null));
         abort_unless($res->successful() && $res->json('status') === true, 502, 'Payment provider is unavailable. Please try again.');
 
         return $res->json('data.authorization_url');

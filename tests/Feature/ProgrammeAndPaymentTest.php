@@ -89,6 +89,18 @@ class ProgrammeAndPaymentTest extends TestCase
         $this->assertSame('pending_payment', $reg->fresh()->status);
     }
 
+    public function test_checkout_can_be_limited_to_chosen_payment_channels(): void
+    {
+        config(['services.paystack.secret_key' => 'sk_test_secret', 'services.paystack.channels' => ['bank_transfer', 'bank']]);
+        Http::fake(['*/transaction/initialize' => Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.paystack.com/abc']])]);
+        app(\App\Services\PaystackService::class)->initialize('a@b.test', 10000, 'ref1', 'https://x.test/cb');
+        Http::assertSent(fn ($r) => $r['channels'] === ['bank_transfer', 'bank']);
+
+        config(['services.paystack.channels' => []]);
+        app(\App\Services\PaystackService::class)->initialize('a@b.test', 10000, 'ref2', 'https://x.test/cb');
+        Http::assertSent(fn ($r) => $r['reference'] === 'ref2' && ! isset($r['channels']));
+    }
+
     public function test_webhook_accepts_a_signature_from_a_separate_webhook_secret(): void
     {
         config(['services.paystack.secret_key' => 'sk_test_secret', 'services.paystack.webhook_secret' => 'whsec_other']);

@@ -45,6 +45,8 @@ return [
         'secret_key' => env('PAYSTACK_SECRET_KEY'),
         // Paystack signs webhooks with the secret key itself. Set this only to override that.
         'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
+        // Payment options shown at checkout, comma separated (card, bank, ussd, qr, mobile_money, bank_transfer). Empty = everything enabled on the dashboard.
+        'channels' => array_values(array_filter(array_map('trim', explode(',', (string) env('PAYSTACK_CHANNELS', ''))))),
         'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
     ],
 
