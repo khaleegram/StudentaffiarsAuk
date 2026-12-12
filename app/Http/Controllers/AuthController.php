@@ -41,6 +41,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:120',
             'email' => 'required|email|max:190|unique:users',
             'student_id' => 'required|string|max:30|unique:users',
+            'gender' => 'required|in:male,female',
             'phone' => 'nullable|string|max:30',
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);

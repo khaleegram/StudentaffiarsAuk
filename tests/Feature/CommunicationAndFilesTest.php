@@ -190,7 +190,7 @@ class CommunicationAndFilesTest extends TestCase
 
     public function test_registration_and_login_create_students_only(): void
     {
-        $this->post('/register', ['name' => 'New', 'email' => 'n@x.test', 'password' => 'password123', 'password_confirmation' => 'password123', 'role' => 'admin', 'student_id' => 'AUK/2025/0100'])->assertRedirect('/dashboard');
+        $this->post('/register', ['gender' => 'female', 'name' => 'New', 'email' => 'n@x.test', 'password' => 'password123', 'password_confirmation' => 'password123', 'role' => 'admin', 'student_id' => 'AUK/2025/0100'])->assertRedirect('/dashboard');
         $this->assertSame(Role::Student, User::where('email', 'n@x.test')->first()->role);
     }
 }

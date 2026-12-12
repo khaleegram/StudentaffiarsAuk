@@ -124,6 +124,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/questions/{question}', [GroupToolsController::class, 'destroyQuestion']);
         Route::post('/questions/{question}/move', [GroupToolsController::class, 'moveQuestion']);
         Route::get('/attendance', [GroupToolsController::class, 'attendance']);
+        Route::get('/list/print', [GroupToolsController::class, 'printList']);
         Route::post('/attendance/mark', [GroupToolsController::class, 'mark'])->middleware('throttle:120,1');
         Route::post('/attendance/cancel', [GroupToolsController::class, 'cancelMeeting']);
     });

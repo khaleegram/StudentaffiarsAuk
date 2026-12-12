@@ -38,7 +38,7 @@ class StudentRequestController extends Controller
     private function row(StudentRequest $r): array
     {
         return [
-            'id' => $r->id, 'type' => $r->type, 'subject' => $r->subject, 'status' => $r->status, 'priority' => $r->priority,
+            'id' => $r->id, 'type' => $r->type, 'subject' => $r->subject, 'status' => $r->status, 'priority' => $r->priority, 'replied' => filled($r->response),
             'category' => StudentRequest::CATEGORIES[$r->category] ?? 'Something else',
             'from' => $r->requester_name ?: $r->user->name, 'reg_no' => $r->requester_reg_no ?: $r->user->student_id,
             'when' => $r->created_at->diffForHumans(),
@@ -51,6 +51,7 @@ class StudentRequestController extends Controller
 
         return Inertia::render('Requests/Create', [
             'me' => ['name' => $u->name, 'student_id' => $u->student_id, 'phone' => $u->phone],
+            'type' => in_array($request->query('type'), ['request', 'complaint', 'feedback'], true) ? $request->query('type') : 'request',
             'categories' => StudentRequest::CATEGORIES,
             'programmes' => $u->registrations()->with('programme:id,title')->whereIn('status', ['confirmed', 'pending_payment'])->get()->map(fn ($r) => ['id' => $r->programme->id, 'title' => $r->programme->title])->unique('id')->values(),
         ]);

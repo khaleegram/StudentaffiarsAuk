@@ -368,10 +368,10 @@ class GroupToolsController extends Controller
         $meeting = Meeting::where('meeting_schedule_id', $s->id)->whereDate('date', $date->toDateString())->first();
         $marks = $meeting ? $meeting->attendances()->pluck('status', 'user_id') : collect();
 
-        $roster = $g->memberships()->with('user:id,name,student_id')->where('status', 'active')
+        $roster = $g->memberships()->with('user:id,name,student_id,gender')->where('status', 'active')
             ->when($s->level_id, fn ($q) => $q->where('level_id', $s->level_id))->get()
             ->sortBy(fn ($m) => mb_strtolower($m->user->name))->values()
-            ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user->name, 'reg_no' => $m->user->student_id, 'level_id' => $m->level_id, 'status' => $marks[$m->user_id] ?? null]);
+            ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user->name, 'reg_no' => $m->user->student_id, 'gender' => $m->user->gender, 'level_id' => $m->level_id, 'status' => $marks[$m->user_id] ?? null]);
 
         return Inertia::render('Groups/Attendance', $base + [
             'schedule' => ['id' => $s->id, 'title' => $s->title, 'summary' => $s->summary(), 'venue' => $s->venue, 'level_id' => $s->level_id],
@@ -379,6 +379,37 @@ class GroupToolsController extends Controller
             'dates' => collect($dateOptions)->map(fn ($d) => ['value' => $d->toDateString(), 'label' => $d->isToday() ? 'Today' : $d->format('D j M')])->values(),
             'date' => $date->toDateString(), 'date_label' => $date->format('l, j F'),
             'cancelled' => $meeting?->status === 'cancelled', 'roster' => $roster,
+        ]);
+    }
+
+    /** A name list to print or save as PDF: brothers and sisters on separate pages. Opens as plain HTML so any phone can "Save as PDF". */
+    public function printList(Request $request, string $kind, int $id)
+    {
+        $g = $this->managed($request, $kind, $id);
+        $date = $request->query('date') ? \Carbon\CarbonImmutable::parse($request->query('date'))->startOfDay() : PrayerTimes::today();
+        $schedule = $g->hasTool('attendance') ? $g->schedules()->find((int) $request->query('schedule')) : null;
+        $levelId = $request->query('level') ? (int) $request->query('level') : ($schedule?->level_id);
+        $gender = in_array($request->query('gender'), ['male', 'female'], true) ? $request->query('gender') : 'all';
+
+        $meeting = $schedule ? Meeting::where('meeting_schedule_id', $schedule->id)->whereDate('date', $date->toDateString())->first() : null;
+        $marks = $meeting ? $meeting->attendances()->pluck('status', 'user_id') : collect();
+
+        $members = $g->memberships()->with(['user:id,name,student_id,gender', 'level:id,name'])->where('status', 'active')
+            ->when($levelId, fn ($q) => $q->where('level_id', $levelId))->get()
+            ->sortBy(fn ($m) => mb_strtolower($m->user->name))->values()
+            ->map(fn ($m) => ['name' => $m->user->name, 'reg_no' => $m->user->student_id, 'gender' => $m->user->gender, 'level' => $m->level?->name, 'status' => $marks[$m->user_id] ?? null]);
+
+        $word = ['present' => 'Here', 'late' => 'Late', 'excused' => 'Excused', 'absent' => 'Absent'];
+        $sections = collect([['male', 'Brothers'], ['female', 'Sisters'], [null, 'Gender not set']])
+            ->filter(fn ($s) => $gender === 'all' || $s[0] === $gender)
+            ->map(fn ($s) => ['title' => $s[1], 'rows' => $members->filter(fn ($m) => $m['gender'] === $s[0])->values()])
+            ->filter(fn ($s) => $s['rows']->isNotEmpty() || $gender !== 'all')->values();
+
+        return view('print.list', [
+            'group' => $g, 'schedule' => $schedule, 'date' => $date, 'sections' => $sections, 'word' => $word,
+            'hasLevels' => $g->hasTool('levels'), 'levels' => $g->hasTool('levels') ? $g->levels()->get(['id', 'name']) : collect(),
+            'levelId' => $levelId, 'gender' => $gender, 'base' => $request->url(), 'scheduleId' => $schedule?->id,
+            'levelName' => $levelId ? $g->levels()->find($levelId)?->name : null,
         ]);
     }
 

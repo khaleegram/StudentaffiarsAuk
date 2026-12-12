@@ -1,40 +1,62 @@
-import { Head, useForm } from '@inertiajs/react';
-import { Button, Card, Field, Icon, Input, PageTitle, Segmented, Select, Textarea } from '../../Components/ui';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import Glyph from '../../Components/Glyph';
+import { Button, Chip, Field, Input, Select, Textarea } from '../../Components/ui';
 
-const HINT = { request: 'Ask for something, like a letter, a document or an appointment.', complaint: 'Tell us what went wrong so we can fix it.', feedback: 'Share an idea or say what you think.' };
+const KIND = {
+    request: ['ask', 'Ask for something', 'What do you need?', 'e.g. Letter of recommendation', 'Say what you need and when you need it.'],
+    complaint: ['warn', 'Report a problem', 'What went wrong?', 'e.g. Hostel water supply', 'Tell us what happened, and where.'],
+    feedback: ['idea', 'Share an idea', 'What is your idea?', 'e.g. Weekend library hours', 'Tell us what you think.'],
+};
 
-export default function Create({ me, categories, programmes }) {
-    const f = useForm({ type: 'request', category: 'academic', priority: 'normal', subject: '', body: '', contact_phone: me.phone ?? '', programme_id: '', attachments: [] });
+export default function Create({ me, type, categories, programmes }) {
+    const f = useForm({ type, category: 'academic', priority: 'normal', subject: '', body: '', contact_phone: me.phone ?? '', programme_id: '', attachments: [] });
+    const [editPhone, setEditPhone] = useState(!me.phone);
+    const [icon, title, askTitle, ph, hint] = KIND[f.data.type];
     const set = (k) => (e) => f.setData(k, e.target.value);
     return (
         <>
-            <Head title="Get help" />
-            <PageTitle title="Get help" back="/requests" subtitle="Student Affairs will reply here." />
-            <form onSubmit={(e) => { e.preventDefault(); f.post('/requests', { forceFormData: true }); }} className="space-y-4">
-                <Card className="bg-brand-50 !ring-0">
-                    <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand-800">Sending as</div>
-                    <div className="text-lg font-bold text-gray-900">{me.name}</div>
-                    {me.student_id ? <div className="font-semibold text-brand-800">Reg. no. {me.student_id}</div> : <div className="mt-1 text-sm font-semibold text-rose-700">No registration number on your account. Ask Student Affairs to add it before sending.</div>}
-                </Card>
+            <Head title={title} />
+            <Link href="/requests" className="-ml-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-zinc-500"><Glyph name="chevron" weight="bold" className="h-3.5 w-3.5 rotate-180" />Help</Link>
+            <div className="mt-1 flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-700 text-white"><Glyph name={icon} className="h-6 w-6" /></span>
+                <h1 className="text-[22px] font-bold tracking-tight text-zinc-900">{title}</h1>
+            </div>
 
-                <Segmented options={[['request', 'Request'], ['complaint', 'Complaint'], ['feedback', 'Feedback']]} value={f.data.type} onChange={(v) => f.setData('type', v)} />
-                <p className="text-sm text-gray-600">{HINT[f.data.type]}</p>
+            {!me.student_id && <p className="mt-4 rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-700">Your account has no registration number yet. Ask Student Affairs to add it before sending.</p>}
 
-                <Field label="What is it about?" error={f.errors.category}><Select value={f.data.category} onChange={set('category')}>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-                {programmes.length > 0 && <Field label="Related programme (optional)" error={f.errors.programme_id}><Select value={f.data.programme_id} onChange={set('programme_id')}><option value="">Not about a programme</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</Select></Field>}
-                <Field label="Short title" error={f.errors.subject}><Input value={f.data.subject} onChange={set('subject')} placeholder="e.g. Letter of recommendation" /></Field>
-                <Field label="Tell us more" error={f.errors.body}><Textarea rows={6} value={f.data.body} onChange={set('body')} /></Field>
-                <Field label="Phone number we can call" error={f.errors.contact_phone}><Input type="tel" inputMode="tel" value={f.data.contact_phone} onChange={set('contact_phone')} /></Field>
+            <form onSubmit={(e) => { e.preventDefault(); f.post('/requests', { forceFormData: true }); }} className="mt-5 space-y-5">
+                <Field label={askTitle} error={f.errors.subject}><Input value={f.data.subject} onChange={set('subject')} placeholder={ph} /></Field>
+                <Field label="More details" hint={hint} error={f.errors.body}><Textarea rows={5} value={f.data.body} onChange={set('body')} /></Field>
 
-                <Field label="Is it urgent?">
-                    <Segmented options={[['normal', 'Not urgent'], ['urgent', 'Urgent']]} value={f.data.priority} onChange={(v) => f.setData('priority', v)} />
-                </Field>
+                <div>
+                    <div className="mb-2 text-sm font-semibold text-zinc-800">About</div>
+                    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">{Object.entries(categories).map(([k, v]) => <Chip key={k} active={f.data.category === k} onClick={() => f.setData('category', k)}>{v}</Chip>)}</div>
+                </div>
 
-                <Field label="Add files (optional)" error={f.errors.attachments || f.errors['attachments.0']} hint="Up to 3 files: photos, PDF or Word. 5 MB each.">
-                    <input type="file" multiple accept=".pdf,.doc,.docx,image/*" onChange={(e) => f.setData('attachments', Array.from(e.target.files).slice(0, 3))} className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:font-semibold file:text-gray-700" />
-                </Field>
-                {f.progress && <div className="h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full bg-brand-700" style={{ width: `${f.progress.percentage}%` }} /></div>}
-                <Button disabled={f.processing} className="w-full"><Icon name="send" className="h-5 w-5" />Send</Button>
+                {programmes.length > 0 && <Field label="Related programme (optional)"><Select value={f.data.programme_id} onChange={set('programme_id')}><option value="">Not about a programme</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</Select></Field>}
+
+                <div className="panel divide-y divide-zinc-100">
+                    <button type="button" onClick={() => f.setData('priority', f.data.priority === 'urgent' ? 'normal' : 'urgent')} className="flex min-h-14 w-full items-center gap-3 px-4 text-left">
+                        <Glyph name="flag" className={`h-5 w-5 ${f.data.priority === 'urgent' ? 'text-rose-600' : 'text-zinc-400'}`} />
+                        <span className="flex-1 text-[15px] font-medium text-zinc-800">It's urgent</span>
+                        <span className={`relative h-6 w-11 rounded-full transition ${f.data.priority === 'urgent' ? 'bg-rose-600' : 'bg-zinc-300'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${f.data.priority === 'urgent' ? 'left-[22px]' : 'left-0.5'}`} /></span>
+                    </button>
+                    <div className="flex min-h-14 items-center gap-3 px-4">
+                        <Glyph name="phone" className="h-5 w-5 text-zinc-400" />
+                        {editPhone ? <input type="tel" inputMode="tel" value={f.data.contact_phone} onChange={set('contact_phone')} placeholder="Phone number" className="min-h-12 flex-1 border-0 bg-transparent text-[15px] outline-none" />
+                            : <><span className="flex-1 text-[15px] text-zinc-800">Call me on <b>{f.data.contact_phone}</b></span><button type="button" onClick={() => setEditPhone(true)} className="text-sm font-semibold text-brand-700">Change</button></>}
+                    </div>
+                    <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4">
+                        <Glyph name="attach" className="h-5 w-5 text-zinc-400" />
+                        <span className="flex-1 text-[15px] text-zinc-800">{f.data.attachments.length ? `${f.data.attachments.length} file${f.data.attachments.length > 1 ? 's' : ''} added` : 'Add photos or documents'}</span>
+                        <span className="text-xs text-zinc-400">up to 3</span>
+                        <input type="file" multiple accept=".pdf,.doc,.docx,image/*" className="sr-only" onChange={(e) => f.setData('attachments', Array.from(e.target.files).slice(0, 3))} />
+                    </label>
+                </div>
+                {(f.errors.attachments || f.errors['attachments.0'] || f.errors.contact_phone) && <p className="text-sm font-medium text-rose-600">{f.errors.attachments || f.errors['attachments.0'] || f.errors.contact_phone}</p>}
+                {f.progress && <div className="h-2 overflow-hidden rounded-full bg-zinc-100"><div className="h-full bg-brand-700" style={{ width: `${f.progress.percentage}%` }} /></div>}
+                <Button disabled={f.processing} className="w-full"><Glyph name="send" weight="fill" className="h-5 w-5" />Send to Student Affairs</Button>
             </form>
         </>
     );

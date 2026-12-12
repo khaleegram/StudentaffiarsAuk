@@ -45,3 +45,20 @@ export async function subscribePush(vapidPublicKey) {
     await post('/push/subscribe', sub.toJSON());
     return sub;
 }
+
+/* A phone belongs to whoever is signed in on it. Re-claim the device on every visit, and let go of it on sign-out. */
+export async function claimPushDevice() {
+    try {
+        if (!pushSupported() || Notification.permission !== 'granted') return;
+        const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        if (sub) await post('/push/subscribe', sub.toJSON());
+    } catch { /* push is a bonus */ }
+}
+
+export async function releasePushDevice() {
+    try {
+        if (!pushSupported()) return;
+        const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        if (sub) { await post('/push/unsubscribe', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    } catch { /* never block signing out */ }
+}

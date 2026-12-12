@@ -28,7 +28,7 @@ class InvitationTest extends TestCase
 
         auth()->logout();
         $this->get("/invite/{$token}")->assertOk();
-        $this->post("/invite/{$token}", ['name' => 'New Leader', 'password' => 'secret-pass-1', 'password_confirmation' => 'secret-pass-1'])->assertRedirect('/');
+        $this->post("/invite/{$token}", ['gender' => 'male', 'name' => 'New Leader', 'password' => 'secret-pass-1', 'password_confirmation' => 'secret-pass-1'])->assertRedirect('/');
 
         $u = User::where('email', 'new@example.test')->first();
         $this->assertSame(Role::Leader, $u->role);
@@ -37,7 +37,7 @@ class InvitationTest extends TestCase
 
         // Link cannot be reused.
         auth()->logout();
-        $this->post("/invite/{$token}", ['name' => 'Again', 'password' => 'secret-pass-2', 'password_confirmation' => 'secret-pass-2'])->assertStatus(410);
+        $this->post("/invite/{$token}", ['gender' => 'male', 'name' => 'Again', 'password' => 'secret-pass-2', 'password_confirmation' => 'secret-pass-2'])->assertStatus(410);
     }
 
     public function test_non_admin_cannot_invite(): void

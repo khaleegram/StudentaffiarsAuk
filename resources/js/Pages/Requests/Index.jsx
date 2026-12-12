@@ -1,25 +1,82 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Badge, Button, Empty, Icon, List, PageTitle, Pager, Row, Segmented, StatusBadge } from '../../Components/ui';
+import Glyph from '../../Components/Glyph';
+import { Badge, Chip, Empty, Pager, StatusBadge } from '../../Components/ui';
 
-const TYPE = { request: ['sky', 'Request'], complaint: ['rose', 'Complaint'], feedback: ['emerald', 'Feedback'] };
+const KINDS = [
+    ['request', 'ask', 'Ask for something', 'A letter, a document, an appointment'],
+    ['complaint', 'warn', 'Report a problem', 'Tell us what went wrong'],
+    ['feedback', 'idea', 'Share an idea', 'Say what you think'],
+];
+const ICON = { request: 'ask', complaint: 'warn', feedback: 'idea' };
+
+function Thread({ r, admin }) {
+    const done = r.status === 'resolved';
+    return (
+        <Link href={`/requests/${r.id}`} className="flex gap-3 border-b border-zinc-100 px-4 py-3.5 last:border-0 active:bg-zinc-50">
+            <span className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full ${r.replied ? 'bg-brand-700 text-white' : 'bg-zinc-100 text-zinc-500'}`}><Glyph name={ICON[r.type]} className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[15px] font-semibold text-zinc-900">{r.subject}</span>
+                    <span className="shrink-0 text-xs text-zinc-400">{r.when}</span>
+                </span>
+                <span className="mt-0.5 block truncate text-[13px] text-zinc-500">{admin ? `${r.from} · ${r.reg_no || 'no reg. no.'} · ${r.category}` : r.category}</span>
+                <span className="mt-1.5 flex items-center gap-1.5">
+                    {r.priority === 'urgent' && <Badge tone="rose">Urgent</Badge>}
+                    {done ? <span className="text-xs font-semibold text-zinc-500">Closed</span>
+                        : r.replied ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700"><span className="h-1.5 w-1.5 rounded-full bg-brand-600" />Reply ready</span>
+                        : <span className="text-xs font-semibold text-gold-700">Waiting for Student Affairs</span>}
+                </span>
+            </span>
+        </Link>
+    );
+}
 
 export default function Index({ requests, isAdmin, status, category, q, categories }) {
     const go = (extra) => router.get('/requests', { status, category, q, ...extra }, { preserveState: true, replace: true });
+    const list = requests.data;
+
+    if (isAdmin) {
+        return (
+            <>
+                <Head title="Requests" />
+                <h1 className="text-[22px] font-bold tracking-tight text-zinc-900">Student requests</h1>
+                <form className="mt-3" onSubmit={(e) => { e.preventDefault(); go({ q: new FormData(e.target).get('q') }); }}>
+                    <div className="flex items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-zinc-200 focus-within:ring-2 focus-within:ring-brand-600"><Glyph name="search" className="h-5 w-5 text-zinc-400" /><input name="q" defaultValue={q} placeholder="Name, reg. number or title" className="min-h-11 w-full border-0 bg-transparent text-[15px] outline-none" /></div>
+                </form>
+                <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4">
+                    {[['', 'All'], ['open', 'Open'], ['in_review', 'In review'], ['resolved', 'Done']].map(([v, l]) => <Chip key={v} active={(status ?? '') === v} onClick={() => go({ status: v || undefined })}>{l}</Chip>)}
+                </div>
+                <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4">
+                    <Chip active={!category} onClick={() => go({ category: undefined })}>Any topic</Chip>
+                    {Object.entries(categories).map(([k, v]) => <Chip key={k} active={category === k} onClick={() => go({ category: k })}>{v}</Chip>)}
+                </div>
+                <div className="panel mt-4 overflow-hidden">{list.length ? list.map((r) => <Thread key={r.id} r={r} admin />) : <p className="p-6 text-center text-sm text-zinc-500">No requests match.</p>}</div>
+                <Pager data={requests} />
+            </>
+        );
+    }
+
     return (
         <>
-            <Head title={isAdmin ? 'Requests' : 'Help'} />
-            <PageTitle title={isAdmin ? 'Student requests' : 'Get help'} subtitle={isAdmin ? 'Requests, complaints and feedback' : 'Ask Student Affairs, report a problem or share feedback'}
-                action={!isAdmin && <Button href="/requests/new" className="!min-h-10 !px-3 text-sm"><Icon name="plus" className="h-5 w-5" />New</Button>} />
-            {isAdmin && (
-                <div className="mb-4 space-y-3">
-                    <form onSubmit={(e) => { e.preventDefault(); go({ q: new FormData(e.target).get('q') }); }}><input name="q" defaultValue={q} placeholder="Search name, reg. number or title" className="w-full rounded-2xl border-0 bg-white px-4 py-3 shadow-sm ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-brand-600" /></form>
-                    <select value={category ?? ''} onChange={(e) => go({ category: e.target.value })} className="w-full rounded-2xl border-0 bg-white px-4 py-3 shadow-sm ring-1 ring-gray-200"><option value="">All topics</option>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-                </div>
+            <Head title="Help" />
+            <h1 className="text-[22px] font-bold tracking-tight text-zinc-900">How can we help?</h1>
+            <p className="mt-1 text-sm text-zinc-500">Student Affairs replies right here.</p>
+            <div className="mt-4 grid gap-2.5">
+                {KINDS.map(([k, icon, title, sub]) => (
+                    <Link key={k} href={`/requests/new?type=${k}`} className="panel flex items-center gap-3.5 p-3.5 active:scale-[.99]">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700"><Glyph name={icon} className="h-6 w-6" /></span>
+                        <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-zinc-900">{title}</span><span className="block text-[13px] text-zinc-500">{sub}</span></span>
+                        <Glyph name="chevron" weight="bold" className="h-4 w-4 text-zinc-300" />
+                    </Link>
+                ))}
+            </div>
+            {list.length > 0 && (
+                <>
+                    <h2 className="mb-2 mt-7 text-[13px] font-semibold uppercase tracking-wider text-zinc-500">Your messages</h2>
+                    <div className="panel overflow-hidden">{list.map((r) => <Thread key={r.id} r={r} />)}</div>
+                    <Pager data={requests} />
+                </>
             )}
-            {isAdmin && <div className="mb-4"><Segmented options={[['', 'All'], ['open', 'Open'], ['in_review', 'In review'], ['resolved', 'Done']]} value={status ?? ''} onChange={(v) => router.get('/requests', v ? { status: v } : {}, { preserveState: true })} /></div>}
-            {requests.data.length ? <List>{requests.data.map((r) => <Row key={r.id} href={`/requests/${r.id}`} icon="chat" tone={TYPE[r.type][0]} title={r.subject} meta={`${isAdmin ? `${r.from} (${r.reg_no || 'no reg. no.'}) · ` : ''}${r.category} · ${r.when}`} right={<>{r.priority === 'urgent' && <Badge tone="rose">Urgent</Badge>}<StatusBadge status={r.status === 'open' ? 'submitted' : r.status} /></>} />)}</List>
-                : <Empty icon="chat" title="Nothing here" hint={isAdmin ? 'No requests match.' : 'Need something? Send Student Affairs a message.'} action={!isAdmin && <Button href="/requests/new">Send a message</Button>} />}
-            <Pager data={requests} />
         </>
     );
 }

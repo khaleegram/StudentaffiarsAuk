@@ -1,6 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Badge, Button, Card, Empty, Field, Input, List, PageTitle, Section } from '../../Components/ui';
+import { Badge, Button, Card, Empty, Field, Icon, Input, List, PageTitle, Section } from '../../Components/ui';
 
 function Person({ m, base, positions, levels, levelLabel, canLead }) {
     const [pos, setPos] = useState(m.position === 'member' ? '' : m.position);
@@ -39,7 +39,7 @@ export default function Members({ kind, group, pending, members, positions, invi
     return (
         <>
             <Head title="People" />
-            <PageTitle title="People" back={base} subtitle={group.name} />
+            <PageTitle title="People" back={base} subtitle={group.name} action={<a href={`${base}/list/print`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-brand-700 ring-1 ring-zinc-300"><Icon name="file" className="h-4 w-4" />Print list</a>} />
             <datalist id="positions">{positions.map((p) => <option key={p} value={p} />)}</datalist>
 
             <Section title={`Join requests${pending.length ? ` (${pending.length})` : ''}`}>

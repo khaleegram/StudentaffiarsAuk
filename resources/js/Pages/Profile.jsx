@@ -1,11 +1,13 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import PushSetup from '../Components/PushSetup';
-import { Badge, Button, Card, Field, Input, PageTitle, Section } from '../Components/ui';
+import { releasePushDevice } from '../lib/pwa';
+import { Badge, Button, Card, Field, GenderPick, Input, PageTitle, Section } from '../Components/ui';
 
 const ROLE = { student: 'Student', leader: 'Student leader', coordinator: 'Programme coordinator', admin: 'Student Affairs admin' };
 
 export default function Profile({ profile }) {
-    const info = useForm({ name: profile.name, phone: profile.phone ?? '', student_id: '' });
+    const info = useForm({ name: profile.name, phone: profile.phone ?? '', student_id: '', gender: '' });
+    const signOut = async () => { await releasePushDevice(); router.post('/logout'); };
     const pw = useForm({ current_password: '', password: '', password_confirmation: '' });
     return (
         <>
@@ -29,6 +31,7 @@ export default function Profile({ profile }) {
                 <form onSubmit={(e) => { e.preventDefault(); info.put('/profile'); }} className="space-y-4">
                     <Field label="Full name" error={info.errors.name}><Input value={info.data.name} onChange={(e) => info.setData('name', e.target.value)} /></Field>
                     <Field label="Phone" error={info.errors.phone}><Input type="tel" inputMode="tel" value={info.data.phone} onChange={(e) => info.setData('phone', e.target.value)} /></Field>
+                    {profile.gender ? <Field label="Gender" hint="Ask Student Affairs if this needs to change."><Input value={profile.gender === 'male' ? 'Male' : 'Female'} disabled /></Field> : <GenderPick value={info.data.gender} onChange={(v) => info.setData('gender', v)} error={info.errors.gender} />}
                     {profile.student_id ? <Field label="Registration number" hint="Ask Student Affairs if this needs to change."><Input value={profile.student_id} disabled /></Field> : profile.role === 'student' && <Field label="Registration number" error={info.errors.student_id} hint="Needed for requests and programmes."><Input value={info.data.student_id} onChange={(e) => info.setData('student_id', e.target.value)} placeholder="AUK/2024/0001" /></Field>}
                     <Button disabled={info.processing} className="w-full">Save</Button>
                 </form>
@@ -41,7 +44,7 @@ export default function Profile({ profile }) {
                     <Button variant="indigo" disabled={pw.processing} className="w-full">Change password</Button>
                 </form>
             </Section>
-            <Button variant="danger" className="mt-8 w-full" onClick={() => router.post('/logout')}>Sign out</Button>
+            <Button variant="danger" className="mt-8 w-full" onClick={signOut}>Sign out</Button>
         </>
     );
 }

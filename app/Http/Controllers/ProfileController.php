@@ -14,7 +14,7 @@ class ProfileController extends Controller
         $u = $request->user();
 
         return Inertia::render('Profile', [
-            'profile' => ['name' => $u->name, 'email' => $u->email, 'phone' => $u->phone, 'student_id' => $u->student_id, 'role' => $u->role->value],
+            'profile' => ['name' => $u->name, 'email' => $u->email, 'phone' => $u->phone, 'student_id' => $u->student_id, 'gender' => $u->gender, 'role' => $u->role->value],
             'pushDevices' => $u->pushSubscriptions()->count(),
         ]);
     }
@@ -25,6 +25,9 @@ class ProfileController extends Controller
         $rules = ['name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30'];
         if (blank($u->student_id)) {
             $rules['student_id'] = 'nullable|string|max:30|unique:users,student_id';
+        }
+        if (blank($u->gender)) {
+            $rules['gender'] = 'nullable|in:male,female';
         }
         $u->update($request->validate($rules));
 

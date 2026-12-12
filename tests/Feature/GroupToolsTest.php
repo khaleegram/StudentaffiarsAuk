@@ -230,4 +230,36 @@ class GroupToolsTest extends TestCase
         $this->actingAs($leader)->post("/groups/clubs/{$c->id}/questions", ['question' => 'Pick?', 'type' => 'choice', 'options' => "A\nB", 'required' => true])->assertRedirect();
         $this->assertSame(['A', 'B'], $c->questions()->first()->options);
     }
+
+    public function test_print_list_separates_brothers_and_sisters_and_is_for_leaders_only(): void
+    {
+        $leader = $this->user(Role::Leader);
+        $c = $this->club($leader);
+        foreach ([['Aminu Bello', 'male'], ['Zainab Musa', 'female'], ['Fatima Yusuf', 'female'], ['Unset Person', null]] as [$n, $g]) {
+            $u = $this->user();
+            $u->update(['name' => $n, 'gender' => $g]);
+            $c->memberships()->create(['user_id' => $u->id, 'position' => 'member', 'status' => 'active']);
+        }
+        $url = "/groups/clubs/{$c->id}/list/print";
+
+        $r = $this->actingAs($leader)->get($url)->assertOk();
+        $html = $r->getContent();
+        $this->assertStringContainsString('Brothers', $html);
+        $this->assertStringContainsString('Sisters', $html);
+        $this->assertStringContainsString('Gender not set', $html);
+        // Brothers come before sisters, and each name appears under its own heading.
+        $this->assertLessThan(strpos($html, 'Sisters</h2>'), strpos($html, 'Aminu Bello'));
+        $this->assertGreaterThan(strpos($html, 'Sisters</h2>'), strpos($html, 'Fatima Yusuf'));
+
+        $sisters = $this->actingAs($leader)->get($url.'?gender=female')->assertOk()->getContent();
+        $this->assertStringContainsString('Zainab Musa', $sisters);
+        $this->assertStringNotContainsString('Aminu Bello', $sisters);
+
+        $this->actingAs($this->user())->get($url)->assertForbidden();
+    }
+
+    public function test_gender_is_required_when_creating_an_account(): void
+    {
+        $this->post('/register', ['name' => 'No Gender', 'email' => 'ng@x.test', 'student_id' => 'AUK/9/1', 'password' => 'password123', 'password_confirmation' => 'password123'])->assertSessionHasErrors('gender');
+    }
 }

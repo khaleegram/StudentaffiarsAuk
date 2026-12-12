@@ -235,3 +235,18 @@ export function Chip({ active, onClick, children }) {
             className={`min-h-10 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition active:scale-95 ${active ? 'bg-brand-700 text-white' : 'bg-white text-zinc-700 ring-1 ring-zinc-300'}`}>{children}</button>
     );
 }
+
+export function GenderPick({ value, onChange, error }) {
+    return (
+        <div>
+            <div className="mb-1.5 text-sm font-semibold text-zinc-800">Gender</div>
+            <div className="grid grid-cols-2 gap-2">
+                {[['male', 'Male'], ['female', 'Female']].map(([v, l]) => (
+                    <button type="button" key={v} onClick={() => onChange(v)} aria-pressed={value === v}
+                        className={`min-h-12 rounded-xl text-[15px] font-semibold transition active:scale-[.98] ${value === v ? 'bg-brand-700 text-white' : 'bg-white text-zinc-700 ring-1 ring-zinc-300'}`}>{l}</button>
+                ))}
+            </div>
+            {error && <p className="mt-1 text-sm font-medium text-rose-600">{error}</p>}
+        </div>
+    );
+}

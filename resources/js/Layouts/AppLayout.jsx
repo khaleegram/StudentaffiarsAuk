@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
 import { Icon } from '../Components/ui';
 import Glyph from '../Components/Glyph';
+import { claimPushDevice } from '../lib/pwa';
 
 const TABS = {
     student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Inbox', '/chat', 'inbox']],
@@ -88,6 +89,7 @@ export default function AppLayout({ children }) {
     const page = usePage();
     const { auth, unreadNotifications } = page.props;
     const online = useOnline();
+    useEffect(() => { if (auth.user) claimPushDevice(); }, [auth.user?.id]);
     const path = page.url.split('?')[0];
     const initial = (auth.user?.name || '?').trim().charAt(0).toUpperCase();
     const offline = !online && <div role="status" className="relative z-30 bg-amber-600 px-4 py-2 text-center text-sm font-semibold text-white">No internet. You can read this page, but changes need a connection.</div>;
@@ -102,8 +104,7 @@ export default function AppLayout({ children }) {
             <AppBar wide={wide} />
             {wide ? children : (
                 <div className="mx-auto max-w-2xl px-4">
-                    <InstallBanner />
-                    <AlertsBanner />
+                    {path === '/dashboard' && <><InstallBanner /><AlertsBanner /></>}
                     <main className="py-4">
                         <Flash />
                         {children}

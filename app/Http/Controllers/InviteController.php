@@ -33,6 +33,7 @@ class InviteController extends Controller
             'name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30',
             'password' => ['required', 'confirmed', Password::min(8)],
             'student_id' => ['nullable', 'string', 'max:30', 'unique:users,student_id'],
+            'gender' => 'required|in:male,female',
         ]);
         $needsReg = Invitation::where('token_hash', Invitation::hash($token))->first()?->role === \App\Enums\Role::Student;
         if ($needsReg && blank($data['student_id'] ?? null)) {
@@ -44,7 +45,7 @@ class InviteController extends Controller
             abort_unless($inv && $inv->isUsable(), 410, 'This invitation is no longer valid.');
             abort_if(User::where('email', $inv->email)->exists(), 422, 'An account with this email already exists.');
 
-            $user = User::create(['name' => $data['name'], 'email' => $inv->email, 'phone' => $data['phone'] ?? null, 'student_id' => $data['student_id'] ?? null, 'password' => $data['password'], 'role' => $inv->role, 'is_active' => true]);
+            $user = User::create(['name' => $data['name'], 'email' => $inv->email, 'phone' => $data['phone'] ?? null, 'gender' => $data['gender'], 'student_id' => $data['student_id'] ?? null, 'password' => $data['password'], 'role' => $inv->role, 'is_active' => true]);
             $group = $inv->club_id ? \App\Models\Club::find($inv->club_id) : ($inv->association_id ? \App\Models\Association::find($inv->association_id) : null);
             if ($group && $inv->as_coordinator) {
                 $group->update(['coordinator_id' => $user->id]);

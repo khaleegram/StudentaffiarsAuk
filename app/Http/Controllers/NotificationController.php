@@ -35,9 +35,10 @@ class NotificationController extends Controller
     public function subscribe(Request $request)
     {
         $d = $request->validate(['endpoint' => 'required|url|max:1000', 'keys.p256dh' => 'required|string', 'keys.auth' => 'required|string']);
-        $request->user()->pushSubscriptions()->updateOrCreate(
+        // A device belongs to whoever is signed in on it right now: take it over from any earlier account.
+        \App\Models\PushSubscription::updateOrCreate(
             ['endpoint_hash' => hash('sha256', $d['endpoint'])],
-            ['endpoint' => $d['endpoint'], 'p256dh' => $d['keys']['p256dh'], 'auth' => $d['keys']['auth'], 'user_agent' => substr((string) $request->userAgent(), 0, 250)]
+            ['user_id' => $request->user()->id, 'endpoint' => $d['endpoint'], 'p256dh' => $d['keys']['p256dh'], 'auth' => $d['keys']['auth'], 'user_agent' => substr((string) $request->userAgent(), 0, 250)]
         );
 
         return response()->json(['ok' => true]);
