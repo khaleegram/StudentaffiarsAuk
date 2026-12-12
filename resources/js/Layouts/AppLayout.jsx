@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
 import { Icon } from '../Components/ui';
+import Glyph from '../Components/Glyph';
 
 const TABS = {
     student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Alerts', '/notifications', 'bell']],
@@ -48,7 +49,7 @@ function BottomNav() {
                     return (
                         <Link key={href} href={href} aria-current={on ? 'page' : undefined} className="relative flex min-h-[3.7rem] flex-1 flex-col items-center justify-center gap-1">
                             {i > 0 && <span className="absolute left-0 top-1/2 h-7 w-px -translate-y-1/2 bg-white/10" aria-hidden="true" />}
-                            <Icon name={icon} className={`h-[22px] w-[22px] ${on ? 'text-sun-400' : 'text-gray-400'}`} />
+                            <Glyph name={icon} weight={on ? 'fill' : 'regular'} className={`h-6 w-6 ${on ? 'text-sun-400' : 'text-gray-400'}`} />
                             <span className={`text-[11px] leading-none ${on ? 'font-semibold text-sun-400' : 'font-medium text-gray-400'}`}>{label}</span>
                             {on && <span className="absolute bottom-0 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-full bg-sun-400" aria-hidden="true" />}
                             {href === '/notifications' && unreadNotifications > 0 && <span className="absolute right-[calc(50%-1.35rem)] top-1.5 min-w-[1.15rem] rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-[1.15rem] text-white ring-2 ring-night-900">{unreadNotifications > 9 ? '9+' : unreadNotifications}</span>}
