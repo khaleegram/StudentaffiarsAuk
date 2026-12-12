@@ -18,7 +18,7 @@ class GroupsTest extends TestCase
 
     private function assoc(User $leader): Association
     {
-        $a = Association::create(['name' => 'Science Union', 'slug' => 'science-union', 'status' => 'active', 'join_policy' => 'approval', 'type' => 'union']);
+        $a = Association::create(['name' => 'Science Union', 'slug' => 'science-union', 'status' => 'active', 'join_policy' => 'open', 'type' => 'union']);
         $a->memberships()->create(['user_id' => $leader->id, 'position' => 'President', 'is_executive' => true, 'status' => 'active']);
         $leader->syncLeaderRole();
 
@@ -27,22 +27,17 @@ class GroupsTest extends TestCase
 
     private function clubData(array $o = []): array
     {
-        return array_merge(['name' => 'Chess Club', 'category' => 'academic', 'description' => 'We play chess every Friday and welcome beginners.', 'join_policy' => 'approval'], $o);
+        return array_merge(['name' => 'Chess Club', 'category' => 'academic', 'description' => 'We play chess every Friday and welcome beginners.', 'join_policy' => 'open'], $o);
     }
 
-    public function test_join_request_is_approved_by_a_leader(): void
+    public function test_joining_a_group_is_instant_with_no_approval(): void
     {
         $leader = $this->user(Role::Leader);
         $assoc = $this->assoc($leader);
         $student = $this->user();
 
         $this->actingAs($student)->post("/groups/associations/{$assoc->id}/join")->assertSessionHas('success');
-        $m = $assoc->memberships()->where('user_id', $student->id)->first();
-        $this->assertSame('pending', $m->status);
-
-        $this->actingAs($student)->post("/groups/associations/{$assoc->id}/members/{$m->id}/decide", ['decision' => 'approve'])->assertForbidden();
-        $this->actingAs($leader)->post("/groups/associations/{$assoc->id}/members/{$m->id}/decide", ['decision' => 'approve'])->assertSessionHas('success');
-        $this->assertSame('active', $m->fresh()->status);
+        $this->assertSame('active', $assoc->memberships()->where('user_id', $student->id)->first()->status);
     }
 
     public function test_leader_starts_a_club_under_their_association_and_becomes_its_executive(): void

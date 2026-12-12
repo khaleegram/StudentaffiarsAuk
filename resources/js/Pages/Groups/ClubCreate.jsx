@@ -3,7 +3,7 @@ import { Button, Card, Field, PageTitle, Select } from '../../Components/ui';
 import GroupFields from './Fields';
 
 export default function ClubCreate({ associations, categories, policies, preset, canBeIndependent }) {
-    const f = useForm({ name: '', category: 'general', description: '', motto: '', meeting_info: '', contact_email: '', contact_phone: '', join_policy: 'approval', association_id: preset && associations.some((a) => a.id === preset) ? String(preset) : (canBeIndependent ? '' : String(associations[0]?.id ?? '')), logo: null });
+    const f = useForm({ name: '', category: 'general', description: '', motto: '', meeting_info: '', contact_email: '', contact_phone: '', join_policy: 'open', association_id: preset && associations.some((a) => a.id === preset) ? String(preset) : (canBeIndependent ? '' : String(associations[0]?.id ?? '')), logo: null });
     return (
         <>
             <Head title="Start a club" />

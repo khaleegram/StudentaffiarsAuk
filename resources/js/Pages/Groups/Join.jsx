@@ -11,7 +11,7 @@ export default function Join({ kind, group, info, questions }) {
     return (
         <>
             <Head title={`Join ${group.name}`} />
-            <PageTitle title={`Join ${group.name}`} back={base} subtitle={group.join_policy === 'open' ? 'Just a few quick things.' : 'The leaders will approve your request.'} />
+            <PageTitle title={`Join ${group.name}`} back={base} subtitle="Just a few quick things." />
             <form onSubmit={(e) => { e.preventDefault(); f.post(`${base}/join`); }} className="space-y-5">
                 {info.details.length > 0 && <Section title="Good to know"><div className="space-y-3">{info.details.map((d) => <Card key={d.id}><div className="font-bold text-gray-900">{d.title}</div><p className="mt-1 whitespace-pre-line text-gray-700">{d.body}</p></Card>)}</div></Section>}
                 {info.schedules.length > 0 && <Card className="bg-sky-100 !ring-0"><div className="text-sm font-bold uppercase tracking-wider text-sky-800">When we meet</div>{info.schedules.map((s) => <div key={s.id} className="mt-1 text-gray-900">{s.summary}{s.level ? ` (${s.level})` : ''}</div>)}</Card>}
@@ -29,7 +29,7 @@ export default function Join({ kind, group, info, questions }) {
                         </div>
                     </Section>
                 )}
-                <Button disabled={f.processing} className="w-full">{group.join_policy === 'open' ? 'Join now' : 'Send request'}</Button>
+                <Button disabled={f.processing} className="w-full">Join now</Button>
             </form>
         </>
     );

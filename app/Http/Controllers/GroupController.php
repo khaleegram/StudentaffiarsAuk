@@ -199,13 +199,10 @@ class GroupController extends Controller
         abort_if($g->join_policy === 'invite', 403, 'This group is by invitation only.');
 
         [$levelId, $answers] = $this->joinChoices($request, $g);
-        $open = $g->join_policy === 'open';
-        $g->memberships()->create(['user_id' => $u->id, 'position' => 'member', 'status' => $open ? 'active' : 'pending', 'joined_at' => $open ? now() : null, 'level_id' => $levelId, 'answers' => $answers ?: null]);
-        if (! $open) {
-            GroupService::notifyExecutives($g, 'New join request', "{$u->name} ({$u->student_id}) wants to join {$g->name}.");
-        }
+        // Joining is instant: nobody has to approve a student. (Invitation-only groups were refused above.)
+        $g->memberships()->create(['user_id' => $u->id, 'position' => 'member', 'status' => 'active', 'joined_at' => now(), 'level_id' => $levelId, 'answers' => $answers ?: null]);
 
-        return redirect(GroupService::url($g))->with('success', $open ? "Welcome to {$g->name}!" : 'Request sent. The leaders will approve it soon.');
+        return redirect(GroupService::url($g))->with('success', "Welcome to {$g->name}!");
     }
 
     public function leave(Request $request, string $kind, int $id)

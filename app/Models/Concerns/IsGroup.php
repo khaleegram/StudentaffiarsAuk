@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphMany};
 /** Shared behaviour of associations and clubs ("groups"). Each model supplies memberships(). */
 trait IsGroup
 {
-    public const JOIN_POLICIES = ['open' => 'Anyone can join', 'approval' => 'Leaders approve requests', 'invite' => 'By invitation only'];
+    public const JOIN_POLICIES = ['open' => 'Anyone can join', 'invite' => 'By invitation only'];
 
     /** Optional add-ons a group can switch on. Leaders choose; nothing is tied to a particular club. */
     public const TOOLS = [
