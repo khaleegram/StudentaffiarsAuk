@@ -90,13 +90,17 @@ class DashboardController extends Controller
             'request.responded' => ['Request answered', 'chat'], 'invite.sent' => ['Invitation sent', 'mail'], 'invite.accepted' => ['Invitation accepted', 'mail'],
             'user.created' => ['Account created', 'user'], 'user.updated' => ['Account updated', 'user'], 'coordinator.appointed' => ['Coordinator appointed', 'shield'],
             'membership.saved' => ['Leadership updated', 'users'], 'membership.removed' => ['Member removed', 'users'],
+            'payment.success' => ['Payment received', 'wallet'],
         ];
         $suffix = ['status' => 'Group status changed', 'tools' => 'Club tools changed', 'leader_added' => 'Leader added', 'coordinator' => 'Coordinator assigned', 'meeting' => 'Meeting cancelled', 'leadership' => 'Leadership changed', 'updated' => 'Group details updated'];
 
-        return AuditLog::with('subject')->latest('created_at')->latest('id')->limit(4)->get()->map(function ($l) use ($labels, $suffix) {
+        return AuditLog::latest('created_at')->latest('id')->limit(4)->get()->map(function ($l) use ($labels, $suffix) {
             $end = substr(strrchr($l->action, '.') ?: '', 1);
             [$title, $icon] = $labels[$l->action] ?? [$suffix[$end] ?? ucfirst(str_replace(['.', '_'], ' ', $l->action)), 'users'];
-            $s = $l->subject;
+            $s = $l->safeSubject();
+            if ($s instanceof \App\Models\Payment) {
+                $s = $s->programme;
+            }
             $name = $s?->title ?? $s?->name ?? $s?->subject ?? ($l->meta['email'] ?? null) ?? $s?->email;
 
             return ['title' => $title, 'sub' => $name ?? '', 'url' => '/admin/audit', 'when' => $this->shortDate($l->created_at), 'icon' => $icon, 'fresh' => false];

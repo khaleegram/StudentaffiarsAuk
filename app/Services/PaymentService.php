@@ -75,7 +75,7 @@ class PaymentService
             if ($paid && $payment->registration_id) {
                 Registration::whereKey($payment->registration_id)->update(['status' => 'confirmed']);
                 $payment->user->notify(new GenericNotification('Payment received', 'Your payment for '.$payment->programme?->title.' was successful.', '/programmes/'.$payment->programme_id));
-                AuditLog::create(['user_id' => $payment->user_id, 'action' => 'payment.success', 'subject_type' => 'payment', 'subject_id' => $payment->id, 'meta' => ['amount_kobo' => $payment->amount_kobo]]);
+                AuditLog::create(['user_id' => $payment->user_id, 'action' => 'payment.success', 'subject_type' => $payment->getMorphClass(), 'subject_id' => $payment->id, 'meta' => ['amount_kobo' => $payment->amount_kobo]]);
             }
 
             return $payment;

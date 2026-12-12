@@ -201,7 +201,7 @@ class AdminController extends Controller
 
     public function audit()
     {
-        return Inertia::render('Admin/Audit', ['logs' => AuditLog::with('subject')->latest('created_at')->latest('id')->paginate(30)->through(function ($l) {
+        return Inertia::render('Admin/Audit', ['logs' => AuditLog::latest('created_at')->latest('id')->paginate(30)->through(function ($l) {
             $u = $l->user_id ? User::find($l->user_id) : null;
 
             return ['id' => $l->id, 'action' => $l->action, 'user' => $u?->name ?? 'System', 'meta' => $l->meta, 'when' => $l->created_at->format('j M Y, g:i A')];
