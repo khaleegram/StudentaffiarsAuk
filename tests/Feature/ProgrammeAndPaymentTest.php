@@ -89,6 +89,16 @@ class ProgrammeAndPaymentTest extends TestCase
         $this->assertSame('pending_payment', $reg->fresh()->status);
     }
 
+    public function test_webhook_accepts_a_signature_from_a_separate_webhook_secret(): void
+    {
+        config(['services.paystack.secret_key' => 'sk_test_secret', 'services.paystack.webhook_secret' => 'whsec_other']);
+        $body = json_encode(['event' => 'ping', 'data' => ['reference' => 'none']]);
+        $post = fn ($sig) => $this->call('POST', '/webhooks/paystack', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_PAYSTACK_SIGNATURE' => $sig], $body);
+        $post(hash_hmac('sha512', $body, 'whsec_other'))->assertNoContent();
+        $post(hash_hmac('sha512', $body, 'sk_test_secret'))->assertNoContent();
+        $post(hash_hmac('sha512', $body, 'wrong'))->assertUnauthorized();
+    }
+
     public function test_webhook_requires_valid_signature_and_is_idempotent(): void
     {
         $s = User::factory()->create();

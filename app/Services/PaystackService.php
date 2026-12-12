@@ -33,10 +33,19 @@ class PaystackService
         return $res->successful() && $res->json('status') === true ? $res->json('data') : null;
     }
 
+    /** A webhook is genuine if it is signed with the webhook secret or the secret key (whichever Paystack used). */
     public function validSignature(string $payload, ?string $signature): bool
     {
-        $secret = (string) (config('services.paystack.webhook_secret') ?: config('services.paystack.secret_key'));
+        if (! $signature) {
+            return false;
+        }
+        $secrets = array_filter([(string) config('services.paystack.webhook_secret'), (string) config('services.paystack.secret_key')]);
+        foreach ($secrets as $secret) {
+            if (hash_equals(hash_hmac('sha512', $payload, $secret), $signature)) {
+                return true;
+            }
+        }
 
-        return $secret !== '' && $signature && hash_equals(hash_hmac('sha512', $payload, $secret), $signature);
+        return false;
     }
 }
