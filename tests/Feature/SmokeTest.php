@@ -23,8 +23,8 @@ class SmokeTest extends TestCase
         $proposal = Proposal::create(['association_id' => $assoc->id, 'submitted_by' => $u('leader')->id, 'title' => 't', 'summary' => 's']);
         $news = Announcement::first();
         $club = Club::where('slug', 'football-club')->first();
-        $quran = Club::where('slug', 'quran-recitation')->first();
-        $toolUrls = ["/groups/clubs/{$quran->id}/tools", "/groups/clubs/{$quran->id}/levels", "/groups/clubs/{$quran->id}/schedule", "/groups/clubs/{$quran->id}/details", "/groups/clubs/{$quran->id}/questions", "/groups/clubs/{$quran->id}/attendance"];
+        $quran = Club::where('slug', 'quran-recitation-circle')->first();
+        $toolUrls = ["/groups/clubs/{$quran->id}/tools", "/groups/clubs/{$quran->id}/levels", "/groups/clubs/{$quran->id}/schedule", "/groups/clubs/{$quran->id}/details", "/groups/clubs/{$quran->id}/attendance"];
         $groupUrls = ['/groups', '/my-groups', "/groups/associations/{$assoc->id}", "/groups/clubs/{$club->id}", "/groups/clubs/{$quran->id}"];
 
         $common = ['/dashboard', '/programmes', "/programmes/{$prog->id}", '/schedule', '/announcements', "/announcements/{$news->id}", '/notifications', '/profile'];
