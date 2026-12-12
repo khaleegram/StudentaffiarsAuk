@@ -198,14 +198,13 @@ html, body { background: #f5f3ee; color: #17211c; -webkit-tap-highlight-color: t
     -webkit-mask-image: linear-gradient(115deg, transparent 20%, #000 75%);
     mask-image: linear-gradient(115deg, transparent 20%, #000 75%);
 }
-/* Refined dark home: hairline panels and the member card. */
-.panel { background: #111113; border: 1px solid rgba(255, 255, 255, .075); }
+/* Refined light home: hairline panels and the member card. */
+.panel { background: #fff; border: 1px solid #e7e5df; box-shadow: 0 1px 2px rgba(16, 24, 20, .04); }
 .member-card {
     background:
-        radial-gradient(90% 120% at 100% 0%, rgba(212, 181, 114, .16) 0%, rgba(212, 181, 114, .03) 45%, transparent 70%),
-        linear-gradient(160deg, #1c1c1f 0%, #121214 60%, #0d0d0f 100%);
-    border: 1px solid rgba(255, 255, 255, .09);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+        radial-gradient(90% 120% at 100% 0%, rgba(220, 194, 120, .22) 0%, rgba(220, 194, 120, .04) 45%, transparent 70%),
+        linear-gradient(150deg, #1d5a3e 0%, #154630 50%, #0f3323 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 18px 36px -20px rgba(15, 51, 35, .55);
 }
 .card-shadow { box-shadow: 0 1px 2px rgba(23, 33, 28, .05), 0 8px 24px -12px rgba(23, 33, 28, .16); }
 .float-shadow { box-shadow: 0 2px 4px rgba(23, 33, 28, .04), 0 18px 40px -16px rgba(13, 46, 31, .35); }

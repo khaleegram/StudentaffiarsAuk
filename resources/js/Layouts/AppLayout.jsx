@@ -5,7 +5,7 @@ import { Icon } from '../Components/ui';
 import Glyph from '../Components/Glyph';
 
 const TABS = {
-    student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Alerts', '/notifications', 'bell']],
+    student: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Alerts', '/notifications', 'bell']],
     leader: [['Home', '/dashboard', 'home'], ['My groups', '/my-groups', 'users'], ['Programmes', '/programmes', 'grid'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
     coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['News', '/announcements', 'megaphone'], ['Alerts', '/notifications', 'bell']],
     admin: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Requests', '/requests', 'chat'], ['Admin', '/admin', 'shield'], ['Alerts', '/notifications', 'bell']],
@@ -42,16 +42,16 @@ function BottomNav() {
     const active = (href) => (href === '/dashboard' ? path === href : path === href || path.startsWith(href + '/'));
 
     return (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/[0.08] bg-ink-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
             <div className="mx-auto flex max-w-xl items-stretch">
                 {tabs.map(([label, href, icon]) => {
                     const on = active(href);
                     return (
                         <Link key={href} href={href} aria-current={on ? 'page' : undefined} className="relative flex min-h-[3.6rem] flex-1 flex-col items-center justify-center gap-1">
-                            {on && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-champ-400" aria-hidden="true" />}
-                            <Glyph name={icon} weight={on ? 'fill' : 'regular'} className={`h-[22px] w-[22px] ${on ? 'text-white' : 'text-zinc-500'}`} />
-                            <span className={`text-[10.5px] leading-none ${on ? 'font-semibold text-white' : 'font-medium text-zinc-500'}`}>{label}</span>
-                            {href === '/notifications' && unreadNotifications > 0 && <span className="absolute right-[calc(50%-1.3rem)] top-1.5 min-w-[1.05rem] rounded-full bg-champ-400 px-1 text-center text-[9.5px] font-bold leading-[1.05rem] text-black">{unreadNotifications > 9 ? '9+' : unreadNotifications}</span>}
+                            {on && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-brand-700" aria-hidden="true" />}
+                            <Glyph name={icon} weight={on ? 'fill' : 'regular'} className={`h-[22px] w-[22px] ${on ? 'text-brand-800' : 'text-zinc-500'}`} />
+                            <span className={`text-[10.5px] leading-none ${on ? 'font-semibold text-brand-800' : 'font-medium text-zinc-500'}`}>{label}</span>
+                            {href === '/notifications' && unreadNotifications > 0 && <span className="absolute right-[calc(50%-1.3rem)] top-1.5 min-w-[1.05rem] rounded-full bg-rose-600 px-1 text-center text-[9.5px] font-bold leading-[1.05rem] text-white">{unreadNotifications > 9 ? '9+' : unreadNotifications}</span>}
                         </Link>
                     );
                 })}
@@ -71,7 +71,7 @@ export default function AppLayout({ children }) {
     // Home draws its own full-width header, banners and messages.
     if (path === '/dashboard') {
         return (
-            <div className="min-h-screen bg-ink-950 pb-24 text-white">
+            <div className="min-h-screen bg-paper pb-24">
                 {offline}
                 {children}
                 <BottomNav />

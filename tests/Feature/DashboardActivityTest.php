@@ -27,20 +27,18 @@ class DashboardActivityTest extends TestCase
         AuditLog::create(['user_id' => $student->id, 'action' => 'payment.success', 'subject_type' => $pay->getMorphClass(), 'subject_id' => $pay->id]);
 
         $this->actingAs($admin)->get('/dashboard')->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->component('Dashboard')
-            ->where('activity.0.title', 'Payment received')
-            ->where('activity.0.sub', 'Coding Bootcamp'));
+            ->component('Dashboard')->has('totals.associations')->has('waiting.clubs')->has('programmes')->has('associations'));
         $this->actingAs($admin)->get('/admin/audit')->assertOk();
     }
 
-    public function test_student_home_shows_counts_and_latest_alerts(): void
+    public function test_student_home_is_built_around_joining(): void
     {
         $this->seed(DatabaseSeeder::class);
         $student = User::where('email', 'student@example.test')->first();
-        $student->notify(new \App\Notifications\GenericNotification('Hello', 'World', '/announcements'));
+        $joined = Registration::where('user_id', $student->id)->whereIn('status', ['confirmed', 'pending_payment'])->pluck('programme_id')->all();
 
         $this->actingAs($student)->get('/dashboard')->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->has('counts.programmes')->has('counts.requests')
-            ->where('activity.0.title', 'Hello'));
+            ->has('open')->has('associations')->has('clubs')->has('joined')->has('finish')
+            ->where('open', fn ($open) => collect($open)->every(fn ($x) => ! in_array($x['id'], $joined, true))));
     }
 }

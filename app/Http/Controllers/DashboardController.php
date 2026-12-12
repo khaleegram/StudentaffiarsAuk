@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
-use App\Models\{Announcement, Association, AuditLog, Programme, ProgrammeSession, Proposal, Registration, StudentRequest, User};
+use App\Models\{Association, AssociationMembership, ClubMembership, Programme, Proposal, Registration, StudentRequest, User};
 use App\Services\{GroupService, PaymentService};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,109 +13,149 @@ class DashboardController extends Controller
     public function __invoke(Request $request, PaymentService $payments)
     {
         $u = $request->user();
-        $props = ['role' => $u->role->value, 'dues' => [], 'news' => $this->news($u), 'activity' => $u->role === Role::Admin ? $this->adminActivity() : $this->alerts($u),
-            'me' => ['name' => $u->name, 'reg' => $u->student_id]];
+        $props = ['role' => $u->role->value];
 
         switch ($u->role) {
             case Role::Student:
-                $props['dues'] = $payments->duesFor($u);
-                $props['next'] = $this->nextSession($u);
-                $props['programmes'] = Registration::with('programme:id,title,starts_at,fee_kobo,billing_period')->where('user_id', $u->id)->whereIn('status', ['confirmed', 'pending_payment'])->latest()->limit(5)->get()
-                    ->map(fn ($r) => ['id' => $r->programme_id, 'title' => $r->programme->title, 'meta' => $r->programme->starts_at?->format('D, j M · g:i A') ?? 'Date to be announced', 'status' => $r->status]);
-                $props['unread'] = $u->unreadNotifications()->count();
-                $props['groups'] = $u->memberships()->where('status', 'active')->count() + $u->clubMemberships()->where('status', 'active')->count();
-                $props['meetings'] = GroupService::upcomingMeetings($u);
-                $props['counts'] = [
-                    'programmes' => Registration::where('user_id', $u->id)->whereIn('status', ['confirmed', 'pending_payment'])->count(),
-                    'groups' => $props['groups'],
-                    'requests' => StudentRequest::where('user_id', $u->id)->whereIn('status', ['open', 'in_review'])->count(),
-                    'unread' => $props['unread'],
-                ];
+                $props += $this->discover($u) + ['joined' => $this->joined($u), 'finish' => $this->finish($u, $payments), 'dues' => $payments->duesFor($u)];
                 break;
             case Role::Leader:
-                $aIds = $u->executiveAssociationIds();
-                $cIds = $u->executiveClubIds();
-                $mine = fn () => Programme::where(fn ($w) => $w->whereIn('club_id', $cIds)->orWhere(fn ($x) => $x->whereNull('club_id')->whereIn('association_id', $aIds)));
-                $props['programmes'] = $mine()->latest()->limit(5)->get(['id', 'title', 'status']);
-                $props['counts'] = [
-                    'proposals_pending' => Proposal::where(fn ($w) => $w->whereIn('association_id', $aIds)->orWhereIn('club_id', $cIds))->where('status', 'submitted')->count(),
-                    'programmes' => $mine()->count(), 'groups' => count($aIds) + count($cIds),
-                    'join_requests' => \App\Models\AssociationMembership::whereIn('association_id', $aIds)->where('status', 'pending')->count() + \App\Models\ClubMembership::whereIn('club_id', $cIds)->where('status', 'pending')->count(),
-                ];
-                $props['dues'] = $payments->duesFor($u);
-                $props['meetings'] = GroupService::upcomingMeetings($u);
+                $groups = GroupService::managedGroups($u);
+                $props['groups'] = $groups->map(fn ($g) => $this->groupCard($g, true))->values();
+                $props['programmes'] = $this->programmeRows($this->groupProgrammes($groups)->latest()->limit(8));
                 $props['attendanceToday'] = GroupService::attendanceToday($u);
-                $props['canStartClub'] = $aIds !== [];
-                $props['me']['leads'] = collect(GroupService::managedGroups($u))->pluck('name')->all();
+                $props['canStartClub'] = $u->executiveAssociationIds() !== [];
+                $props['canCreate'] = $u->can('create', Programme::class);
+                $props['dues'] = $payments->duesFor($u);
                 break;
             case Role::Coordinator:
-                $mine = Programme::where('coordinator_id', $u->id);
-                $props['programmes'] = (clone $mine)->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])])->latest()->limit(8)->get(['id', 'title', 'status']);
-                $props['next'] = $this->nextSession($u);
+                $props['programmes'] = $this->programmeRows(Programme::where('coordinator_id', $u->id)->latest()->limit(12));
+                $props['groups'] = GroupService::managedGroups($u)->map(fn ($g) => $this->groupCard($g, true))->values();
                 $props['attendanceToday'] = GroupService::attendanceToday($u);
-                $props['counts'] = ['programmes' => (clone $mine)->count(), 'participants' => Registration::whereIn('programme_id', (clone $mine)->select('id'))->where('status', 'confirmed')->count()];
+                $props['canCreate'] = $u->can('create', Programme::class);
                 break;
             case Role::Admin:
-                $props['counts'] = ['students' => User::where('role', Role::Student)->count(), 'programmes' => Programme::count(), 'pending_proposals' => Proposal::where('status', 'submitted')->count(), 'pending_groups' => \App\Models\Club::where('status', 'pending')->count(), 'open_requests' => StudentRequest::where('status', 'open')->count()];
-                $props['proposals'] = Proposal::with('association:id,name')->where('status', 'submitted')->latest()->limit(4)->get()->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'meta' => $p->association->name]);
-                $props['requests'] = StudentRequest::with('user:id,name')->where('status', 'open')->latest()->limit(4)->get()->map(fn ($r) => ['id' => $r->id, 'title' => $r->subject, 'meta' => $r->user->name.' · '.ucfirst($r->type)]);
+                $props['totals'] = [
+                    'associations' => Association::where('status', 'active')->count(),
+                    'clubs' => \App\Models\Club::where('status', 'active')->count(),
+                    'open' => Programme::where('status', 'open')->count(),
+                    'joined' => AssociationMembership::where('status', 'active')->count() + ClubMembership::where('status', 'active')->count()
+                        + Registration::where('status', 'confirmed')->count(),
+                ];
+                $props['waiting'] = [
+                    'clubs' => \App\Models\Club::where('status', 'pending')->latest()->limit(5)->get(['id', 'name', 'created_at'])
+                        ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'when' => $c->created_at->diffForHumans()]),
+                    'proposals' => Proposal::with('association:id,name')->where('status', 'submitted')->latest()->limit(5)->get()
+                        ->map(fn ($p) => ['id' => $p->id, 'name' => $p->title, 'by' => $p->association?->name, 'when' => $p->created_at->diffForHumans()]),
+                    'requests' => StudentRequest::whereIn('status', ['open', 'in_review'])->count(),
+                ];
+                $props['programmes'] = $this->programmeRows(Programme::query()->orderByRaw("status = 'open' desc")->latest()->limit(8));
+                $props['associations'] = Association::where('status', 'active')->withCount(['memberships as members_count' => fn ($m) => $m->where('status', 'active'), 'clubs'])
+                    ->orderByDesc('members_count')->orderBy('name')->limit(8)->get()
+                    ->map(fn ($a) => $this->groupCard($a) + ['clubs' => $a->clubs_count]);
                 break;
         }
 
         return Inertia::render('Dashboard', $props);
     }
 
-    private function nextSession(User $u): ?array
+    /** What a student can join: open programmes they are not in, plus associations and clubs. */
+    private function discover(User $u): array
     {
-        $ids = Registration::where('user_id', $u->id)->where('status', 'confirmed')->pluck('programme_id')->merge(Programme::where('coordinator_id', $u->id)->pluck('id'));
-        $s = ProgrammeSession::with('programme:id,title')->whereIn('programme_id', $ids)->where('starts_at', '>=', now())->orderBy('starts_at')->first();
-
-        return $s ? ['id' => $s->programme_id, 'title' => $s->programme->title.' · '.$s->title, 'when' => ($s->starts_at->isToday() ? 'Today' : $s->starts_at->format('D, j M')).', '.$s->starts_at->format('g:i A'), 'where' => $s->venue, 'programme' => $s->programme->title, 'session' => $s->title, 'date' => $s->starts_at->toDateString()] : null;
-    }
-
-    /** The person's latest in-app alerts, newest first. */
-    private function alerts(User $u): array
-    {
-        return $u->notifications()->latest()->limit(3)->get()->map(fn ($n) => [
-            'title' => $n->data['title'] ?? 'Alert', 'sub' => $n->data['body'] ?? '', 'url' => $n->data['url'] ?? '/notifications',
-            'when' => $this->shortDate($n->created_at), 'icon' => 'bell', 'fresh' => $n->read_at === null,
-        ])->all();
-    }
-
-    /** Recent administrative actions, in plain words. */
-    private function adminActivity(): array
-    {
-        $labels = [
-            'programme.created' => ['New programme created', 'grid'], 'programme.updated' => ['Programme updated', 'grid'],
-            'club.created' => ['Club created', 'users'], 'association.created' => ['Association created', 'users'],
-            'proposal.approved' => ['Proposal approved', 'file'], 'proposal.rejected' => ['Proposal not approved', 'file'],
-            'request.responded' => ['Request answered', 'chat'], 'invite.sent' => ['Invitation sent', 'mail'], 'invite.accepted' => ['Invitation accepted', 'mail'],
-            'user.created' => ['Account created', 'user'], 'user.updated' => ['Account updated', 'user'], 'coordinator.appointed' => ['Coordinator appointed', 'shield'],
-            'membership.saved' => ['Leadership updated', 'users'], 'membership.removed' => ['Member removed', 'users'],
-            'payment.success' => ['Payment received', 'wallet'],
+        $taken = Registration::where('user_id', $u->id)->whereIn('status', ['confirmed', 'pending_payment'])->pluck('programme_id');
+        $open = Programme::with('association:id,name', 'club:id,name')->where('status', 'open')->whereNotIn('id', $taken)
+            ->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])])
+            ->orderByRaw('starts_at is null')->orderBy('starts_at');
+        $mine = [
+            'associations' => AssociationMembership::where('user_id', $u->id)->pluck('status', 'association_id')->all(),
+            'clubs' => ClubMembership::where('user_id', $u->id)->pluck('status', 'club_id')->all(),
         ];
-        $suffix = ['status' => 'Group status changed', 'tools' => 'Club tools changed', 'leader_added' => 'Leader added', 'coordinator' => 'Coordinator assigned', 'meeting' => 'Meeting cancelled', 'leadership' => 'Leadership changed', 'updated' => 'Group details updated'];
+        // Groups the student already belongs to are listed under "You've joined", not here.
+        $in = fn (string $kind) => array_keys(array_filter($mine[$kind], fn ($st) => $st === 'active'));
+        $groups = fn ($q, string $kind) => $q->where('status', 'active')->whereNotIn('id', $in($kind))
+            ->withCount(['memberships as members_count' => fn ($m) => $m->where('status', 'active')])
+            ->orderByDesc('members_count')->orderBy('name')->limit(6)->get()
+            ->map(fn ($g) => $this->groupCard($g) + ['mine' => $mine[$kind][$g->id] ?? null]);
 
-        return AuditLog::latest('created_at')->latest('id')->limit(4)->get()->map(function ($l) use ($labels, $suffix) {
-            $end = substr(strrchr($l->action, '.') ?: '', 1);
-            [$title, $icon] = $labels[$l->action] ?? [$suffix[$end] ?? ucfirst(str_replace(['.', '_'], ' ', $l->action)), 'users'];
-            $s = $l->safeSubject();
-            if ($s instanceof \App\Models\Payment) {
-                $s = $s->programme;
-            }
-            $name = $s?->title ?? $s?->name ?? $s?->subject ?? ($l->meta['email'] ?? null) ?? $s?->email;
-
-            return ['title' => $title, 'sub' => $name ?? '', 'url' => '/admin/audit', 'when' => $this->shortDate($l->created_at), 'icon' => $icon, 'fresh' => false];
-        })->all();
+        return [
+            'open' => (clone $open)->limit(10)->get()->map(fn ($p) => $this->programmeCard($p)),
+            'openCount' => (clone $open)->count(),
+            'associations' => $groups(Association::query(), 'associations'),
+            'associationCount' => Association::where('status', 'active')->whereNotIn('id', $in('associations'))->count(),
+            'clubs' => $groups(\App\Models\Club::with('association:id,name'), 'clubs'),
+            'clubCount' => \App\Models\Club::where('status', 'active')->whereNotIn('id', $in('clubs'))->count(),
+        ];
     }
 
-    private function shortDate($at): string
+    /** Everything the student has joined: programmes and groups. */
+    private function joined(User $u): array
     {
-        return $at->isToday() ? 'Today' : ($at->isYesterday() ? 'Yesterday' : $at->format($at->isCurrentYear() ? 'j M' : 'j M Y'));
+        $programmes = Registration::with('programme.association:id,name', 'programme.club:id,name')->where('user_id', $u->id)->whereIn('status', ['confirmed', 'pending_payment'])->latest()->get()
+            ->filter(fn ($r) => $r->programme)->map(fn ($r) => [
+                'href' => "/programmes/{$r->programme_id}", 'name' => $r->programme->title, 'logo' => null, 'kind' => 'Programme',
+                'sub' => ($r->programme->club ?? $r->programme->association)?->name, 'status' => $r->status === 'confirmed' ? 'Registered' : 'Payment needed',
+            ]);
+        $groups = GroupService::memberships($u)->map(fn ($p) => [
+            'href' => '/groups/'.($p[0] instanceof \App\Models\Club ? 'clubs' : 'associations').'/'.$p[0]->id, 'name' => $p[0]->name, 'logo' => $p[0]->logoUrl(),
+            'kind' => $p[0] instanceof \App\Models\Club ? 'Club' : 'Association', 'sub' => $p[1]->is_executive ? $p[1]->position : ($p[1]->level?->name ?? null),
+            'status' => $p[1]->is_executive ? 'Leader' : 'Member',
+        ]);
+
+        return $groups->concat($programmes)->values()->all();
     }
 
-    private function news(User $u)
+    /** Joins that are not finished yet: unpaid places and requests waiting for leaders. */
+    private function finish(User $u, PaymentService $payments): array
     {
-        return Announcement::visibleTo($u)->with('author:id,name')->latest()->limit(3)->get()->map(fn ($a) => ['id' => $a->id, 'title' => $a->title, 'meta' => $a->author->name.' · '.$a->created_at->diffForHumans()]);
+        $unpaid = collect($payments->duesFor($u))->map(fn ($d) => ['href' => $d['href'], 'text' => $d['text'], 'action' => 'Pay']);
+        $waiting = $u->memberships()->where('status', 'pending')->with('association:id,name')->get()
+            ->map(fn ($m) => ['href' => "/groups/associations/{$m->association_id}", 'text' => "Request to join {$m->association?->name} sent. Waiting for its leaders.", 'action' => null])
+            ->concat($u->clubMemberships()->where('status', 'pending')->with('club:id,name')->get()
+                ->map(fn ($m) => ['href' => "/groups/clubs/{$m->club_id}", 'text' => "Request to join {$m->club?->name} sent. Waiting for its leaders.", 'action' => null]));
+
+        return $unpaid->concat($waiting)->values()->all();
+    }
+
+    private function programmeCard(Programme $p): array
+    {
+        return [
+            'id' => $p->id, 'title' => $p->title, 'by' => ($p->club ?? $p->association)?->name ?? 'Student Affairs',
+            'when' => $p->starts_at?->format('D j M'), 'fee_kobo' => $p->fee_kobo, 'billing_period' => $p->billing_period,
+            'banner' => $p->banner_file_id ? "/files/{$p->banner_file_id}" : null,
+            'spots_left' => $p->capacity !== null ? max(0, $p->capacity - ($p->taken ?? 0)) : null,
+        ];
+    }
+
+    /** Programmes with how many have registered, for the people who run them. */
+    private function programmeRows($query): array
+    {
+        return $query->with('association:id,name', 'club:id,name')
+            ->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])])
+            ->get()->map(fn ($p) => [
+                'id' => $p->id, 'title' => $p->title, 'status' => $p->status, 'by' => ($p->club ?? $p->association)?->name ?? 'Student Affairs',
+                'when' => $p->starts_at?->format('D j M'), 'taken' => $p->taken, 'capacity' => $p->capacity,
+            ])->all();
+    }
+
+    private function groupProgrammes($groups)
+    {
+        $aIds = $groups->filter(fn ($g) => $g instanceof Association)->pluck('id');
+        $cIds = $groups->filter(fn ($g) => $g instanceof \App\Models\Club)->pluck('id');
+
+        return Programme::where(fn ($w) => $w->whereIn('club_id', $cIds)->orWhere(fn ($x) => $x->whereNull('club_id')->whereIn('association_id', $aIds)));
+    }
+
+    /** An association or club as the home screen shows it. */
+    private function groupCard($g, bool $manage = false): array
+    {
+        $isClub = $g instanceof \App\Models\Club;
+        $kind = $isClub ? 'clubs' : 'associations';
+
+        return [
+            'id' => $g->id, 'kind' => $kind, 'href' => "/groups/{$kind}/{$g->id}", 'name' => $g->name, 'logo' => $g->logoUrl(),
+            'label' => $isClub ? (\App\Models\Club::CATEGORIES[$g->category] ?? 'Club') : (Association::TYPES[$g->type] ?? 'Association'),
+            'parent' => $isClub ? $g->association?->name : null,
+            'members' => $g->members_count ?? GroupService::memberCount($g),
+        ] + ($manage ? ['pending' => $g->memberships()->where('status', 'pending')->count(), 'status' => $g->status] : []);
     }
 }
