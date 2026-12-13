@@ -452,18 +452,6 @@ function CoordinatorHome({ p }) {
 
 /* ---------- Student Affairs ---------- */
 
-/** The record at a glance: one line, not a row of cards. */
-function Glance({ t }) {
-    const items = [[t.associations, 'associations', '/admin/groups'], [t.clubs, 'clubs', '/admin/groups'], [t.open, 'programmes open', '/programmes'], [t.joined, 'places taken', '/admin/reports']];
-    return (
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[14.5px] text-zinc-600">
-            {items.map(([n, label, href]) => (
-                <Link key={label} href={href} className="whitespace-nowrap"><b className="font-semibold tabular-nums text-zinc-900">{n}</b> {label}</Link>
-            ))}
-        </p>
-    );
-}
-
 /** Round icon shortcuts for the office's everyday jobs. */
 function OfficeIcons() {
     const items = [['Announce', '/announcements/create', 'megaphone'], ['New programme', '/programmes/create', 'plus'], ['Clubs', '/admin/groups', 'users'], ['People', '/admin/users', 'user'], ['Invite', '/admin/invitations', 'mail'], ['Reports', '/admin/reports', 'chart']];
@@ -521,8 +509,7 @@ function AdminHome({ p }) {
     const n = waiting.length;
     return (
         <>
-            <Title>{n ? <>{n} {n === 1 ? 'thing needs' : 'things need'} you</> : 'All clear'}</Title>
-            <Glance t={p.totals} />
+            <Title>What would you like to do?</Title>
             <OfficeIcons />
 
             {n > 0 && (
