@@ -70,6 +70,18 @@ class QuranTest extends TestCase
         $this->assertSame([[112, 1, 4], [113, 1, 5], [114, 1, 6]], $pages[603][1]);
     }
 
+    public function test_a_clubs_set_up_offers_only_the_tools_for_its_kind(): void
+    {
+        $club = fn (string $category, array $tools = []) => (new \App\Models\Club)->forceFill(['category' => $category, 'tools' => $tools]);
+
+        $this->assertSame(['meetings', 'attendance', 'details', 'questions'], $club('tech')->offeredTools());
+        // A tool already switched on stays visible, so nothing is stranded.
+        $this->assertContains('levels', $club('tech', ['levels'])->offeredTools());
+        $this->assertNotContains('quran', $club('tech', ['levels'])->offeredTools());
+        $this->assertContains('quran', $club('academic')->offeredTools());
+        $this->assertContains('quran', $club('general')->offeredTools());
+    }
+
     public function test_every_reciter_has_a_size_estimate_and_the_offline_page_is_public(): void
     {
         foreach (config('quran.audio.reciters') as $r) {

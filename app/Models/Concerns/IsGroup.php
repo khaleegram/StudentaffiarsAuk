@@ -20,6 +20,21 @@ trait IsGroup
         'quran' => ['Quran progress', 'Follow each member through the Quran, week by week.'],
     ];
 
+    /** The tools this group is offered: associations get all of them, a club gets those set for its kind in config/groups.php. */
+    public function offeredTools(): array
+    {
+        $all = array_keys(static::TOOLS);
+        if (! $this instanceof \App\Models\Club) {
+            return $all;
+        }
+        $allowed = config('groups.club_tools.'.$this->category);
+        if ($allowed === null) {
+            return $all;
+        }
+
+        return array_values(array_filter($all, fn ($t) => in_array($t, $allowed, true) || $this->hasTool($t)));
+    }
+
     public function hasTool(string $tool): bool
     {
         return in_array($tool, $this->tools ?? [], true);

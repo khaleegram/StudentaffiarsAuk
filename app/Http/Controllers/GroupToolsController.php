@@ -39,7 +39,7 @@ class GroupToolsController extends Controller
 
         return Inertia::render('Groups/Tools', [
             'kind' => $kind, 'group' => $this->head($g, $kind),
-            'tools' => collect($g::TOOLS)->map(fn ($t, $key) => [
+            'tools' => collect($g::TOOLS)->only($g->offeredTools())->map(fn ($t, $key) => [
                 'key' => $key, 'title' => $t[0], 'hint' => $t[1], 'on' => in_array($key, $on, true),
                 'count' => match ($key) {
                     'levels' => $g->levels()->count(), 'meetings' => $g->schedules()->count(), 'details' => $g->details()->count(), 'questions' => $g->questions()->count(), default => null,
@@ -51,7 +51,7 @@ class GroupToolsController extends Controller
     public function toggle(Request $request, string $kind, int $id)
     {
         $g = $this->managed($request, $kind, $id);
-        $data = $request->validate(['tool' => ['required', Rule::in(array_keys($g::TOOLS))], 'on' => 'required|boolean']);
+        $data = $request->validate(['tool' => ['required', Rule::in($g->offeredTools())], 'on' => 'required|boolean']);
         $tools = collect($g->tools ?? []);
         if ($data['on']) {
             $tools->push($data['tool']);
