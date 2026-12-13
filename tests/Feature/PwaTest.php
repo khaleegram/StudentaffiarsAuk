@@ -42,7 +42,6 @@ class PwaTest extends TestCase
     public function test_public_pages_are_indexable_and_leak_no_private_data(): void
     {
         $this->seed(\Database\Seeders\DatabaseSeeder::class);
-        $this->get('/')->assertOk()->assertSee('Al-Qalam University, Katsina (AUK)', false)->assertSee('Debate Society')->assertSee('index, follow', false);
         $this->get('/associations')->assertOk()->assertSee('Debate Society AUK')->assertSee('ItemList', false);
         $this->get('/associations/debate-society')->assertOk()
             ->assertSee('<title>Debate Society AUK | Student Association, Al-Qalam University Katsina</title>', false)

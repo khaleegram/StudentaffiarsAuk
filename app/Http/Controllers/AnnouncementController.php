@@ -13,7 +13,7 @@ class AnnouncementController extends Controller
 {
     public function index(Request $request)
     {
-        $u = $request->user();
+        $u = $this->viewer($request);
         $rows = Announcement::visibleTo($u)->with('author:id,name', 'programme:id,title', 'association:id,name', 'club:id,name')->latest()->paginate(15)
             ->through(fn ($a) => $this->row($a));
 
@@ -33,7 +33,7 @@ class AnnouncementController extends Controller
 
     public function show(Request $request, int $id)
     {
-        $a = Announcement::visibleTo($request->user())->with('author:id,name', 'programme:id,title', 'association:id,name', 'club:id,name')->findOrFail($id);
+        $a = Announcement::visibleTo($this->viewer($request))->with('author:id,name', 'programme:id,title', 'association:id,name', 'club:id,name')->findOrFail($id);
 
         return Inertia::render('Announcements/Show', ['announcement' => $this->row($a)]);
     }

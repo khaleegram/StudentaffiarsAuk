@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Glyph from '../../Components/Glyph';
 import { KindIcons, UnderTabs } from '../../Components/pickers';
@@ -46,6 +46,7 @@ export function ClubRow({ g }) {
 }
 
 export default function Index({ tab, q, filter, items, filters, canCreateClub }) {
+    const { auth } = usePage().props;
     const [term, setTerm] = useState(q);
     const go = (extra = {}) => router.get('/groups', { tab, q: term, filter, ...extra }, { preserveState: true, replace: true });
     const assoc = items.data.filter((g) => g.kind === 'associations');
@@ -58,7 +59,7 @@ export default function Index({ tab, q, filter, items, filters, canCreateClub })
                     <h1 className="text-[25px] font-semibold leading-tight tracking-[-0.02em] text-zinc-900">Clubs and associations</h1>
                     <p className="mt-1 text-[14px] text-zinc-600">Find your people at AUK.</p>
                 </div>
-                <Link href="/my-groups" className="shrink-0 rounded-xl px-3.5 py-2 text-[13.5px] font-medium text-brand-700 ring-1 ring-zinc-300">Mine</Link>
+                {auth.user && <Link href="/my-groups" className="shrink-0 rounded-xl px-3.5 py-2 text-[13.5px] font-medium text-brand-700 ring-1 ring-zinc-300">Mine</Link>}
             </div>
             <UnderTabs items={[['all', 'All'], ['associations', 'Associations'], ['clubs', 'Clubs']]} value={tab} onChange={(v) => router.get('/groups', { tab: v }, { replace: true })} />
             <form onSubmit={(e) => { e.preventDefault(); go(); }} className="relative mt-3">

@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Avatar, Badge, Button, Card, Empty, Icon, List, PageTitle, Row, Section } from '../../Components/ui';
 import LevelCards from './LevelCards';
@@ -6,6 +6,7 @@ import LevelCards from './LevelCards';
 const base = (kind, id) => `/groups/${kind}/${id}`;
 
 export default function Show({ kind, group: g, leaders, clubs, programmes, mine, canManage, canLead, tools, info, needsJoinForm, attendance }) {
+    const { auth } = usePage().props;
     const [changing, setChanging] = useState(false);
     const isClub = kind === 'clubs';
     const join = () => router.post(`${base(kind, g.id)}/join`, {}, { preserveScroll: true });
@@ -30,7 +31,8 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                         <Badge tone="gray">{g.members} member{g.members === 1 ? '' : 's'}</Badge>
                     </div>
                     <div className="mt-5">
-                        {g.status === 'active' && !mine && (g.join_policy === 'invite' ? <p className="text-sm font-semibold text-gray-500">Joining is by invitation only.</p> : (needsJoinForm ? <Button href={`${base(kind, g.id)}/join`} className="w-full">Join</Button> : <Button onClick={join} className="w-full">Join now</Button>))}
+                        {g.status === 'active' && !mine && !auth.user && (g.join_policy === 'invite' ? <p className="text-sm font-semibold text-gray-500">Joining is by invitation only.</p> : <div className="space-y-2"><Button href="/register" className="w-full">Create account to join</Button><p className="text-center text-[13px] text-zinc-500">Already have one? <Link href="/login" className="font-semibold text-brand-700">Sign in</Link></p></div>)}
+                        {g.status === 'active' && !mine && auth.user && (g.join_policy === 'invite' ? <p className="text-sm font-semibold text-gray-500">Joining is by invitation only.</p> : (needsJoinForm ? <Button href={`${base(kind, g.id)}/join`} className="w-full">Join</Button> : <Button onClick={join} className="w-full">Join now</Button>))}
                         {mine?.status === 'pending' && <div className="space-y-2"><Badge tone="amber">Request sent. Waiting for the leaders.</Badge><div><button onClick={leave} className="min-h-10 text-sm font-semibold text-gray-500">Cancel request</button></div></div>}
                         {mine?.status === 'active' && <div className="space-y-1"><Badge tone="emerald">{mine.executive ? `You lead this group · ${mine.position}` : 'You are a member'}</Badge>{mine.level && <div className="pt-1 text-lg font-bold text-gray-900">{info.level_label}: {mine.level}</div>}{attendance && <div className="text-sm font-semibold text-gray-600">You came {attendance.came} of the last {attendance.of} meetings</div>}<div><button onClick={leave} className="min-h-10 text-sm font-semibold text-gray-500">Leave group</button></div></div>}
                     </div>

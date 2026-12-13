@@ -15,10 +15,10 @@ class ProgrammeController extends Controller
 {
     public function index(Request $request)
     {
-        $u = $request->user();
+        $u = $this->viewer($request);
         $q = Programme::query()->with('association:id,name', 'club:id,name')->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])]);
 
-        $scope = $request->query('scope', 'all');
+        $scope = $u->exists ? $request->query('scope', 'all') : 'all';
         if ($scope === 'mine') {
             $q->where(fn ($w) => $w->whereHas('registrations', fn ($r) => $r->where('user_id', $u->id))->orWhere('coordinator_id', $u->id)
                 ->orWhere(fn ($g) => $g->whereNull('club_id')->whereIn('association_id', $u->executiveAssociationIds()))->orWhereIn('club_id', $u->executiveClubIds()));
@@ -52,8 +52,8 @@ class ProgrammeController extends Controller
 
     public function show(Request $request, Programme $programme)
     {
-        $this->authorize('view', $programme);
-        $u = $request->user();
+        $u = $this->viewer($request);
+        abort_unless($this->viewerCan($request, 'view', $programme), 403);
         $programme->load(['association:id,name', 'club:id,name', 'coordinator:id,name', 'sessions']);
         $reg = Registration::where('programme_id', $programme->id)->where('user_id', $u->id)->first();
         $period = PaymentService::currentPeriod($programme);

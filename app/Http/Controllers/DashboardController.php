@@ -12,6 +12,11 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request, PaymentService $payments)
     {
+        if (! $request->user()) {
+            $guest = $this->viewer($request);
+
+            return Inertia::render('Dashboard', ['role' => 'guest'] + $this->discover($guest) + ['joined' => [], 'finish' => [], 'dues' => []]);
+        }
         $u = $request->user();
         $props = ['role' => $u->role->value];
 

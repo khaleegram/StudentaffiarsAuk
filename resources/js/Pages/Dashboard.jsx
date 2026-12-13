@@ -128,8 +128,8 @@ function Poster({ p }) {
 }
 
 /** Shortcuts: small icons with a label, nothing more. */
-function Shortcuts() {
-    const items = [['Programmes', '/programmes', 'grid'], ['Clubs', '/groups?tab=clubs', 'users'], ['Associations', '/groups?tab=associations', 'flag'], ['My groups', '/my-groups', 'check']];
+function Shortcuts({ guest }) {
+    const items = [['Programmes', '/programmes', 'grid'], ['Clubs', '/groups?tab=clubs', 'users'], ['Associations', '/groups?tab=associations', 'flag'], guest ? ['News', '/announcements', 'megaphone'] : ['My groups', '/my-groups', 'check']];
     return (
         <nav aria-label="Shortcuts" className="mt-6 grid grid-cols-4 gap-1">
             {items.map(([label, href, icon]) => (
@@ -267,12 +267,12 @@ function Joined({ items }) {
 
 /* ---------- Student ---------- */
 
-function StudentHome({ p }) {
+function StudentHome({ p, guest }) {
     return (
         <>
-            <Title>What would you like to join?</Title>
-            <Shortcuts />
-            <Finish items={p.finish} />
+            {guest ? <GuestWelcome /> : <Title>What would you like to join?</Title>}
+            <Shortcuts guest={guest} />
+            {!guest && <Finish items={p.finish} />}
 
             <Section title="Open for registration" more={p.openCount > 0 && { href: '/programmes', label: `See all ${p.openCount}` }}>
                 {p.open.length
@@ -282,9 +282,35 @@ function StudentHome({ p }) {
 
             <Associations items={p.associations} types={p.associationTypes} count={p.associationCount} />
             <Clubs items={p.clubs} kinds={p.clubKinds} count={p.clubCount} />
-            <Joined items={p.joined} />
-            <Setup />
+            {!guest && <Joined items={p.joined} />}
+            {!guest && <Setup />}
+            {guest && <GuestJoin />}
         </>
+    );
+}
+
+/** A visitor: they can look at everything, and make an account when they want to join. */
+function GuestWelcome() {
+    return (
+        <div className="mt-5">
+            <div className="text-[13px] text-zinc-500">Al-Qalam University, Katsina</div>
+            <h1 className="mt-0.5 text-[26px] font-bold leading-tight tracking-tight text-zinc-900">Programmes, clubs and associations</h1>
+            <p className="mt-1.5 text-[14.5px] text-zinc-600">See what is happening at AUK. Make an account when you are ready to join.</p>
+            <div className="mt-4 flex gap-2.5">
+                <Link href="/register" className="flex min-h-12 flex-1 items-center justify-center rounded-xl bg-brand-700 px-4 text-[15px] font-semibold text-white active:bg-brand-800">Create account</Link>
+                <Link href="/login" className="flex min-h-12 items-center justify-center rounded-xl bg-white px-5 text-[15px] font-semibold text-brand-800 ring-1 ring-zinc-300 active:bg-zinc-50">Sign in</Link>
+            </div>
+        </div>
+    );
+}
+
+function GuestJoin() {
+    return (
+        <div className="panel mt-8 p-4 text-center">
+            <div className="text-[16px] font-semibold text-zinc-900">Ready to join something?</div>
+            <p className="mt-1 text-[13.5px] text-zinc-500">It takes less than a minute to make an account.</p>
+            <Link href="/register" className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-brand-700 text-[15px] font-semibold text-white active:bg-brand-800">Create account</Link>
+        </div>
     );
 }
 
@@ -514,6 +540,7 @@ export default function Dashboard(props) {
             <Head title="Home" />
             <div className="mt-5 empty:hidden"><Flash /></div>
             {props.role === 'student' && <StudentHome p={props} />}
+            {props.role === 'guest' && <StudentHome p={props} guest />}
             {props.role === 'leader' && <LeaderHome p={props} />}
             {props.role === 'coordinator' && <CoordinatorHome p={props} />}
             {props.role === 'admin' && <AdminHome p={props} />}

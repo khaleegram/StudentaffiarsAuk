@@ -4,7 +4,7 @@ use App\Http\Controllers\{AdminController, AdminChatController, ChatController, 
 use Illuminate\Support\Facades\Route;
 
 // Public, indexable pages (server-rendered): landing, clubs/associations directory, one page per association.
-Route::get('/', [PublicController::class, 'home']);
+Route::get('/', fn () => redirect('/dashboard'));
 Route::get('/associations', [PublicController::class, 'associations']);
 Route::get('/associations/{slug}', [PublicController::class, 'association']);
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap']);
@@ -28,19 +28,26 @@ Route::post('/webhooks/paystack', [PaymentController::class, 'webhook'])->middle
 // Public files (banners, logos) are open; private files are authorised inside the controller.
 Route::get('/files/{file}', [FileController::class, 'show'])->name('files.show');
 
+// Anyone can look around: the home page, programmes, clubs and associations, and public news.
+// Joining, paying, asking for help and chatting need an account (the routes below).
+Route::get('/dashboard', DashboardController::class)->name('dashboard');
+Route::get('/programmes', [ProgrammeController::class, 'index']);
+Route::get('/programmes/{programme}', [ProgrammeController::class, 'show'])->whereNumber('programme');
+Route::get('/groups', [GroupController::class, 'index']);
+Route::get('/groups/{kind}/{id}', [GroupController::class, 'show'])->where(['kind' => 'associations|clubs', 'id' => '[0-9]+']);
+Route::get('/announcements', [AnnouncementController::class, 'index']);
+Route::get('/announcements/{id}', [AnnouncementController::class, 'show'])->whereNumber('id');
+
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy']);
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::put('/profile', [ProfileController::class, 'update']);
     Route::put('/profile/password', [ProfileController::class, 'password'])->middleware('throttle:6,1');
 
     // Programmes
-    Route::get('/programmes', [ProgrammeController::class, 'index']);
     Route::get('/programmes/create', [ProgrammeController::class, 'create']);
     Route::post('/programmes', [ProgrammeController::class, 'store']);
-    Route::get('/programmes/{programme}', [ProgrammeController::class, 'show']);
     Route::get('/programmes/{programme}/edit', [ProgrammeController::class, 'edit']);
     Route::post('/programmes/{programme}', [ProgrammeController::class, 'update']); // POST: multipart (banner) cannot use PUT
     Route::post('/programmes/{programme}/register', [ProgrammeController::class, 'register'])->middleware('throttle:20,1');
@@ -54,10 +61,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/schedule', ScheduleController::class);
 
     // Announcements & notifications
-    Route::get('/announcements', [AnnouncementController::class, 'index']);
     Route::get('/announcements/create', [AnnouncementController::class, 'create']);
     Route::post('/announcements', [AnnouncementController::class, 'store'])->middleware('throttle:20,1');
-    Route::get('/announcements/{id}', [AnnouncementController::class, 'show']);
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
     Route::get('/notifications/{id}/open', [NotificationController::class, 'read']);
@@ -79,12 +84,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/proposals/{proposal}/review', [ProposalController::class, 'review'])->middleware('role:admin');
 
     // Associations and clubs
-    Route::get('/groups', [GroupController::class, 'index']);
     Route::get('/my-groups', [GroupManageController::class, 'mine']);
     Route::get('/clubs/new', [GroupManageController::class, 'createClub']);
     Route::post('/clubs', [GroupManageController::class, 'storeClub'])->middleware('throttle:10,1');
     Route::prefix('groups/{kind}/{id}')->where(['kind' => 'associations|clubs', 'id' => '[0-9]+'])->group(function () {
-        Route::get('/', [GroupController::class, 'show']);
         Route::get('/join', [GroupController::class, 'joinForm']);
         Route::post('/join', [GroupController::class, 'join'])->middleware('throttle:20,1');
         Route::post('/my-level', [GroupController::class, 'changeLevel']);

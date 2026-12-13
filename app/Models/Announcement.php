@@ -36,6 +36,9 @@ class Announcement extends Model
     /** Announcements this user may see. Admins see everything. */
     public function scopeVisibleTo(Builder $q, U $u): Builder
     {
+        if (! $u->exists) {   // a visitor who has not signed in: only what is meant for everyone
+            return $q->whereNull('programme_id')->whereNull('association_id')->whereNull('club_id')->where('audience', 'all');
+        }
         if ($u->isAdmin()) {
             return $q;
         }

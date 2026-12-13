@@ -32,7 +32,7 @@ class GroupController extends Controller
 
     public function index(Request $request)
     {
-        $u = $request->user();
+        $u = $this->viewer($request);
         $tab = in_array($request->query('tab'), ['associations', 'clubs'], true) ? $request->query('tab') : 'all';
         $q = trim((string) $request->query('q'));
         $filter = (string) $request->query('filter');
@@ -63,11 +63,11 @@ class GroupController extends Controller
 
     public function show(Request $request, string $kind, int $id)
     {
-        $u = $request->user();
+        $u = $this->viewer($request);
         $g = GroupService::resolve($kind, $id);
         $manage = $u->canManageGroup($g);
         // Groups still waiting for approval are only visible to their leaders, their creator and admins.
-        abort_unless($g->isActive() || $manage || $g->created_by === $u->id, 404);
+        abort_unless($g->isActive() || $manage || ($u->exists && $g->created_by === $u->id), 404);
 
         $membership = $g->memberships()->where('user_id', $u->id)->first();
         $programmeQ = Programme::whereIn('status', ['open', 'closed'])->where($kind === 'clubs' ? 'club_id' : 'association_id', $g->id)->orderBy('starts_at');

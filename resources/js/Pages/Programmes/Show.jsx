@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Card, Field, Icon, Input, Section, Textarea, feeLabel, naira } from '../../Components/ui';
 
@@ -20,6 +20,7 @@ function Fact({ icon, label, children }) {
 
 /** What the person can do right now, as one primary action pinned above the tab bar. */
 function ActionBar({ p, registration, canRegister }) {
+    const { auth } = usePage().props;
     const [busy, setBusy] = useState(false);
     const free = p.fee_kobo === 0;
     const act = (fn) => { setBusy(true); fn({ onFinish: () => setBusy(false) }); };
@@ -39,7 +40,9 @@ function ActionBar({ p, registration, canRegister }) {
         left = <div className="text-[15px] font-semibold text-rose-600">This programme is full</div>;
     } else {
         left = <><div className="text-[12px] text-zinc-500">{free ? 'Entry' : p.billing_period === 'monthly' ? 'Per month' : 'Fee'}</div><div className="text-[17px] font-semibold text-zinc-900">{free ? 'Free' : naira(p.fee_kobo)}</div></>;
-        button = <button disabled={busy} onClick={() => act((o) => router.post(`/programmes/${p.id}/register`, {}, o))} className="h-12 flex-1 rounded-xl bg-brand-700 px-7 text-[15px] font-medium text-white active:bg-brand-800 disabled:opacity-60 sm:flex-none">Join this programme</button>;
+        button = auth.user
+            ? <button disabled={busy} onClick={() => act((o) => router.post(`/programmes/${p.id}/register`, {}, o))} className="h-12 flex-1 rounded-xl bg-brand-700 px-7 text-[15px] font-medium text-white active:bg-brand-800 disabled:opacity-60 sm:flex-none">Join this programme</button>
+            : <Link href="/register" className="flex h-12 flex-1 items-center justify-center rounded-xl bg-brand-700 px-5 text-[15px] font-medium text-white active:bg-brand-800 sm:flex-none">Create account to join</Link>;
     }
     return (
         <div className="fixed inset-x-0 bottom-[calc(3.7rem+env(safe-area-inset-bottom))] z-10 border-t border-zinc-200 bg-white">

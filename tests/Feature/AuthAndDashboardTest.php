@@ -14,7 +14,34 @@ class AuthAndDashboardTest extends TestCase
 
     public function test_guests_are_redirected_to_login(): void
     {
-        $this->get('/dashboard')->assertRedirect('/login');
+        foreach (['/requests', '/requests/new', '/profile', '/notifications', '/chat', '/my-groups'] as $url) {
+            $this->get($url)->assertRedirect('/login');
+        }
+        $this->post('/programmes/1/register')->assertRedirect('/login');
+        $this->post('/groups/clubs/1/join')->assertRedirect('/login');
+    }
+
+    public function test_visitors_can_look_around_without_an_account(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $club = \App\Models\Club::where('status', 'active')->first();
+        $programme = \App\Models\Programme::where('status', 'open')->first();
+
+        $this->get('/')->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertOk()->assertInertia(fn ($p) => $p->component('Dashboard')->where('role', 'guest')->has('open'));
+        $this->get('/programmes')->assertOk()->assertInertia(fn ($p) => $p->component('Programmes/Index'));
+        $this->get("/programmes/{$programme->id}")->assertOk()->assertInertia(fn ($p) => $p->component('Programmes/Show')->where('registration', null));
+        $this->get('/groups')->assertOk();
+        $this->get("/groups/clubs/{$club->id}")->assertOk()->assertInertia(fn ($p) => $p->component('Groups/Show')->where('mine', null)->where('canManage', false));
+        $this->get('/announcements')->assertOk();
+    }
+
+    public function test_after_signing_in_a_visitor_returns_to_what_they_were_reading(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $programme = \App\Models\Programme::where('status', 'open')->first();
+        $this->get("/programmes/{$programme->id}")->assertOk();
+        $this->post('/login', ['email' => 'student@example.test', 'password' => 'password'])->assertRedirect(url("/programmes/{$programme->id}"));
     }
 
     public static function roles(): array

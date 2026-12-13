@@ -6,6 +6,7 @@ import Glyph from '../Components/Glyph';
 import { claimPushDevice } from '../lib/pwa';
 
 const TABS = {
+    guest: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['News', '/announcements', 'megaphone'], ['Sign in', '/login', 'user']],
     student: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['Help', '/requests', 'chat'], ['Inbox', '/chat', 'inbox']],
     leader: [['Home', '/dashboard', 'home'], ['My groups', '/my-groups', 'users'], ['Programmes', '/programmes', 'grid'], ['Inbox', '/chat', 'inbox']],
     coordinator: [['Home', '/dashboard', 'home'], ['Programmes', '/programmes', 'grid'], ['Groups', '/groups', 'users'], ['Inbox', '/chat', 'inbox']],
@@ -40,7 +41,7 @@ function BottomNav() {
     const page = usePage();
     const { auth, unreadChats } = page.props;
     const unread = unreadChats || 0;
-    const tabs = TABS[auth.user?.role] ?? [];
+    const tabs = TABS[auth.user?.role ?? 'guest'] ?? [];
     const path = page.url.split('?')[0];
     const within = (h) => path === h || path.startsWith(h + '/');
     const active = (href) => (href === '/dashboard' ? path === href : within(href));
@@ -78,11 +79,20 @@ function AppBar({ wide, canGoBack }) {
                     <img src="/images/logo-128.png" alt="Al-Qalam University" className="h-8 w-8 shrink-0" />
                     <span className="min-w-0 truncate text-[14px] font-medium text-zinc-800">Student Affairs<span className="hidden text-zinc-500 lg:inline"> · Al-Qalam University, Katsina</span></span>
                 </Link>
-                <Link href="/notifications" aria-label={unreadNotifications ? `Alerts and news, ${unreadNotifications} unread` : 'Alerts and news'} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600">
-                    <Glyph name="bell" weight="regular" className="h-[18px] w-[18px]" />
-                    {unreadNotifications > 0 && <span className="absolute right-[7px] top-[7px] h-1.5 w-1.5 rounded-full bg-rose-500" />}
-                </Link>
-                <Link href="/profile" aria-label="My profile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-800 text-[12.5px] font-semibold text-white">{initials}</Link>
+                {auth.user ? (
+                    <>
+                    <Link href="/notifications" aria-label={unreadNotifications ? `Alerts and news, ${unreadNotifications} unread` : 'Alerts and news'} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600">
+                        <Glyph name="bell" weight="regular" className="h-[18px] w-[18px]" />
+                        {unreadNotifications > 0 && <span className="absolute right-[7px] top-[7px] h-1.5 w-1.5 rounded-full bg-rose-500" />}
+                    </Link>
+                    <Link href="/profile" aria-label="My profile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-800 text-[12.5px] font-semibold text-white">{initials}</Link>
+                    </>
+                ) : (
+                    <>
+                        <Link href="/login" className="flex h-9 items-center rounded-full px-3.5 text-[13.5px] font-semibold text-brand-800 ring-1 ring-zinc-300 active:bg-zinc-100">Sign in</Link>
+                        <Link href="/register" className="flex h-9 items-center rounded-full bg-brand-700 px-3.5 text-[13.5px] font-semibold text-white active:bg-brand-800">Join</Link>
+                    </>
+                )}
             </div>
         </header>
         {/* The bar is fixed, so this keeps the page from starting underneath it. */}
@@ -103,7 +113,7 @@ export default function AppLayout({ children }) {
     // A chat room fills the screen with its own header and message box.
     if (/^\/chat\/\d+/.test(path)) return <div className="min-h-screen bg-paper">{offline}{children}</div>;
 
-    const roots = ['/dashboard', ...(TABS[auth.user?.role] ?? []).map((t) => t[1])];
+    const roots = ['/dashboard', ...(TABS[auth.user?.role ?? 'guest'] ?? []).map((t) => t[1])];
     const wide = path === '/dashboard';
     return (
         <div className="min-h-screen bg-paper pb-24">
@@ -111,7 +121,7 @@ export default function AppLayout({ children }) {
             <AppBar wide={wide} canGoBack={!roots.includes(path)} />
             {wide ? children : (
                 <div className="mx-auto max-w-2xl px-4">
-                    {path === '/dashboard' && <><InstallBanner /><AlertsBanner /></>}
+                    {path === '/dashboard' && auth.user && <><InstallBanner /><AlertsBanner /></>}
                     <main className="py-4">
                         <Flash />
                         {children}

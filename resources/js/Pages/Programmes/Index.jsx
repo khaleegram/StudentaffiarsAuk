@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Glyph from '../../Components/Glyph';
 import { UnderTabs } from '../../Components/pickers';
@@ -39,6 +39,7 @@ function Poster({ p }) {
 }
 
 export default function Index({ programmes, filters, canCreate }) {
+    const { auth } = usePage().props;
     const [q, setQ] = useState(filters.q);
     const go = (extra = {}) => router.get('/programmes', { q, scope: filters.scope, ...extra }, { preserveState: true, replace: true });
     return (
@@ -55,7 +56,7 @@ export default function Index({ programmes, filters, canCreate }) {
                 <Glyph name="search" weight="regular" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-zinc-400" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search programmes" className="w-full rounded-xl border-0 bg-white py-3 pl-11 pr-4 text-[15px] outline-none ring-1 ring-zinc-300 focus:ring-2 focus:ring-brand-600" />
             </form>
-            <div className="mb-5 mt-3"><UnderTabs items={[['all', 'Open to join'], ['mine', 'My programmes']]} value={filters.scope} onChange={(v) => go({ scope: v })} /></div>
+            <div className="mb-5 mt-3">{auth.user && <UnderTabs items={[['all', 'Open to join'], ['mine', 'My programmes']]} value={filters.scope} onChange={(v) => go({ scope: v })} />}</div>
             {programmes.data.length
                 ? <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">{programmes.data.map((p) => <Poster key={p.id} p={p} />)}</div>
                 : <Empty icon="grid" title={filters.scope === 'mine' ? 'You have not joined a programme yet' : 'Nothing found'} hint={filters.scope === 'mine' ? 'Programmes you join will be listed here.' : 'Try a different word.'} action={filters.scope === 'mine' ? <Button href="/programmes">See what is open</Button> : null} />}
