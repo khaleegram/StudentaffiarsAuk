@@ -221,6 +221,7 @@ export const patterns = [
     [/^Welcome to (.+)!$/, (n) => `Barka da zuwa ${n}!`],
     [/^You are now in (.+)\.$/, (n) => `Yanzu kana cikin ${n}.`],
     [/^You joined (.+)\.$/, (n) => `Ka shiga ${n}.`],
+    [/^(\d+) of (\d+) meetings$/, (a, b) => `${a} cikin taruka ${b}`],
     [/^You came (\d+) of the last (\d+) meetings$/, (a, b) => `Ka halarta ${a} cikin taruka ${b} na ƙarshe`],
     [/^Every (\w+)(.*)$/, (d, rest) => `Kowace ${dayLong[d] || d}${rest.replace(/after (\w+)/, (m, p) => `bayan ${prayer[p] || p}`).replace(/about/, 'kusan')}`],
     [/^(Mondays|Tuesdays|Wednesdays|Thursdays|Fridays|Saturdays|Sundays), (.+)$/, (d, rest) => `${dayLongPl[d]}, ${rest}`],

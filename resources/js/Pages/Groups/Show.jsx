@@ -28,32 +28,35 @@ function MyPortion({ quran, url }) {
         );
     }
     const p = quran.portion;
+    const roundBtn = 'grid h-12 w-12 place-items-center rounded-full';
     return (
         <Section title="My Quran portion">
-            <div className="panel overflow-hidden">
-                {quran.finished || ! p ? (
-                    <div className="p-4"><div className="text-[17px] font-semibold text-zinc-900">Maa shaa Allah, you finished!</div><p className="mt-1 text-[14px] text-zinc-600">You reached the end of the Quran. Your ustaz will set your next place.</p></div>
-                ) : (
-                    <div className="flex items-center gap-3 p-4">
-                        <div className="min-w-0 flex-1">
-                            <div className="text-[12px] font-medium uppercase tracking-wide text-zinc-500">Next time you recite</div>
-                            <div className="mt-0.5 truncate text-[20px] font-semibold tracking-tight text-zinc-900">{p.label}</div>
-                            <div className="text-[13px] text-zinc-500">{`about ${Math.round(p.lines)} lines · going ${quran.direction === 'backward' ? 'backwards' : 'forwards'}`}</div>
-                        </div>
-                        <div className="flex shrink-0 flex-col gap-2">
-                            <button onClick={() => setListen(true)} className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-brand-700 px-4 text-[14px] font-semibold text-white active:bg-brand-800"><Glyph name="listen" weight="fill" className="h-4 w-4" />Listen</button>
-                            <Link href={`/quran?s=${p.surah}&from=${p.from}&to=${p.to}`} className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[14px] font-semibold text-brand-800 ring-1 ring-zinc-300 active:bg-zinc-50"><Icon name="book" className="h-4 w-4" />Read</Link>
+            {quran.finished || ! p ? (
+                <div><div className="text-[17px] font-semibold text-zinc-900">Maa shaa Allah, you finished!</div><p className="mt-1 text-[14px] text-zinc-600">You reached the end of the Quran. Your ustaz will set your next place.</p></div>
+            ) : (
+                <div className="flex items-center gap-4">
+                    <div className="min-w-0 flex-1 border-l-[3px] border-gold-400 pl-3.5">
+                        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-zinc-500">Next time you recite</div>
+                        <div className="mt-0.5 text-[24px] font-semibold leading-tight tracking-tight text-zinc-900">{p.label}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-zinc-500">
+                            <span aria-hidden="true">{quran.direction === 'backward' ? '←' : '→'}</span>
+                            <span>{`about ${Math.round(p.lines)} lines · going ${quran.direction === 'backward' ? 'backwards' : 'forwards'}`}</span>
                         </div>
                     </div>
-                )}
-                {quran.last && (
-                    <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/70 px-4 py-2.5 text-[13px] text-zinc-600">
-                        <span className="min-w-0 truncate">{`Last: ${quran.last.label}`}</span>
-                        <span className={`shrink-0 font-semibold ${quran.last.result === 'passed' ? 'text-brand-700' : quran.last.result === 'repeat' ? 'text-gold-700' : 'text-rose-600'}`}>{RESULT[quran.last.result] ?? quran.last.result}</span>
+                    <div className="flex shrink-0 gap-3">
+                        <button onClick={() => setListen(true)} className="flex flex-col items-center gap-1"><span className={`${roundBtn} bg-brand-700 text-white active:bg-brand-800`}><Glyph name="listen" weight="fill" className="h-5 w-5" /></span><span className="text-[12px] font-medium text-zinc-700">Listen</span></button>
+                        <Link href={`/quran?s=${p.surah}&from=${p.from}&to=${p.to}`} className="flex flex-col items-center gap-1"><span className={`${roundBtn} bg-white text-brand-700 ring-1 ring-zinc-300 active:bg-zinc-50`}><Icon name="book" className="h-5 w-5" /></span><span className="text-[12px] font-medium text-zinc-700">Read</span></Link>
                     </div>
-                )}
-                {quran.missed >= 2 && <div className="border-t border-amber-100 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900">{`You've missed ${quran.missed} meetings. Your place is kept; it only moves when you attend.`}</div>}
-            </div>
+                </div>
+            )}
+            {quran.last && (
+                <div className="mt-3.5 flex items-center gap-2 text-[13px] text-zinc-600">
+                    <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${quran.last.result === 'passed' ? 'bg-brand-600' : quran.last.result === 'repeat' ? 'bg-gold-500' : 'bg-rose-500'}`} />
+                    <span className="min-w-0 flex-1 truncate">{`Last: ${quran.last.label}`}</span>
+                    <span className={`shrink-0 font-semibold ${quran.last.result === 'passed' ? 'text-brand-700' : quran.last.result === 'repeat' ? 'text-gold-700' : 'text-rose-600'}`}>{RESULT[quran.last.result] ?? quran.last.result}</span>
+                </div>
+            )}
+            {quran.missed >= 2 && <p className="mt-2.5 text-[13px] text-amber-800">{`You've missed ${quran.missed} meetings. Your place is kept; it only moves when you attend.`}</p>}
             {listen && p && <QuranListen cfg={quranAudio} s={p.surah} from={p.from} to={p.to} onClose={() => setListen(false)} />}
         </Section>
     );
@@ -78,12 +81,12 @@ function Ladder({ levels, mineId, label }) {
             {levels.map((l, i) => {
                 const you = mineId === l.id;
                 return (
-                    <li key={l.id} className="relative flex gap-3.5 pb-3.5 last:pb-0">
+                    <li key={l.id} className="relative flex gap-3.5 pb-4 last:pb-0">
                         {i < levels.length - 1 && <span aria-hidden="true" className="absolute left-[17px] top-9 bottom-0 w-px bg-zinc-200" />}
                         <span className={`z-[1] grid h-9 w-9 shrink-0 place-items-center rounded-full text-[14px] font-semibold ${you ? 'bg-brand-700 text-white' : 'bg-white text-zinc-600 ring-1 ring-zinc-300'}`}>{you ? <Icon name="check" className="h-[18px] w-[18px]" /> : i + 1}</span>
-                        <div className={`min-w-0 flex-1 rounded-xl p-3.5 ${you ? 'bg-brand-50 ring-1 ring-brand-200' : 'panel'}`}>
+                        <div className="min-w-0 flex-1 pt-1">
                             <div className="flex items-baseline justify-between gap-2">
-                                <div className="text-[16px] font-semibold text-zinc-900">{l.name}</div>
+                                <div className={`text-[16px] font-semibold ${you ? 'text-brand-800' : 'text-zinc-900'}`}>{l.name}</div>
                                 {you && <span className="shrink-0 text-[12px] font-semibold text-brand-700">You are here</span>}
                             </div>
                             {l.portion && <div className="mt-0.5 text-[14.5px] text-zinc-700">{l.portion}</div>}
@@ -128,19 +131,23 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                     {g.status === 'active' && !mine && !auth.user && (g.join_policy === 'invite' ? <p className="text-center text-sm font-semibold text-zinc-500">Joining is by invitation only.</p> : <div className="space-y-2"><Button href="/register" className="w-full">Create account to join</Button><p className="text-center text-[13px] text-zinc-500">Already have one? <Link href="/login" className="font-semibold text-brand-700">Sign in</Link></p></div>)}
                     {g.status === 'active' && !mine && auth.user && (g.join_policy === 'invite' ? <p className="text-center text-sm font-semibold text-zinc-500">Joining is by invitation only.</p> : (needsJoinForm ? <Button href={`${base(kind, g.id)}/join`} className="w-full">Join</Button> : <Button onClick={join} className="w-full">Join now</Button>))}
                     {mine?.status === 'pending' && (
-                        <div className="panel flex items-center gap-3 p-3.5">
-                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700"><Icon name="clock" className="h-5 w-5" /></span>
+                        <div className="flex items-center gap-3 border-y border-zinc-200/80 py-3">
+                            <Icon name="clock" className="h-5 w-5 shrink-0 text-amber-600" />
                             <div className="min-w-0 flex-1 text-[14px] font-semibold text-zinc-900">Request sent. Waiting for the leaders.</div>
                             <button onClick={leave} className="min-h-10 shrink-0 text-[13px] font-semibold text-zinc-500">Cancel request</button>
                         </div>
                     )}
                     {mine?.status === 'active' && (
-                        <div className="panel flex items-center gap-3 p-3.5">
-                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700"><Icon name="check" className="h-5 w-5" /></span>
+                        <div className="flex items-center gap-3 border-y border-zinc-200/80 py-3">
+                            <Icon name="check" className="h-5 w-5 shrink-0 text-brand-600" />
                             <div className="min-w-0 flex-1">
-                                <div className="text-[14.5px] font-semibold text-zinc-900">{mine.executive ? `You lead this group · ${mine.position}` : 'You are a member'}</div>
-                                {mine.level && <div className="text-[13px] text-zinc-600">{info.level_label}: {mine.level}</div>}
-                                {attendance && <div className="text-[12.5px] text-zinc-500">You came {attendance.came} of the last {attendance.of} meetings</div>}
+                                <div className="text-[14.5px] font-semibold text-zinc-900">{mine.executive ? `You lead this group · ${mine.position}` : 'You are a member'}{mine.level ? <span className="font-normal text-zinc-500">{` · ${mine.level}`}</span> : null}</div>
+                                {attendance && attendance.of > 0 && (
+                                    <div className="mt-1 flex items-center gap-1" role="img" aria-label={`You came ${attendance.came} of the last ${attendance.of} meetings`}>
+                                        {Array.from({ length: attendance.of }, (_, n) => <span key={n} aria-hidden="true" className={`h-2 w-2 rounded-full ${n < attendance.came ? 'bg-brand-600' : 'bg-zinc-300'}`} />)}
+                                        <span className="ml-1.5 text-[12px] text-zinc-500">{`${attendance.came} of ${attendance.of} meetings`}</span>
+                                    </div>
+                                )}
                             </div>
                             <button onClick={leave} className="min-h-10 shrink-0 text-[13px] font-semibold text-zinc-500">Leave group</button>
                         </div>
@@ -171,17 +178,17 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
 
                 {info.schedules.length > 0 && (
                     <Section title="When we meet">
-                        <div className="space-y-2.5">
+                        <div className="divide-y divide-zinc-200/80">
                             {info.schedules.map((m) => (
-                                <div key={m.id} className="panel flex overflow-hidden">
-                                    <span aria-hidden="true" className="w-1.5 shrink-0 bg-gold-300" />
-                                    <div className="flex min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-3.5 pr-4">
-                                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold-50 text-gold-700 ring-1 ring-gold-200"><Icon name="calendar" className="h-5 w-5" /></span>
-                                        <div className="min-w-0">
-                                            <div className="text-[16px] font-semibold leading-snug text-zinc-900">{m.summary}</div>
-                                            <div className="text-[13px] text-zinc-500">{[m.title, m.venue, m.level].filter(Boolean).join(' · ')}</div>
-                                        </div>
+                                <div key={m.id} className="py-3.5 first:pt-1">
+                                    <div className="flex items-center justify-between" role="img" aria-label={m.summary}>
+                                        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, n) => {
+                                            const on = m.days.includes(n);
+                                            return <span key={n} aria-hidden="true" className={`grid h-9 w-9 place-items-center rounded-full text-[13px] font-semibold ${on ? 'bg-brand-700 text-white' : 'text-zinc-400'}`}>{d}</span>;
+                                        })}
                                     </div>
+                                    <div className="mt-3 text-[17px] font-semibold leading-snug tracking-tight text-zinc-900">{m.summary}</div>
+                                    {[m.title, m.venue, m.level].some(Boolean) && <div className="text-[13px] text-zinc-500">{[m.title, m.venue, m.level].filter(Boolean).join(' · ')}</div>}
                                 </div>
                             ))}
                         </div>
@@ -192,7 +199,7 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
 
                 {info.details.map((d) => (
                     <Section key={d.id} title={d.title}>
-                        <div className="rounded-xl border-l-4 border-gold-400 bg-gold-50/70 p-4 ring-1 ring-gold-100"><Clamp text={d.body} /></div>
+                        <div className="border-l-[3px] border-gold-400 pl-3.5"><Clamp text={d.body} /></div>
                     </Section>
                 ))}
 
@@ -211,7 +218,7 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                         <div className="grid grid-cols-3 gap-x-2 gap-y-5">
                             {leaders.map((l) => (
                                 <div key={l.id} className="flex flex-col items-center text-center">
-                                    <Avatar name={l.name} size="h-16 w-16" text="text-xl" />
+                                    <span className="grid h-16 w-16 place-items-center rounded-full bg-brand-50 text-xl font-semibold text-brand-800 ring-1 ring-brand-100">{l.name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'}</span>
                                     <div className="mt-2 text-[13.5px] font-semibold leading-tight text-zinc-900">{l.name}</div>
                                     <div className="text-[12px] leading-tight text-zinc-500">{l.position}</div>
                                 </div>
