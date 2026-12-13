@@ -4,6 +4,8 @@ import Glyph from '../../Components/Glyph';
 import { Button, Empty, PageTitle } from '../../Components/ui';
 import { post } from '../../lib/pwa';
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WORD = { present: 'Here', late: 'Late', excused: 'Excused', absent: 'Absent' };
 const DOT = { present: 'bg-brand-700 text-white', late: 'bg-gold-500 text-white', excused: 'bg-zinc-400 text-white', absent: 'bg-rose-600 text-white' };
 const TXT = { late: 'text-gold-700', excused: 'text-zinc-500', absent: 'text-rose-600' };
@@ -106,6 +108,7 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
     const shown = useMemo(() => (needle ? scoped.filter((r) => `${r.name} ${r.reg_no ?? ''}`.toLowerCase().includes(needle)) : scoped), [scoped, needle]);
     const here = scoped.filter((r) => ['present', 'late'].includes(marks[r.id])).length;
     const unmarked = shown.filter((r) => !marks[r.id]);
+    const showLevels = levels.length > 0 && !schedule.level_id;
     const go = (params) => router.get(`${base}/attendance`, { schedule: schedule.id, date, ...params });
     const cancelDay = (c) => router.post(`${base}/attendance/cancel`, { schedule_id: schedule.id, date, cancelled: c }, { preserveScroll: true });
     const sel = 'min-h-9 max-w-full truncate rounded-full border-0 bg-white py-0 pl-3 pr-8 text-[13px] font-semibold text-zinc-800 ring-1 ring-zinc-300';
@@ -123,16 +126,43 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
                 <a href={`${base}/list/print?schedule=${schedule.id}&date=${date}`} target="_blank" rel="noreferrer" aria-label="Print list" className="grid h-9 w-9 place-items-center rounded-full text-zinc-500"><Glyph name="file" className="h-5 w-5" /></a>
             </div>
 
-            <div className="no-scrollbar -mx-4 mt-2.5 flex items-center gap-2 overflow-x-auto px-4">
-                {dates.length > 1 && <select value={date} onChange={(e) => go({ date: e.target.value })} className={sel} aria-label="Day">{dates.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}</select>}
-                {schedules.length > 1 && <select value={schedule.id} onChange={(e) => go({ schedule: e.target.value, date: undefined })} className={sel} aria-label="Meeting">{schedules.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>}
-                {levels.length > 0 && !schedule.level_id && <select value={level} onChange={(e) => setLevel(e.target.value)} className={sel} aria-label="Level"><option value="all">All levels</option>{levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
-                {hasGender && (
-                    <div className="flex shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-300" role="group" aria-label="Brothers or sisters">
-                        {[['all', 'All'], ['male', 'Bro'], ['female', 'Sis']].map(([v, l]) => <button key={v} onClick={() => setGender(v)} aria-pressed={gender === v} className={`min-h-9 px-3 text-[13px] font-semibold ${gender === v ? 'bg-brand-700 text-white' : 'bg-white text-zinc-600'}`}>{l}</button>)}
-                    </div>
-                )}
-            </div>
+            {/* Which meeting day: a small calendar strip, newest first. */}
+            {(dates.length > 1 || schedules.length > 1) && (
+                <div className="no-scrollbar -mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4">
+                    {dates.length > 1 && dates.map((d) => {
+                        const on = d.value === date;
+                        const dt = new Date(`${d.value}T12:00:00`);
+                        return (
+                            <button key={d.value} onClick={() => !on && go({ date: d.value })} aria-pressed={on} aria-label={d.label} className={`flex h-[66px] w-[54px] shrink-0 flex-col items-center justify-center rounded-2xl leading-none ${on ? 'bg-brand-700 text-white shadow-md shadow-brand-900/25' : 'bg-white text-zinc-700 ring-1 ring-zinc-200'}`}>
+                                <span className={`text-[10.5px] font-semibold uppercase tracking-wide ${on ? 'text-white/80' : 'text-zinc-400'}`}>{d.label === 'Today' ? 'Today' : DAYS[dt.getDay()]}</span>
+                                <span className="mt-1 text-[19px] font-bold tabular-nums">{dt.getDate()}</span>
+                                <span className={`mt-0.5 text-[10px] font-medium ${on ? 'text-white/70' : 'text-zinc-400'}`}>{MONTHS[dt.getMonth()]}</span>
+                            </button>
+                        );
+                    })}
+                    {schedules.length > 1 && <select value={schedule.id} onChange={(e) => go({ schedule: e.target.value, date: undefined })} className={sel} aria-label="Meeting">{schedules.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>}
+                </div>
+            )}
+
+            {/* Who: levels as quiet tabs with head-counts; brothers/sisters as the small switch. */}
+            {(showLevels || hasGender) && (
+                <div className="mt-2 flex items-end gap-3 border-b border-zinc-200">
+                    {showLevels && (
+                        <div className="no-scrollbar -mb-px flex min-w-0 flex-1 gap-5 overflow-x-auto">
+                            {[{ id: 'all', name: 'All', n: roster.length }, ...levels.map((l) => ({ id: String(l.id), name: l.name, n: roster.filter((r) => r.level_id === l.id).length }))].map((l) => (
+                                <button key={l.id} onClick={() => setLevel(l.id)} aria-pressed={level === l.id} className={`flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 text-[14px] ${level === l.id ? 'border-brand-700 font-bold text-zinc-900' : 'border-transparent font-medium text-zinc-500'}`}>
+                                    {l.name}<span className={`text-[12px] tabular-nums ${level === l.id ? 'text-brand-700' : 'text-zinc-400'}`}>{l.n}</span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    {hasGender && (
+                        <div className="mb-1 ml-auto flex shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-300" role="group" aria-label="Brothers or sisters">
+                            {[['all', 'All'], ['male', 'Bro'], ['female', 'Sis']].map(([v, l]) => <button key={v} onClick={() => setGender(v)} aria-pressed={gender === v} className={`min-h-8 px-3 text-[13px] font-semibold ${gender === v ? 'bg-brand-700 text-white' : 'bg-white text-zinc-600'}`}>{l}</button>)}
+                        </div>
+                    )}
+                </div>
+            )}
 
             {find && <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or reg. number" className="mt-2.5 min-h-11 w-full rounded-xl border-0 bg-white px-4 text-[15px] ring-1 ring-zinc-300 outline-none focus:ring-2 focus:ring-brand-600" />}
 
