@@ -10,8 +10,13 @@ class QuranController extends Controller
 {
     public function show(Request $request)
     {
+        $page = (int) $request->query('page');
         $s = (int) $request->query('s');
-        $start = $s >= 1 && $s <= 114 ? ['s' => $s, 'from' => max(1, (int) $request->query('from', 1)), 'to' => max(0, (int) $request->query('to', 0))] : null;
+        $start = match (true) {
+            $page >= 1 && $page <= 604 => ['page' => $page],
+            $s >= 1 && $s <= 114 => ['s' => $s, 'from' => max(1, (int) $request->query('from', 1)), 'to' => max(0, (int) $request->query('to', 0))],
+            default => null,
+        };
 
         return Inertia::render('Quran/Reader', ['start' => $start]);
     }

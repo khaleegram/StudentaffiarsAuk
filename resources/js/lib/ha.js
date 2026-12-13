@@ -154,6 +154,9 @@ const pairs = [
     ['Change place', 'Canja wuri'], ['Set starting place', 'Saita wurin farawa'], ['Save place', 'Ajiye wuri'], ['Members appear here once they join.', 'Mambobi za su bayyana a nan da zarar sun shiga.'],
     ['Lines of the Quran each meeting (optional)', "Layukan Alƙur'ani a kowane taro (na zaɓi)"], ["Leave empty if this group isn't tracked. A page has 15 lines, so 5 lines is a third of a page.", 'Bar shi babu komai idan ba a bibiyar wannan ƙungiyar. Shafi yana da layi 15, don haka layi 5 kashi ɗaya cikin uku ne na shafi.'],
     ['Tajweed guide', 'Jagorar Tajweed'], ['The rules for reciting well, in plain words.', "Ƙa'idojin karatu mai kyau, a sauƙaƙan kalmomi."],
+    ['Go to', 'Je zuwa'], ['Parts (juz)', "Sassa (juzu'i)"], ['For example 42, or 2:255.', 'Misali 42, ko 2:255.'], ['Enter a page from 1 to 604, or a verse like 2:255.', 'Shigar da shafi daga 1 zuwa 604, ko aya kamar 2:255.'],
+    ['Could not load this page. Check your connection and try again.', 'Ba a iya buɗe wannan shafin ba. Duba haɗin intanet ɗinka ka sake gwadawa.'], ['Could not load the Quran. Check your connection and try again.', "Ba a iya buɗe Alƙur'ani ba. Duba haɗin intanet ɗinka ka sake gwadawa."],
+    ['Start from the beginning', 'Fara daga farko'], ['Previous', 'Na baya'],
 ];
 
 export const exact = Object.fromEntries(pairs);
@@ -164,6 +167,9 @@ const unit = (n, u) => ({ minute: 'mintuna', minutes: 'mintuna', min: 'mintuna',
 
 const x = (w) => exact[w] ?? w;
 export const patterns = [
+    [/^Continue (.+)\?$/, (n) => `Ci gaba da ${n}?`],
+    [/^You stopped at verse (\d+), on page (\d+)\.$/, (a, p) => `Ka tsaya a aya ta ${a}, a shafi na ${p}.`],
+    [/^Continue from verse (\d+)$/, (a) => `Ci gaba daga aya ta ${a}`],
     [/^(.+)\. Who recites what next\.$/, (n) => `${n}. Wane zai karanta menene a gaba.`],
     [/^about (\d+) lines · going (forwards|backwards)$/, (n, d) => `kusan layi ${n} · yana tafiya ${d === 'forwards' ? 'gaba' : 'baya'}`],
     [/^Last: (.+)$/, (l) => `Na ƙarshe: ${l}`],

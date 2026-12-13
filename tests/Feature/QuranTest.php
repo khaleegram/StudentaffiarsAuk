@@ -50,4 +50,23 @@ class QuranTest extends TestCase
             $this->assertTrue(\App\Services\QuranPlanner::valid($s, $a), "Guide example {$s}:{$a} is not a real verse");
         }
     }
+
+    public function test_the_page_index_covers_every_verse_once_on_604_pages(): void
+    {
+        $pages = json_decode(file_get_contents(public_path('quran-data/pages.json')), true);
+        $this->assertCount(604, $pages);
+        $seen = 0;
+        $expect = [1, 1];                            // verses must follow each other in order, none missing, none repeated
+        foreach ($pages as [$juz, $segs]) {
+            $this->assertGreaterThanOrEqual(1, $juz);
+            foreach ($segs as [$s, $a1, $a2]) {
+                $this->assertSame($expect, [$s, $a1], "gap or overlap at {$s}:{$a1}");
+                $seen += $a2 - $a1 + 1;
+                $expect = $a2 === \App\Services\QuranPlanner::surahs()[$s][0] ? [$s + 1, 1] : [$s, $a2 + 1];
+            }
+        }
+        $this->assertSame(6236, $seen);
+        $this->assertSame([[1, 1, 7]], $pages[0][1]);                     // page 1 is Al-Faatiha
+        $this->assertSame([[112, 1, 4], [113, 1, 5], [114, 1, 6]], $pages[603][1]);
+    }
 }
