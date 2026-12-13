@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 
 /* Design system. Every screen is built from these so the whole app looks and behaves the same. */
@@ -202,7 +203,21 @@ export function Field({ label, error, hint, children }) {
         </label>
     );
 }
-export const Input = (p) => <input className={input} {...p} />;
+export function Input(p) {
+    const [show, setShow] = useState(false);
+    if (p.type !== 'password') return <input className={input} {...p} />;
+    return (
+        <span className="relative block">
+            <input className={`${input} pr-12`} {...p} type={show ? 'text' : 'password'} />
+            <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-zinc-500 active:text-zinc-800">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />
+                    {show && <path d="M4 20 20 4" />}
+                </svg>
+            </button>
+        </span>
+    );
+}
 import { formatRegNo, REG_EXAMPLE } from '../lib/regno';
 export const RegInput = ({ value, onChange, ...p }) => (
     <input className={input} value={value} autoCapitalize="characters" autoComplete="off" spellCheck="false" maxLength={15} placeholder={REG_EXAMPLE}
