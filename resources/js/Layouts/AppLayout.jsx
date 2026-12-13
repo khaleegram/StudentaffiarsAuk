@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
 import { Icon } from '../Components/ui';
+import LangToggle from '../Components/LangToggle';
 import Glyph from '../Components/Glyph';
 import { claimPushDevice } from '../lib/pwa';
 
@@ -79,6 +80,7 @@ function AppBar({ wide, canGoBack }) {
                     <img src="/images/logo-128.png" alt="Al-Qalam University" className="h-8 w-8 shrink-0" />
                     <span className="min-w-0 truncate text-[14px] font-medium text-zinc-800">Student Affairs<span className="hidden text-zinc-500 lg:inline"> · Al-Qalam University, Katsina</span></span>
                 </Link>
+                <LangToggle />
                 {auth.user ? (
                     <>
                     <Link href="/notifications" aria-label={unreadNotifications ? `Alerts and news, ${unreadNotifications} unread` : 'Alerts and news'} className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600">
