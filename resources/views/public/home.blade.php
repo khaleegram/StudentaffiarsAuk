@@ -24,13 +24,21 @@
     <a class="btn" href="/login">Sign in</a><a class="btn o" href="/register">Create account</a><a class="btn o" href="/dashboard">Browse without an account</a>
 </div>
 
-<h2>Student clubs &amp; associations at AUK</h2>
+<h2>Student associations at AUK</h2>
 @forelse ($associations as $a)
     <a class="card" href="/associations/{{ $a->slug }}"><b>{{ $a->name }}</b><span>{{ \Illuminate\Support\Str::limit($a->description ?: $a->name.' is a student association at Al-Qalam University, Katsina (AUK).', 110) }}</span></a>
 @empty
     <p class="muted">Clubs and associations will be listed here soon.</p>
 @endforelse
 @if ($associations->count()) <p><a href="/associations">See all clubs &amp; associations →</a></p> @endif
+
+<h2>Student clubs at AUK</h2>
+@forelse ($clubs as $c)
+    <a class="card" href="/clubs/{{ $c->slug }}"><b>{{ $c->name }}</b><span>{{ \Illuminate\Support\Str::limit($c->description ?: $c->name.' is a student club at Al-Qalam University, Katsina (AUK).', 110) }}</span></a>
+@empty
+    <p class="muted">Clubs will be listed here soon.</p>
+@endforelse
+@if ($clubs->count()) <p><a href="/clubs">See all clubs →</a></p> @endif
 
 @if ($programmes->count())
 <h2>Upcoming programmes</h2>

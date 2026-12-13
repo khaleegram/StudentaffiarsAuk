@@ -30,6 +30,10 @@
     <p class="muted" style="margin:0 0 1rem">Student association, Al-Qalam University, Katsina.</p>
     <a class="btn" href="/register">Join through Student Affairs</a><a class="btn o" href="/login">Sign in</a>
 </div>
+@if ($clubs->count())
+<h2>Clubs under {{ $association->name }}</h2>
+@foreach ($clubs as $c)<a class="card" href="/clubs/{{ $c->slug }}"><b>{{ $c->name }}</b><span>{{ \Illuminate\Support\Str::limit($c->description ?: $c->name.' is a student club at Al-Qalam University, Katsina (AUK).', 110) }}</span></a>@endforeach
+@endif
 <h2>Upcoming programmes by {{ $association->name }}</h2>
 @if ($programmes->count()) @include('public.programmes', ['programmes' => $programmes]) @else <p class="muted">No open programmes right now. Sign in to be notified when new ones are announced.</p> @endif
 @endsection

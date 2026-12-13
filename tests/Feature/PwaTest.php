@@ -49,6 +49,16 @@ class PwaTest extends TestCase
             ->assertSee('Debate Society Weekly Meeting')->assertSee('"@type":"Event"', false)
             ->assertDontSee('leader@example.test')->assertDontSee('Leader Demo')->assertDontSee('Coordinator Demo');
         $this->get('/associations/nope')->assertNotFound();
+        $this->get('/clubs')->assertOk()->assertSee('Coding Club AUK')->assertSee('ItemList', false);
+        $this->get('/clubs/coding-club')->assertOk()
+            ->assertSee('<title>Coding Club AUK | Technology Club, Al-Qalam University Katsina</title>', false)
+            ->assertSee('Join through Student Affairs')->assertDontSee('mailto:')->assertDontSee('Leader Demo');
+        $this->get('/clubs/football-club')->assertOk()->assertSee('Sports Association');
+        $this->get('/clubs/nope')->assertNotFound();
+        $this->get('/sitemap.xml')->assertSee('/clubs/coding-club', false)->assertSee('/clubs</loc>', false);
+        \App\Models\Club::where('slug', 'coding-club')->update(['status' => 'pending']);
+        $this->get('/clubs/coding-club')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('/clubs/coding-club', false);
         $this->get('/sitemap.xml')->assertSee('/associations/debate-society', false);
     }
 

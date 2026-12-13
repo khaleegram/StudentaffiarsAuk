@@ -6,8 +6,10 @@ use Illuminate\Support\Facades\Route;
 // Public, indexable pages (server-rendered): landing, clubs/associations directory, one page per association.
 // Signed-out visitors get the indexable landing page (guests can still browse via /dashboard); signed-in users go to their dashboard.
 Route::get('/', [PublicController::class, 'home']);
+Route::get('/clubs', [PublicController::class, 'clubs']);
+Route::get('/clubs/{slug}', [PublicController::class, 'club'])->where('slug', '(?!new$|create$)[a-z0-9-]+');
 Route::get('/associations', [PublicController::class, 'associations']);
-Route::get('/associations/{slug}', [PublicController::class, 'association']);
+Route::get('/associations/{slug}', [PublicController::class, 'association'])->where('slug', '(?!new$|create$)[a-z0-9-]+');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap']);
 
 Route::middleware('guest')->group(function () {
