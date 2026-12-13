@@ -101,9 +101,9 @@ class GroupController extends Controller
     private function toolInfo($g, $membership): array
     {
         return [
-            'details' => $g->hasTool('details') ? $g->details()->get(['id', 'title', 'body']) : [],
+            'details' => $g->hasTool('details') ? $g->details()->get(['id', 'title', 'icon', 'body']) : [],
             'schedules' => $g->hasTool('meetings') ? $g->schedules()->where('is_active', true)->with('level:id,name')->get()->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'summary' => $s->summary(), 'days' => array_map('intval', $s->days ?? []), 'venue' => $s->venue, 'level' => $s->level?->name]) : [],
-            'levels' => $g->hasTool('levels') ? $g->levels()->get(['id', 'name', 'portion', 'teacher', 'note', 'is_open']) : [],
+            'levels' => $g->hasTool('levels') ? $g->levels()->get(['id', 'name', 'portion', 'teacher', 'note', 'is_open', 'quran_lines']) : [],
             'level_label' => $g->level_label,
             'level_choice' => $g->level_choice,
         ];

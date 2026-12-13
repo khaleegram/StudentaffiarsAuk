@@ -234,14 +234,14 @@ class GroupToolsController extends Controller
         $g = $this->managed($request, $kind, $id);
         abort_unless($g->hasTool('details'), 404);
 
-        return Inertia::render('Groups/Details', ['kind' => $kind, 'group' => $this->head($g, $kind), 'details' => $g->details()->get(['id', 'title', 'body'])]);
+        return Inertia::render('Groups/Details', ['kind' => $kind, 'group' => $this->head($g, $kind), 'details' => $g->details()->get(['id', 'title', 'icon', 'body']), 'icons' => \App\Models\GroupDetail::ICONS]);
     }
 
     public function storeDetail(Request $request, string $kind, int $id)
     {
         $g = $this->managed($request, $kind, $id);
         abort_unless($g->hasTool('details'), 404);
-        $g->details()->create($request->validate(['title' => 'required|string|max:120', 'body' => 'required|string|max:3000']) + ['position' => ($g->details()->max('position') ?? 0) + 1]);
+        $g->details()->create($request->validate(['title' => 'required|string|max:120', 'icon' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\GroupDetail::ICONS)], 'body' => 'required|string|max:3000']) + ['position' => ($g->details()->max('position') ?? 0) + 1]);
 
         return back()->with('success', 'Added.');
     }
@@ -249,7 +249,7 @@ class GroupToolsController extends Controller
     public function updateDetail(Request $request, string $kind, int $id, int $detail)
     {
         $g = $this->managed($request, $kind, $id);
-        $g->details()->findOrFail($detail)->update($request->validate(['title' => 'required|string|max:120', 'body' => 'required|string|max:3000']));
+        $g->details()->findOrFail($detail)->update($request->validate(['title' => 'required|string|max:120', 'icon' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\GroupDetail::ICONS)], 'body' => 'required|string|max:3000']));
 
         return back()->with('success', 'Saved.');
     }

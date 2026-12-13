@@ -22,7 +22,7 @@ class QuranCircleSeeder extends Seeder
             'join_policy' => 'open',
             'created_by' => $admin?->id,
             'motto' => null,
-            'description' => "A weekly Quran recitation circle that meets every Friday after Maghrib.\n\nMembers are grouped into levels by how much hadda (memorisation) they do each day, from Basic to Advanced, and there is a separate Tilawa group for members who focus on recitation. Choose the level that fits you when you join. Leaders can move you at any time.",
+            'description' => 'A weekly Quran recitation circle. Members learn in levels, from Basic to Advanced, and a separate Tilawa group is for recitation.',
             'meeting_info' => 'Every Friday, after Maghrib',
             'tools' => ['levels', 'meetings', 'attendance', 'details'],
             'level_label' => 'Level',
@@ -47,12 +47,14 @@ class QuranCircleSeeder extends Seeder
 
         // Each block is added only if a block with that title is missing, so leaders' later edits are never overwritten.
         $blocks = [
-            ['Our method', 0, 'The circle follows the Dariqatul Kamsaniya approach to hadda (memorisation), taught level by level.'],
-            ['How the circle works', 1, "We meet every Friday after Maghrib.\n\nPick the level that matches how much hadda you do in a day. Not sure? Choose the closest one. You can ask a leader to move you up or down at any time.\n\nAttendance is taken on the leaders' phones, so there is nothing to sign and no paper to bring."],
+            ['Our method', 'book', 0, 'The circle follows the Dariqatul Kamsaniya approach to hadda (memorisation), taught level by level.'],
+            ['Pick your level', 'target', 1, 'Choose the level that matches how much hadda you do in a day. Not sure? Choose the closest one.'],
+            ['Move any time', 'swap', 2, 'Ask a leader to move you up or down at any time.'],
+            ['No paper', 'phone', 3, "Attendance is taken on the leaders' phones. Nothing to sign and no paper to bring."],
         ];
-        foreach ($blocks as [$title, $position, $body]) {
+        foreach ($blocks as [$title, $icon, $position, $body]) {
             if (! $club->details()->where('title', $title)->exists()) {
-                $club->details()->create(['title' => $title, 'position' => $position, 'body' => $body]);
+                $club->details()->create(['title' => $title, 'icon' => $icon, 'position' => $position, 'body' => $body]);
             }
         }
     }

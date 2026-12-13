@@ -5,6 +5,7 @@ import Glyph from '../../Components/Glyph';
 import QuranListen from '../../Components/QuranListen';
 import QuranStart from '../../Components/QuranStart';
 import LevelCards from './LevelCards';
+import { toneOf } from '../../lib/detailIcons';
 
 const base = (kind, id) => `/groups/${kind}/${id}`;
 
@@ -35,11 +36,12 @@ function MyPortion({ quran, url }) {
                 <div><div className="text-[17px] font-semibold text-zinc-900">Maa shaa Allah, you finished!</div><p className="mt-1 text-[14px] text-zinc-600">You reached the end of the Quran. Your ustaz will set your next place.</p></div>
             ) : (
                 <div className="flex items-center gap-4">
-                    <div className="min-w-0 flex-1 border-l-[3px] border-gold-400 pl-3.5">
+                    <LineBars n={p.lines} />
+                    <div className="min-w-0 flex-1">
                         <div className="text-[11.5px] font-semibold uppercase tracking-wider text-zinc-500">Next time you recite</div>
                         <div className="mt-0.5 text-[24px] font-semibold leading-tight tracking-tight text-zinc-900">{p.label}</div>
                         <div className="mt-0.5 flex items-center gap-1.5 text-[13px] text-zinc-500">
-                            <span aria-hidden="true">{quran.direction === 'backward' ? '←' : '→'}</span>
+                            <span aria-hidden="true" className="font-semibold text-brand-700">{quran.direction === 'backward' ? '←' : '→'}</span>
                             <span>{`about ${Math.round(p.lines)} lines · going ${quran.direction === 'backward' ? 'backwards' : 'forwards'}`}</span>
                         </div>
                     </div>
@@ -59,6 +61,16 @@ function MyPortion({ quran, url }) {
             {quran.missed >= 2 && <p className="mt-2.5 text-[13px] text-amber-800">{`You've missed ${quran.missed} meetings. Your place is kept; it only moves when you attend.`}</p>}
             {listen && p && <QuranListen cfg={quranAudio} s={p.surah} from={p.from} to={p.to} onClose={() => setListen(false)} />}
         </Section>
+    );
+}
+
+/** A Mushaf page is 15 lines. Filled lines show how much of a page a portion is; a hizb fills the whole page. */
+function LineBars({ n, className = '' }) {
+    const filled = Math.min(15, Math.max(1, Math.round(n)));
+    return (
+        <span role="img" aria-label={`${Math.round(n)} lines`} className={`flex h-[54px] w-9 shrink-0 flex-col justify-between rounded-[5px] bg-white p-1.5 ring-1 ring-zinc-300 ${className}`}>
+            {Array.from({ length: 15 }, (_, i) => <span key={i} className={`h-[2px] rounded-full ${i < filled ? (n > 15 ? 'bg-gold-500' : 'bg-brand-600') : 'bg-zinc-200'}`} style={{ width: i % 5 === 4 ? '70%' : '100%' }} />)}
+        </span>
     );
 }
 
@@ -92,6 +104,7 @@ function Ladder({ levels, mineId, label }) {
                             {l.portion && <div className="mt-0.5 text-[14.5px] text-zinc-700">{l.portion}</div>}
                             {l.teacher && <div className="mt-1 text-[12.5px] text-zinc-500">{`Teacher: ${l.teacher}`}</div>}
                         </div>
+                        {l.quran_lines ? <LineBars n={l.quran_lines} /> : <span className="grid h-[54px] w-9 shrink-0 place-items-center text-brand-600"><Glyph name="listen" className="h-7 w-7" /></span>}
                     </li>
                 );
             })}
@@ -177,7 +190,7 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                 )}
 
                 {info.schedules.length > 0 && (
-                    <Section title="When we meet">
+                    <div className="-mx-4 mt-6 bg-gold-100/60 px-4 pb-5 pt-5"><Section title="When we meet" className="">
                         <div className="divide-y divide-zinc-200/80">
                             {info.schedules.map((m) => (
                                 <div key={m.id} className="py-3.5 first:pt-1">
@@ -192,25 +205,35 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                                 </div>
                             ))}
                         </div>
-                    </Section>
+                    </Section></div>
                 )}
 
                 {g.about && <Section title="About"><Clamp text={g.about} /></Section>}
 
-                {info.details.map((d) => (
-                    <Section key={d.id} title={d.title}>
-                        <div className="border-l-[3px] border-gold-400 pl-3.5"><Clamp text={d.body} /></div>
+                {info.details.length > 0 && (
+                    <Section title="Good to know">
+                        <div className="space-y-4">
+                            {info.details.map((d) => (
+                                <div key={d.id} className="flex gap-3.5">
+                                    <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${toneOf(d.icon)}`}><Glyph name={d.icon ?? 'info'} className="h-6 w-6" /></span>
+                                    <div className="min-w-0 flex-1 pt-0.5">
+                                        <div className="text-[15.5px] font-semibold leading-snug text-zinc-900">{d.title}</div>
+                                        <Clamp text={d.body} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </Section>
-                ))}
+                )}
 
                 {info.levels.length > 0 && (
-                    <Section title={`${info.level_label}s`}>
+                    <div className="-mx-4 mt-6 bg-brand-50 px-4 pb-5 pt-5"><Section title={`${info.level_label}s`} className="">
                         {mine?.status === 'active' && info.level_choice === 'student' ? (
                             changing
                                 ? <LevelCards levels={info.levels} value={mine.level_id} onChange={(id) => { router.post(`${base(kind, g.id)}/my-level`, { level_id: id }, { preserveScroll: true, onSuccess: () => setChanging(false) }); }} />
                                 : <><Ladder levels={info.levels} mineId={mine.level_id} /><button onClick={() => setChanging(true)} className="mt-3 min-h-11 text-sm font-semibold text-brand-700">Change my {info.level_label.toLowerCase()}</button></>
                         ) : <Ladder levels={info.levels} mineId={mine?.level_id} />}
-                    </Section>
+                    </Section></div>
                 )}
 
                 <Section title="Leadership">

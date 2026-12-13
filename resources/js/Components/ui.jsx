@@ -82,9 +82,9 @@ export function PageTitle({ title, subtitle, back, action }) {
     );
 }
 
-export function Section({ title, action, children }) {
+export function Section({ title, action, children, className = 'mt-6' }) {
     return (
-        <section className="mt-6">
+        <section className={className}>
             <div className="mb-2 flex items-baseline justify-between gap-3">
                 <h2 className="text-[12px] font-semibold uppercase tracking-wider text-zinc-500">{title}</h2>
                 {action && <Link href={action.href} className="shrink-0 text-[13.5px] font-medium text-brand-700">{action.label}</Link>}
