@@ -81,5 +81,7 @@ class PwaTest extends TestCase
         }
         $this->assertFileExists(public_path('icons/splash-logo.png'));
         $this->assertFileExists(base_path('Caddyfile'));
+        $this->assertFileExists(public_path('updating.html'));
+        $this->assertStringContainsString('updating.html', file_get_contents(public_path('sw.js')));
     }
 }

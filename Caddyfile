@@ -19,7 +19,7 @@
 	header @static Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 
 	# These must always be re-checked so updates reach people quickly.
-	@fresh path /sw.js /manifest.webmanifest /offline.html
+	@fresh path /sw.js /manifest.webmanifest /offline.html /updating.html
 	header @fresh Cache-Control "no-cache"
 
 	php_server

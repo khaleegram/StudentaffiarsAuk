@@ -1,15 +1,16 @@
 /* Student Affairs service worker.
  * Caches only the offline fallback and public static assets (/build, /icons).
  * Authenticated pages, Inertia XHR responses, payments and admin actions are never cached. */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const STATIC_CACHE = `static-${VERSION}`;
 const QURAN_CACHE = 'quran-v1'; // the Quran text never changes; kept across updates so it is only downloaded once
 const AUDIO_CACHE = 'quran-audio-v1'; // verses a student chose to save for offline listening; the page code writes it, we only keep it
 const OFFLINE_URL = '/offline.html';
+const UPDATING_URL = '/updating.html'; // shown instead of the host's error page while a new version is starting (502/503/504)
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(STATIC_CACHE).then((c) => c.addAll([OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/icons/splash-logo.png'])).then(() => self.skipWaiting())
+        caches.open(STATIC_CACHE).then((c) => c.addAll([OFFLINE_URL, UPDATING_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/icons/splash-logo.png'])).then(() => self.skipWaiting())
     );
 });
 
@@ -54,7 +55,12 @@ self.addEventListener('fetch', (event) => {
     // Navigation preload lets the page request start while this worker is still waking up, which saves 50 to 300 ms on phones.
     if (req.mode === 'navigate') {
         event.respondWith((async () => {
-            try { return (await event.preloadResponse) || (await fetch(req)); } catch (e) { return caches.match(OFFLINE_URL); }
+            try {
+                const res = (await event.preloadResponse) || (await fetch(req));
+                // The server is mid-deploy: show our own page, which retries by itself, not the hosting error screen.
+                if (res.status === 502 || res.status === 503 || res.status === 504) return (await caches.match(UPDATING_URL)) || res;
+                return res;
+            } catch (e) { return caches.match(OFFLINE_URL); }
         })());
     }
 });
