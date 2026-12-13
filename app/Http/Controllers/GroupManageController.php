@@ -293,7 +293,7 @@ class GroupManageController extends Controller
 
     public function adminIndex()
     {
-        $row = fn ($g, $kind) => ['id' => $g->id, 'kind' => $kind, 'name' => $g->name, 'status' => $g->status, 'by' => $g->creator?->name, 'parent' => $kind === 'clubs' ? $g->association?->name : null, 'parent_id' => $kind === 'clubs' ? $g->association_id : null, 'logo' => $g->logoUrl(), 'members' => GroupService::memberCount($g), 'when' => $g->created_at->format('j M Y')];
+        $row = fn ($g, $kind) => ['id' => $g->id, 'kind' => $kind, 'name' => $g->name, 'status' => $g->status, 'by' => $g->creator?->name, 'parent' => $kind === 'clubs' ? $g->association?->name : null, 'icon' => $kind === 'clubs' ? 'c-'.$g->category : 'a-'.$g->type, 'parent_id' => $kind === 'clubs' ? $g->association_id : null, 'logo' => $g->logoUrl(), 'members' => GroupService::memberCount($g), 'when' => $g->created_at->format('j M Y')];
 
         return Inertia::render('Admin/Groups', [
             'types' => Association::TYPES, 'categories' => Club::CATEGORIES,
