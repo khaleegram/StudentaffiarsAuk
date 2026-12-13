@@ -270,6 +270,12 @@ function Surahs({ idx, onOpen }) {
                 <Glyph name="chevron" weight="bold" className="h-4 w-4 text-zinc-400" />
             </Link>
 
+            <Link href="/quran/downloads" className="mt-3 flex min-h-12 items-center gap-3 rounded-xl bg-white px-4 ring-1 ring-zinc-200 active:bg-zinc-50">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700"><Glyph name="download" className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-zinc-900">Offline audio</span><span className="block text-[12.5px] text-zinc-500">Save a surah to listen without data.</span></span>
+                <Glyph name="chevron" weight="bold" className="h-4 w-4 text-zinc-400" />
+            </Link>
+
             <ul className="panel mt-4 overflow-hidden" data-no-i18n>
                 {list.map((s) => (
                     <li key={s[0]} className="border-b border-zinc-100 last:border-0">

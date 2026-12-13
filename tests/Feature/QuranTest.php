@@ -70,6 +70,18 @@ class QuranTest extends TestCase
         $this->assertSame([[112, 1, 4], [113, 1, 5], [114, 1, 6]], $pages[603][1]);
     }
 
+    public function test_every_reciter_has_a_size_estimate_and_the_offline_page_is_public(): void
+    {
+        foreach (config('quran.audio.reciters') as $r) {
+            $this->assertGreaterThan(0, $r['size']['per_char'], $r['key']);
+            $this->assertArrayHasKey('per_verse', $r['size']);
+        }
+
+        $this->get('/quran/downloads?s=67')->assertOk()
+            ->assertInertia(fn ($p) => $p->component('Quran/Downloads')->where('focus', 67));
+        $this->get('/quran/downloads')->assertOk()->assertInertia(fn ($p) => $p->where('focus', null));
+    }
+
     public function test_audio_reciters_come_from_config_and_reach_the_pages(): void
     {
         $cfg = config('quran.audio');

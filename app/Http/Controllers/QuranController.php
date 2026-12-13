@@ -26,4 +26,10 @@ class QuranController extends Controller
     {
         return Inertia::render('Quran/Tajweed');
     }
+
+    /** Save whole surahs on the phone for offline listening. Open to everyone; saving happens in the browser. */
+    public function downloads(Request $request)
+    {
+        return Inertia::render('Quran/Downloads', ['focus' => (int) $request->query('s') ?: null]);
+    }
 }

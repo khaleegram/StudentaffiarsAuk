@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Glyph from './Glyph';
 import Sheet from './Sheet';
@@ -223,6 +224,7 @@ export default function QuranListen({ cfg, s, from, to, items: given, title, sta
                             : <button onClick={save} disabled={!!saving} className="min-h-10 shrink-0 rounded-full bg-brand-700 px-4 text-[13px] font-semibold text-white disabled:opacity-60">Save</button>}
                     </div>
                     {note && <p className="mt-1.5 text-[12.5px] text-zinc-600" data-no-i18n>{note}</p>}
+                    {onNextPage && <Link href={`/quran/downloads?s=${cs}`} className="mt-2 inline-block text-[13px] font-semibold text-brand-700">Save the whole surah instead</Link>}
                 </div>
             </div>
         </Sheet>
