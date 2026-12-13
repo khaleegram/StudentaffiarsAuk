@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [\App\Http\Middleware\HandleInertiaRequests::class]);
+        $middleware->web(append: [\App\Http\Middleware\HandleInertiaRequests::class, \App\Http\Middleware\SecurityHeaders::class]);
         $middleware->preventRequestForgery(except: ['webhooks/paystack']);
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
         $middleware->trustProxies(at: '*'); // Railway terminates TLS at its edge proxy
