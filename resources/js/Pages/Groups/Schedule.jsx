@@ -1,7 +1,9 @@
 import { DayDots } from '../../Components/pickers';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Badge, Button, Card, Empty, Field, Input, PageTitle, Section, Segmented, Select } from '../../Components/ui';
+import { Button, Empty, Field, Input, PageTitle, Segmented, Select } from '../../Components/ui';
+import Sheet from '../../Components/Sheet';
+import { Act, SectionBar, WeekStrip } from '../../Components/manage';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -39,35 +41,43 @@ function ScheduleForm({ initial, url, method, label, prayers, levels, levelLabel
 
 export default function Schedule({ kind, group, schedules, prayers, levels, level_label }) {
     const base = `/groups/${kind}/${group.id}`;
-    const [editing, setEditing] = useState(null);
-    const common = { prayers, levels, levelLabel: level_label };
+    const [sheet, setSheet] = useState(null);   // null | 'new' | a schedule
+    const close = () => setSheet(null);
+    const common = { prayers, levels, levelLabel: level_label, onDone: close };
     return (
         <>
             <Head title="Regular meetings" />
             <PageTitle title="Regular meetings" back={`${base}/tools`} subtitle={group.name} />
-            <Section title="Your meetings">
-                {schedules.length ? (
-                    <div className="space-y-3">
-                        {schedules.map((s) => editing === s.id ? (
-                            <Card key={s.id}><ScheduleForm {...common} initial={{ title: s.title, days: s.days, time_mode: s.time_mode, clock_time: s.clock_time, prayer: s.prayer, offset_minutes: s.offset_minutes, venue: s.venue, level_id: s.level_id, is_active: s.is_active }} url={`${base}/schedule/${s.id}`} method="put" label="Save" onDone={() => setEditing(null)} /></Card>
-                        ) : (
-                            <Card key={s.id}>
-                                <div className="flex items-start justify-between gap-2"><div className="font-bold text-gray-900">{s.title}</div>{!s.is_active && <Badge tone="gray">Paused</Badge>}</div>
-                                <div className="mt-1 text-gray-700">{s.summary}</div>
-                                {s.venue && <div className="text-sm text-gray-500">{s.venue}</div>}
-                                <div className="mt-3 flex gap-2">
-                                    <button onClick={() => setEditing(s.id)} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700">Edit</button>
-                                    <button onClick={() => confirm(`Remove ${s.title}?`) && router.delete(`${base}/schedule/${s.id}`, { preserveScroll: true })} className="min-h-10 rounded-full bg-rose-100 px-4 text-sm font-semibold text-rose-700">Remove</button>
-                                </div>
-                            </Card>
-                        ))}
-                    </div>
-                ) : <Empty icon="calendar" title="No regular meetings yet" hint="Add one below. There is no end date." />}
-            </Section>
-            <Section title="Add a meeting">
-                <Card><ScheduleForm {...common} initial={{ title: 'Weekly meeting', days: [], time_mode: 'clock', clock_time: '16:00', prayer: 'maghrib', offset_minutes: 0, venue: '', level_id: null, is_active: true }} url={`${base}/schedule`} method="post" label="Save meeting" /></Card>
-                <p className="mt-3 text-sm text-gray-500">After-prayer times are worked out for Katsina and shown as "about" a time. The prayer itself stays the main time.</p>
-            </Section>
+            <SectionBar title="Your meetings" onAdd={() => setSheet('new')} addLabel="Add a meeting" />
+            {schedules.length ? (
+                <div className="divide-y divide-zinc-200/80">
+                    {schedules.map((s) => (
+                        <div key={s.id} className="py-4 first:pt-1">
+                            <WeekStrip days={s.days} label={s.summary} />
+                            <div className="mt-3 text-[17px] font-semibold leading-snug tracking-tight text-zinc-900">{s.summary}</div>
+                            <div className="text-[13px] text-zinc-500">{[s.title, s.venue].filter(Boolean).join(' · ')}{! s.is_active && <span className="font-semibold text-amber-700"> · Paused</span>}</div>
+                            <div className="mt-2.5 flex gap-2">
+                                <Act icon="edit" label="Edit" onClick={() => setSheet(s)} />
+                                <Act icon="trash" label="Remove" tone="danger" onClick={() => confirm(`Remove ${s.title}?`) && router.delete(`${base}/schedule/${s.id}`, { preserveScroll: true })} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            ) : <Empty icon="calendar" title="No regular meetings yet" hint="Tap + to add one. There is no end date." />}
+            <p className="mt-5 text-[13px] text-zinc-500">After-prayer times are worked out for Katsina and shown as "about" a time. The prayer itself stays the main time.</p>
+
+            {sheet === 'new' && (
+                <Sheet onClose={close} tall>
+                    <h2 className="mb-4 text-[18px] font-semibold text-zinc-900">Add a meeting</h2>
+                    <ScheduleForm {...common} initial={{ title: 'Weekly meeting', days: [], time_mode: 'clock', clock_time: '16:00', prayer: 'maghrib', offset_minutes: 0, venue: '', level_id: null, is_active: true }} url={`${base}/schedule`} method="post" label="Save meeting" />
+                </Sheet>
+            )}
+            {sheet && typeof sheet === 'object' && (
+                <Sheet onClose={close} tall>
+                    <h2 className="mb-4 text-[18px] font-semibold text-zinc-900">{sheet.title}</h2>
+                    <ScheduleForm {...common} initial={{ title: sheet.title, days: sheet.days, time_mode: sheet.time_mode, clock_time: sheet.clock_time, prayer: sheet.prayer, offset_minutes: sheet.offset_minutes, venue: sheet.venue, level_id: sheet.level_id, is_active: sheet.is_active }} url={`${base}/schedule/${sheet.id}`} method="put" label="Save" />
+                </Sheet>
+            )}
         </>
     );
 }

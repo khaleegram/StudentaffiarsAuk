@@ -1,6 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Badge, Button, Card, Empty, Field, Input, PageTitle, Section, Segmented, Textarea } from '../../Components/ui';
+import { Button, Empty, Field, Input, PageTitle, Segmented, Textarea } from '../../Components/ui';
+import Sheet from '../../Components/Sheet';
+import { Act, SectionBar } from '../../Components/manage';
 
 function QForm({ initial, url, method, label, onDone }) {
     const f = useForm(initial);
@@ -16,34 +18,38 @@ function QForm({ initial, url, method, label, onDone }) {
     );
 }
 
-function Item({ q, base, first, last }) {
-    const [edit, setEdit] = useState(false);
-    const move = (direction) => router.post(`${base}/questions/${q.id}/move`, { direction }, { preserveScroll: true });
-    if (edit) return <Card><QForm initial={{ question: q.question, type: q.type, options: q.options, required: q.required }} url={`${base}/questions/${q.id}`} method="put" label="Save" onDone={() => setEdit(false)} /></Card>;
-    return (
-        <Card>
-            <div className="flex items-start justify-between gap-2"><div className="font-bold text-gray-900">{q.question}</div><Badge tone={q.required ? 'amber' : 'gray'}>{q.required ? 'Required' : 'Optional'}</Badge></div>
-            <div className="mt-1 text-sm text-gray-600">{q.type === 'choice' ? `Pick one: ${q.options.split('\n').join(', ')}` : 'Short answer'}</div>
-            <div className="mt-3 flex flex-wrap gap-2">
-                <button onClick={() => setEdit(true)} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700">Edit</button>
-                <button disabled={first} onClick={() => move('up')} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700 disabled:opacity-40">↑ Up</button>
-                <button disabled={last} onClick={() => move('down')} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700 disabled:opacity-40">↓ Down</button>
-                <button onClick={() => confirm('Remove this question?') && router.delete(`${base}/questions/${q.id}`, { preserveScroll: true })} className="min-h-10 rounded-full bg-rose-100 px-4 text-sm font-semibold text-rose-700">Remove</button>
-            </div>
-        </Card>
-    );
-}
-
 export default function Questions({ kind, group, questions }) {
     const base = `/groups/${kind}/${group.id}`;
+    const [sheet, setSheet] = useState(null);
+    const close = () => setSheet(null);
+    const move = (q, direction) => router.post(`${base}/questions/${q.id}/move`, { direction }, { preserveScroll: true });
     return (
         <>
             <Head title="Join questions" />
             <PageTitle title="Questions when joining" back={`${base}/tools`} subtitle={`Students answer these to join ${group.name}`} />
-            <Section title="Your questions">
-                {questions.length ? <div className="space-y-3">{questions.map((q, i) => <Item key={q.id} q={q} base={base} first={i === 0} last={i === questions.length - 1} />)}</div> : <Empty icon="chat" title="No questions yet" hint="Keep it short. Two or three is plenty." />}
-            </Section>
-            <Section title="Add a question"><Card><QForm initial={{ question: '', type: 'text', options: '', required: true }} url={`${base}/questions`} method="post" label="Add" /></Card></Section>
+            <SectionBar title="Your questions" onAdd={() => setSheet('new')} addLabel="Add a question" />
+            {questions.length ? (
+                <ol className="divide-y divide-zinc-200/80">
+                    {questions.map((q, i) => (
+                        <li key={q.id} className="flex gap-3.5 py-4 first:pt-1">
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-100 text-[14px] font-semibold text-sky-800">{i + 1}</span>
+                            <div className="min-w-0 flex-1">
+                                <div className="text-[15.5px] font-semibold leading-snug text-zinc-900">{q.question}</div>
+                                <div className="mt-0.5 text-[13px] text-zinc-500">{q.type === 'choice' ? `Pick one: ${q.options.split('\n').join(', ')}` : 'Short answer'} <span className={q.required ? 'font-semibold text-amber-700' : ''}>{q.required ? '· Required' : '· Optional'}</span></div>
+                                <div className="mt-2 flex gap-2">
+                                    <Act icon="edit" label="Edit" onClick={() => setSheet(q)} />
+                                    <Act icon="up" label="Move up" disabled={i === 0} onClick={() => move(q, 'up')} />
+                                    <Act icon="down" label="Move down" disabled={i === questions.length - 1} onClick={() => move(q, 'down')} />
+                                    <Act icon="trash" label="Remove" tone="danger" onClick={() => confirm('Remove this question?') && router.delete(`${base}/questions/${q.id}`, { preserveScroll: true })} />
+                                </div>
+                            </div>
+                        </li>
+                    ))}
+                </ol>
+            ) : <Empty icon="chat" title="No questions yet" hint="Keep it short. Two or three is plenty. Tap + to add one." />}
+
+            {sheet === 'new' && <Sheet onClose={close} tall><h2 className="mb-4 text-[18px] font-semibold text-zinc-900">Add a question</h2><QForm initial={{ question: '', type: 'text', options: '', required: true }} url={`${base}/questions`} method="post" label="Add" onDone={close} /></Sheet>}
+            {sheet && typeof sheet === 'object' && <Sheet onClose={close} tall><h2 className="mb-4 text-[18px] font-semibold text-zinc-900">Edit question</h2><QForm initial={{ question: sheet.question, type: sheet.type, options: sheet.options, required: sheet.required }} url={`${base}/questions/${sheet.id}`} method="put" label="Save" onDone={close} /></Sheet>}
         </>
     );
 }

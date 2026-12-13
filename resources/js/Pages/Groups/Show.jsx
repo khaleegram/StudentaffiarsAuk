@@ -5,7 +5,7 @@ import Glyph from '../../Components/Glyph';
 import QuranListen from '../../Components/QuranListen';
 import QuranStart from '../../Components/QuranStart';
 import LevelCards from './LevelCards';
-import { toneOf } from '../../lib/detailIcons';
+import { Clamp, DetailRows, LineBars, Meetings } from '../../Components/manage';
 
 const base = (kind, id) => `/groups/${kind}/${id}`;
 
@@ -61,28 +61,6 @@ function MyPortion({ quran, url }) {
             {quran.missed >= 2 && <p className="mt-2.5 text-[13px] text-amber-800">{`You've missed ${quran.missed} meetings. Your place is kept; it only moves when you attend.`}</p>}
             {listen && p && <QuranListen cfg={quranAudio} s={p.surah} from={p.from} to={p.to} onClose={() => setListen(false)} />}
         </Section>
-    );
-}
-
-/** A Mushaf page is 15 lines. Filled lines show how much of a page a portion is; a hizb fills the whole page. */
-function LineBars({ n, className = '' }) {
-    const filled = Math.min(15, Math.max(1, Math.round(n)));
-    return (
-        <span role="img" aria-label={`${Math.round(n)} lines`} className={`flex h-[54px] w-9 shrink-0 flex-col justify-between rounded-[5px] bg-white p-1.5 ring-1 ring-zinc-300 ${className}`}>
-            {Array.from({ length: 15 }, (_, i) => <span key={i} className={`h-[2px] rounded-full ${i < filled ? (n > 15 ? 'bg-gold-500' : 'bg-brand-600') : 'bg-zinc-200'}`} style={{ width: i % 5 === 4 ? '70%' : '100%' }} />)}
-        </span>
-    );
-}
-
-/** Long text stays short until the reader asks for the rest. */
-function Clamp({ text }) {
-    const [open, setOpen] = useState(false);
-    const long = text.length > 230;
-    return (
-        <div>
-            <p className={`whitespace-pre-line text-[15px] leading-relaxed text-zinc-700 ${long && ! open ? 'line-clamp-4' : ''}`}>{text}</p>
-            {long && <button onClick={() => setOpen(! open)} className="mt-1 min-h-9 text-[13.5px] font-semibold text-brand-700">{open ? 'Show less' : 'Read more'}</button>}
-        </div>
     );
 }
 
@@ -191,40 +169,13 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
 
                 {info.schedules.length > 0 && (
                     <div className="-mx-4 mt-6 bg-gold-100/60 px-4 pb-5 pt-5"><Section title="When we meet" className="">
-                        <div className="divide-y divide-zinc-200/80">
-                            {info.schedules.map((m) => (
-                                <div key={m.id} className="py-3.5 first:pt-1">
-                                    <div className="flex items-center justify-between" role="img" aria-label={m.summary}>
-                                        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, n) => {
-                                            const on = m.days.includes(n);
-                                            return <span key={n} aria-hidden="true" className={`grid h-9 w-9 place-items-center rounded-full text-[13px] font-semibold ${on ? 'bg-brand-700 text-white' : 'text-zinc-400'}`}>{d}</span>;
-                                        })}
-                                    </div>
-                                    <div className="mt-3 text-[17px] font-semibold leading-snug tracking-tight text-zinc-900">{m.summary}</div>
-                                    {[m.title, m.venue, m.level].some(Boolean) && <div className="text-[13px] text-zinc-500">{[m.title, m.venue, m.level].filter(Boolean).join(' · ')}</div>}
-                                </div>
-                            ))}
-                        </div>
+                        <Meetings schedules={info.schedules} />
                     </Section></div>
                 )}
 
                 {g.about && <Section title="About"><Clamp text={g.about} /></Section>}
 
-                {info.details.length > 0 && (
-                    <Section title="Good to know">
-                        <div className="space-y-4">
-                            {info.details.map((d) => (
-                                <div key={d.id} className="flex gap-3.5">
-                                    <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${toneOf(d.icon)}`}><Glyph name={d.icon ?? 'info'} className="h-6 w-6" /></span>
-                                    <div className="min-w-0 flex-1 pt-0.5">
-                                        <div className="text-[15.5px] font-semibold leading-snug text-zinc-900">{d.title}</div>
-                                        <Clamp text={d.body} />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </Section>
-                )}
+                {info.details.length > 0 && <Section title="Good to know"><DetailRows details={info.details} /></Section>}
 
                 {info.levels.length > 0 && (
                     <div className="-mx-4 mt-6 bg-brand-50 px-4 pb-5 pt-5"><Section title={`${info.level_label}s`} className="">
@@ -266,7 +217,19 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                     </Section>
                 )}
 
-                {!isClub && clubs.length > 0 && <Section title="Clubs under this association"><List>{clubs.map((c) => <Row key={c.id} href={`/groups/clubs/${c.id}`} icon="heart" tone="violet" title={c.name} meta={`${c.label} · ${c.members} member${c.members === 1 ? '' : 's'}`} />)}</List></Section>}
+                {!isClub && clubs.length > 0 && (
+                    <Section title="Clubs under this association">
+                        <div className="grid grid-cols-3 gap-x-2 gap-y-5">
+                            {clubs.map((c) => (
+                                <Link key={c.id} href={`/groups/clubs/${c.id}`} className="flex flex-col items-center text-center">
+                                    <span className="grid h-16 w-16 place-items-center rounded-full bg-gold-100 text-gold-800"><Glyph name={`c-${c.category}`} className="h-8 w-8" /></span>
+                                    <span className="mt-2 text-[13.5px] font-semibold leading-tight text-zinc-900">{c.name}</span>
+                                    <span className="text-[12px] leading-tight text-zinc-500">{`${c.members} member${c.members === 1 ? '' : 's'}`}</span>
+                                </Link>
+                            ))}
+                        </div>
+                    </Section>
+                )}
 
                 <Section title="Programmes and events">
                     {programmes.length ? <List>{programmes.map((p) => <Row key={p.id} href={`/programmes/${p.id}`} icon="grid" tone="emerald" title={p.title} meta={p.when} />)}</List> : <Empty icon="calendar" title="Nothing scheduled" hint="Programmes run by this group will show here." />}

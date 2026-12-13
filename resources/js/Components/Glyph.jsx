@@ -1,4 +1,5 @@
 import {
+    PencilSimple, ArrowUp, ArrowDown, Trash, Plus,
     Target, ArrowsLeftRight, Moon, Microphone, Handshake, Heart, Star,
     Tray, Question, Warning, Lightbulb, Paperclip, Phone, PaperPlaneTilt,
     X,
@@ -14,6 +15,7 @@ const MAP = {
     mail: EnvelopeSimple, user: User, pulse: Pulse, arrow: ArrowRight, chevron: CaretRight, clock: Clock, pin: MapPin, info: Info,
     ask: Question, warn: Warning, idea: Lightbulb, attach: Paperclip, phone: Phone, send: PaperPlaneTilt,
     book: BookOpen, listen: SpeakerHigh, download: DownloadSimple, qr: QrCode, inbox: Tray, chart: ChartBar, search: MagnifyingGlass, close: X,
+    edit: PencilSimple, up: ArrowUp, down: ArrowDown, trash: Trash, add: Plus,
     target: Target, swap: ArrowsLeftRight, moon: Moon, mic: Microphone, handshake: Handshake, heart: Heart, star: Star,
     // Association types and club interests
     'a-union': Bank, 'a-faculty': GraduationCap, 'a-department': Buildings, 'a-cultural': MapTrifold, 'a-professional': Briefcase, 'a-general': UsersThree,

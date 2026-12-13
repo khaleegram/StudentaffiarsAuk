@@ -85,7 +85,7 @@ class GroupController extends Controller
                 'coordinator' => $g->coordinator?->name,
             ],
             'leaders' => $g->executives()->orderBy('id')->get()->map(fn ($m) => ['id' => $m->id, 'name' => $m->user->name, 'position' => $m->position]),
-            'clubs' => $isClub ? [] : $g->clubs()->where('status', 'active')->withCount(['memberships as members_count' => fn ($m) => $m->where('status', 'active')])->orderBy('name')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'members' => $c->members_count, 'label' => Club::CATEGORIES[$c->category] ?? 'Club']),
+            'clubs' => $isClub ? [] : $g->clubs()->where('status', 'active')->withCount(['memberships as members_count' => fn ($m) => $m->where('status', 'active')])->orderBy('name')->get()->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'members' => $c->members_count, 'category' => $c->category, 'label' => Club::CATEGORIES[$c->category] ?? 'Club']),
             'programmes' => $programmeQ->limit(6)->get(['id', 'title', 'starts_at', 'fee_kobo', 'billing_period'])->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'when' => $p->starts_at?->format('D, j M') ?? 'Date to be announced']),
             'mine' => $membership ? ['status' => $membership->status, 'position' => $membership->position, 'executive' => (bool) $membership->is_executive, 'level' => $membership->level?->name, 'level_id' => $membership->level_id] : null,
             'canManage' => $manage, 'canLead' => $u->canLeadGroup($g),

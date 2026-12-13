@@ -1,6 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button, Card, Empty, Field, Input, PageTitle, Section, Textarea } from '../../Components/ui';
+import { Button, Empty, Field, Input, PageTitle, Textarea } from '../../Components/ui';
+import Sheet from '../../Components/Sheet';
+import { Act, SectionBar } from '../../Components/manage';
 import Glyph from '../../Components/Glyph';
 import { toneOf } from '../../lib/detailIcons';
 
@@ -23,34 +25,38 @@ function DetailForm({ initial, icons, url, method, label, onDone }) {
     );
 }
 
-function Item({ d, icons, base, first, last }) {
-    const [edit, setEdit] = useState(false);
-    const move = (direction) => router.post(`${base}/details/${d.id}/move`, { direction }, { preserveScroll: true });
-    if (edit) return <Card><DetailForm icons={icons} initial={{ title: d.title, icon: d.icon, body: d.body }} url={`${base}/details/${d.id}`} method="put" label="Save" onDone={() => setEdit(false)} /></Card>;
-    return (
-        <Card>
-            <div className="flex items-center gap-2.5">{d.icon && <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${toneOf(d.icon)}`}><Glyph name={d.icon} className="h-5 w-5" /></span>}<div className="font-bold text-gray-900">{d.title}</div></div>
-            <p className="mt-1 whitespace-pre-line text-gray-700">{d.body}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-                <button onClick={() => setEdit(true)} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700">Edit</button>
-                <button disabled={first} onClick={() => move('up')} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700 disabled:opacity-40">↑ Up</button>
-                <button disabled={last} onClick={() => move('down')} className="min-h-10 rounded-full bg-gray-100 px-4 text-sm font-semibold text-gray-700 disabled:opacity-40">↓ Down</button>
-                <button onClick={() => confirm(`Remove "${d.title}"?`) && router.delete(`${base}/details/${d.id}`, { preserveScroll: true })} className="min-h-10 rounded-full bg-rose-100 px-4 text-sm font-semibold text-rose-700">Remove</button>
-            </div>
-        </Card>
-    );
-}
-
 export default function Details({ kind, group, details, icons }) {
     const base = `/groups/${kind}/${group.id}`;
+    const [sheet, setSheet] = useState(null);
+    const close = () => setSheet(null);
+    const move = (d, direction) => router.post(`${base}/details/${d.id}/move`, { direction }, { preserveScroll: true });
     return (
         <>
             <Head title="Key details" />
             <PageTitle title="Key details" back={`${base}/tools`} subtitle={`Shown on the page of ${group.name}`} />
-            <Section title="Your details">
-                {details.length ? <div className="space-y-3">{details.map((d, i) => <Item key={d.id} d={d} icons={icons} base={base} first={i === 0} last={i === details.length - 1} />)}</div> : <Empty icon="file" title="Nothing yet" hint="Add things like your method, rules or what to bring." />}
-            </Section>
-            <Section title="Add a detail"><Card><DetailForm icons={icons} initial={{ title: '', icon: null, body: '' }} url={`${base}/details`} method="post" label="Add" /></Card></Section>
+            <SectionBar title="Your details" onAdd={() => setSheet('new')} addLabel="Add a detail" />
+            {details.length ? (
+                <div className="divide-y divide-zinc-200/80">
+                    {details.map((d, i) => (
+                        <div key={d.id} className="flex gap-3.5 py-4 first:pt-1">
+                            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${toneOf(d.icon)}`}><Glyph name={d.icon ?? 'info'} className="h-6 w-6" /></span>
+                            <div className="min-w-0 flex-1">
+                                <div className="text-[15.5px] font-semibold leading-snug text-zinc-900">{d.title}</div>
+                                <p className="line-clamp-3 whitespace-pre-line text-[14px] text-zinc-600">{d.body}</p>
+                                <div className="mt-2 flex gap-2">
+                                    <Act icon="edit" label="Edit" onClick={() => setSheet(d)} />
+                                    <Act icon="up" label="Move up" disabled={i === 0} onClick={() => move(d, 'up')} />
+                                    <Act icon="down" label="Move down" disabled={i === details.length - 1} onClick={() => move(d, 'down')} />
+                                    <Act icon="trash" label="Remove" tone="danger" onClick={() => confirm(`Remove "${d.title}"?`) && router.delete(`${base}/details/${d.id}`, { preserveScroll: true })} />
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            ) : <Empty icon="file" title="Nothing yet" hint="Add things like your method or what to bring. Tap + to start." />}
+
+            {sheet === 'new' && <Sheet onClose={close} tall><h2 className="mb-4 text-[18px] font-semibold text-zinc-900">Add a detail</h2><DetailForm icons={icons} initial={{ title: '', icon: null, body: '' }} url={`${base}/details`} method="post" label="Add" onDone={close} /></Sheet>}
+            {sheet && typeof sheet === 'object' && <Sheet onClose={close} tall><h2 className="mb-4 text-[18px] font-semibold text-zinc-900">Edit detail</h2><DetailForm icons={icons} initial={{ title: sheet.title, icon: sheet.icon, body: sheet.body }} url={`${base}/details/${sheet.id}`} method="put" label="Save" onDone={close} /></Sheet>}
         </>
     );
 }

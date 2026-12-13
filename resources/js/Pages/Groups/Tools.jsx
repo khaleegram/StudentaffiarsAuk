@@ -1,8 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Card, Icon, PageTitle, Toggle } from '../../Components/ui';
+import Glyph from '../../Components/Glyph';
+import { PageTitle, Toggle } from '../../Components/ui';
 
 const EDIT = { levels: 'levels', meetings: 'schedule', details: 'details', questions: 'questions', attendance: 'attendance', quran: 'progress' };
-const ICON = { levels: 'users', meetings: 'calendar', attendance: 'check', details: 'file', questions: 'chat', quran: 'file' };
+// Each tool has its own picture and colour, so the list reads at a glance.
+const LOOK = {
+    levels: ['users', 'bg-sky-100 text-sky-800'], meetings: ['calendar', 'bg-gold-100 text-gold-800'], attendance: ['check', 'bg-brand-100 text-brand-800'],
+    details: ['idea', 'bg-rose-100 text-rose-700'], questions: ['chat', 'bg-sky-100 text-sky-800'], quran: ['book', 'bg-brand-100 text-brand-800'],
+};
 
 export default function Tools({ kind, group, tools }) {
     const base = `/groups/${kind}/${group.id}`;
@@ -11,25 +16,28 @@ export default function Tools({ kind, group, tools }) {
         <>
             <Head title="Set up" />
             <PageTitle title="Set up" back={base} subtitle={`${group.name}. Switch on only what you need.`} />
-            <div className="space-y-3">
-                {tools.map((t) => (
-                    <Card key={t.key}>
-                        <div className="flex items-start gap-3">
-                            <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-gray-600"><Icon name={ICON[t.key]} /></span>
-                            <div className="min-w-0 flex-1">
-                                <div className="font-bold text-gray-900">{t.title}</div>
-                                <div className="text-sm text-gray-600">{t.hint}</div>
+            <div className="divide-y divide-zinc-200/80">
+                {tools.map((t) => {
+                    const [icon, tone] = LOOK[t.key] ?? ['gear', 'bg-zinc-100 text-zinc-700'];
+                    return (
+                        <div key={t.key} className="py-4 first:pt-1">
+                            <div className="flex items-center gap-3.5">
+                                <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${t.on ? tone : 'bg-zinc-100 text-zinc-400'}`}><Glyph name={icon} className="h-6 w-6" /></span>
+                                <div className="min-w-0 flex-1">
+                                    <div className={`text-[15.5px] font-semibold ${t.on ? 'text-zinc-900' : 'text-zinc-600'}`}>{t.title}</div>
+                                    <div className="text-[13px] leading-snug text-zinc-500">{t.hint}</div>
+                                </div>
+                                <Toggle on={t.on} onChange={(v) => set(t.key, v)} label={t.title} />
                             </div>
-                            <Toggle on={t.on} onChange={(v) => set(t.key, v)} label={t.title} />
+                            {t.on && (
+                                <Link href={`${base}/${EDIT[t.key]}`} className="ml-[62px] mt-2 inline-flex min-h-10 items-center gap-1 text-[14px] font-semibold text-brand-700">
+                                    {t.key === 'attendance' ? 'Take attendance' : t.key === 'quran' ? 'Open progress' : t.count ? `Edit (${t.count})` : 'Set it up'}
+                                    <Glyph name="chevron" weight="bold" className="h-4 w-4" />
+                                </Link>
+                            )}
                         </div>
-                        {t.on && (
-                            <Link href={`${base}/${EDIT[t.key]}`} className="mt-3 flex min-h-12 items-center justify-between rounded-2xl bg-brand-50 px-4 text-sm font-bold text-brand-800">
-                                <span>{t.key === 'attendance' ? 'Take attendance' : t.key === 'quran' ? 'Open progress' : t.count ? `Edit (${t.count})` : 'Set it up'}</span>
-                                <Icon name="chevron" className="h-5 w-5" />
-                            </Link>
-                        )}
-                    </Card>
-                ))}
+                    );
+                })}
             </div>
         </>
     );

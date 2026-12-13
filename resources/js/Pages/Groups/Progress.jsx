@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Avatar, Empty, Icon, PageTitle, Section } from '../../Components/ui';
+import { Empty, Icon, PageTitle } from '../../Components/ui';
+import { Initials } from '../../Components/manage';
 import Glyph from '../../Components/Glyph';
 import QuranListen from '../../Components/QuranListen';
 import QuranStart from '../../Components/QuranStart';
@@ -32,9 +33,9 @@ function Member({ m, base, surahs }) {
     const [setting, setSetting] = useState(false);
     const p = m.portion;
     return (
-        <div className="border-b border-zinc-100 last:border-0">
-            <button type="button" onClick={() => setOpen(! open)} className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left active:bg-zinc-50">
-                <Avatar name={m.name} />
+        <div className="border-b border-zinc-200/70 last:border-0">
+            <button type="button" onClick={() => setOpen(! open)} className="flex min-h-[64px] w-full items-center gap-3 py-2.5 text-left">
+                <Initials name={m.name} />
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold text-zinc-900">{m.name}</span>
                     <span className="block truncate text-[13px] text-zinc-500">
@@ -45,7 +46,7 @@ function Member({ m, base, surahs }) {
                 {m.last && <span className={`shrink-0 text-[12px] font-semibold ${TONE[m.last.result] ?? 'text-zinc-500'}`}>{RESULT[m.last.result] ?? m.last.result}</span>}
             </button>
             {open && (
-                <div className="bg-zinc-50/70 px-3.5 pb-3.5 pt-1">
+                <div className="pb-4 pl-14 pt-1">
                     {m.reg_no && <div className="font-mono text-[12px] text-zinc-500">{m.reg_no}</div>}
                     {p && (
                         <div className="mt-2 flex items-center justify-between gap-3">
@@ -57,7 +58,7 @@ function Member({ m, base, surahs }) {
                         </div>
                     )}
                     {m.history.length > 0 ? (
-                        <ul className="mt-3 space-y-1.5">
+                        <ul className="mt-3 space-y-1.5 border-l-[3px] border-zinc-200 pl-3">
                             {m.history.map((h, i) => (
                                 <li key={i} className="flex items-center justify-between gap-3 text-[13px]">
                                     <span className="min-w-0 truncate text-zinc-700"><span className="font-mono text-[12px] text-zinc-400">{h.date.slice(5)}</span> {h.label}</span>
@@ -80,15 +81,17 @@ export default function Progress({ kind, group, surahs, members }) {
     const base = `/groups/${kind}/${group.id}`;
     const levels = [...new Set(members.map((m) => m.level ?? ''))];
     const sections = levels.map((l) => [l, members.filter((m) => (m.level ?? '') === l)]);
+    const bands = ['bg-brand-50', 'bg-gold-100/60', 'bg-sky-50'];
     return (
         <>
             <Head title="Quran progress" />
             <PageTitle title="Quran progress" back={base} subtitle={`${group.name}. Who recites what next.`} />
             {members.length === 0 && <Empty icon="book" title="No members yet" hint="Members appear here once they join." />}
-            {sections.map(([level, list]) => (
-                <Section key={level || 'all'} title={level ? `${level} · ${list.length}` : `Members · ${list.length}`}>
-                    <div className="panel overflow-hidden">{list.map((m) => <Member key={m.id} m={m} base={base} surahs={surahs} />)}</div>
-                </Section>
+            {sections.map(([level, list], i) => (
+                <div key={level || 'all'} className={`-mx-4 mt-5 px-4 pb-3 pt-4 ${bands[i % bands.length]}`}>
+                    <h2 className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-zinc-500">{level ? `${level} · ${list.length}` : `Members · ${list.length}`}</h2>
+                    <div>{list.map((m) => <Member key={m.id} m={m} base={base} surahs={surahs} />)}</div>
+                </div>
             ))}
         </>
     );
