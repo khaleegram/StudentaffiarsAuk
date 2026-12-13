@@ -1,34 +1,52 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button, Icon, List, PageTitle, Pager, Select } from '../../Components/ui';
+import Glyph from '../../Components/Glyph';
+import { Chip, PageTitle, Pager } from '../../Components/ui';
 
 const ROLE = { student: 'Student', leader: 'Leader', coordinator: 'Coordinator', admin: 'Admin' };
+const initials = (n = '') => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+
+function Person({ u, roles }) {
+    const [open, setOpen] = useState(false);
+    const put = (data) => router.put(`/admin/users/${u.id}`, data, { preserveScroll: true });
+    return (
+        <li className="border-b border-zinc-100 last:border-0">
+            <button onClick={() => setOpen((o) => !o)} className="flex min-h-[58px] w-full items-center gap-3 py-2 text-left active:opacity-70">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-bold ${u.is_active ? 'bg-brand-50 text-brand-800' : 'bg-zinc-100 text-zinc-400'}`}>{initials(u.name)}</span>
+                <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-[15px] font-semibold ${u.is_active ? 'text-zinc-900' : 'text-zinc-400'}`}>{u.name}</span>
+                    <span className="block truncate text-xs text-zinc-500">{u.email}</span>
+                </span>
+                {!u.is_active && <span className="text-xs font-semibold text-rose-600">Disabled</span>}
+                <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-[11.5px] font-semibold text-zinc-600">{ROLE[u.role]}</span>
+            </button>
+            {open && (
+                <div className="mb-2.5 space-y-2.5 rounded-xl bg-zinc-50 p-3">
+                    <div className="text-xs font-medium text-zinc-500">Role</div>
+                    <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">{roles.map((r) => <Chip key={r} active={u.role === r} onClick={() => u.role !== r && confirm(`Make ${u.name} a ${ROLE[r]}?`) && put({ role: r })}>{ROLE[r]}</Chip>)}</div>
+                    <button onClick={() => put({ is_active: !u.is_active })} className={`min-h-9 rounded-full bg-white px-3.5 text-[13px] font-semibold ring-1 ring-zinc-300 ${u.is_active ? 'text-rose-700' : 'text-brand-700'}`}>{u.is_active ? 'Disable this account' : 'Enable this account'}</button>
+                </div>
+            )}
+        </li>
+    );
+}
 
 export default function Users({ users, filters, roles }) {
-    const [q, setQ] = useState(filters.q);
-        const go = (extra = {}) => router.get('/admin/users', { q, role: filters.role, ...extra }, { preserveState: true, replace: true });
+    const [q, setQ] = useState(filters.q ?? '');
+    const go = (extra = {}) => router.get('/admin/users', { q, role: filters.role, ...extra }, { preserveState: true, replace: true });
     return (
         <>
             <Head title="People" />
-            <PageTitle title="People" back="/admin" subtitle="Accounts and roles" />
-            <form onSubmit={(e) => { e.preventDefault(); go(); }} className="relative mb-3">
-                <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-gray-400" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or ID" className="w-full rounded-xl border-0 bg-white py-3 pl-11 pr-4 shadow-sm outline-none ring-1 ring-gray-300 focus:ring-2 focus:ring-brand-600" />
+            <PageTitle title="People" back="/admin" subtitle="Tap someone to change their role or access" action={<Link href="/admin/invitations" aria-label="Invite someone" className="grid h-11 w-11 place-items-center rounded-full bg-brand-700 text-white"><Glyph name="plus" weight="bold" className="h-5 w-5" /></Link>} />
+            <form onSubmit={(e) => { e.preventDefault(); go(); }} className="flex items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-zinc-200 focus-within:ring-2 focus-within:ring-brand-600">
+                <Glyph name="search" className="h-5 w-5 text-zinc-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, email or reg. number" className="min-h-11 w-full border-0 bg-transparent text-[15px] outline-none" />
             </form>
-            <Select value={filters.role} onChange={(e) => go({ role: e.target.value })}><option value="">All roles</option>{roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</Select>
-            <div className="mt-4">
-                <List>{users.data.map((u) => (
-                    <div key={u.id} className="py-3">
-                        <div className="flex items-center gap-3">
-                            <div className="min-w-0 flex-1"><div className="truncate font-semibold text-gray-900">{u.name}{!u.is_active && <span className="ml-2 text-xs font-bold text-rose-600">Disabled</span>}</div><div className="truncate text-sm text-gray-500">{u.email}</div></div>
-                            <select value={u.role} onChange={(e) => router.put(`/admin/users/${u.id}`, { role: e.target.value }, { preserveScroll: true })} className="rounded-lg border-0 bg-gray-100 px-2 py-2 text-sm font-semibold">{roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select>
-                            <button onClick={() => router.put(`/admin/users/${u.id}`, { is_active: !u.is_active }, { preserveScroll: true })} className={`min-h-10 rounded-lg px-3 text-sm font-bold ${u.is_active ? 'bg-rose-50 text-rose-700' : 'bg-brand-50 text-brand-700'}`}>{u.is_active ? 'Disable' : 'Enable'}</button>
-                        </div>
-                    </div>
-                ))}</List>
+            <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4">
+                <Chip active={!filters.role} onClick={() => go({ role: undefined })}>Everyone</Chip>
+                {roles.map((r) => <Chip key={r} active={filters.role === r} onClick={() => go({ role: r })}>{ROLE[r]}s</Chip>)}
             </div>
+            <ul className="panel mt-3 px-4">{users.data.map((u) => <Person key={u.id} u={u} roles={roles} />)}{!users.data.length && <li className="py-8 text-center text-sm text-zinc-500">No one matches.</li>}</ul>
             <Pager data={users} />
-            <div className="mt-6"><Button href="/admin/invitations" className="w-full">Invite someone by email</Button></div>
         </>
     );
 }

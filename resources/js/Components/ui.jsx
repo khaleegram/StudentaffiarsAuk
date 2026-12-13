@@ -71,24 +71,22 @@ export function Card({ className = '', children, ...p }) {
 
 export function PageTitle({ title, subtitle, back, action }) {
     return (
-        <div className="mb-5">
-            {back && <Link href={back} className="-ml-1 mb-1 inline-flex min-h-10 items-center gap-1 text-[13.5px] font-medium text-zinc-500"><Icon name="back" className="h-4 w-4" />Back</Link>}
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <h1 className="text-[25px] font-semibold leading-tight tracking-[-0.02em] text-zinc-900">{title}</h1>
-                    {subtitle && <p className="mt-1 text-[14px] text-zinc-600">{subtitle}</p>}
-                </div>
-                {action}
+        <div className="mb-4 flex items-center gap-2">
+            {back && <Link href={back} aria-label="Back" className="-ml-1 grid h-9 w-9 shrink-0 place-items-center text-zinc-500"><Icon name="back" className="h-[18px] w-[18px]" /></Link>}
+            <div className="min-w-0 flex-1 leading-tight">
+                <h1 className="truncate text-[19px] font-bold tracking-tight text-zinc-900">{title}</h1>
+                {subtitle && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-zinc-500">{subtitle}</p>}
             </div>
+            {action}
         </div>
     );
 }
 
 export function Section({ title, action, children }) {
     return (
-        <section className="mt-8">
-            <div className="mb-3 flex items-baseline justify-between gap-3">
-                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">{title}</h2>
+        <section className="mt-6">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+                <h2 className="text-[12px] font-semibold uppercase tracking-wider text-zinc-500">{title}</h2>
                 {action && <Link href={action.href} className="shrink-0 text-[13.5px] font-medium text-brand-700">{action.label}</Link>}
             </div>
             {children}
