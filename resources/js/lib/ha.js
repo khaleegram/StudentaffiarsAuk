@@ -162,6 +162,7 @@ const pairs = [
     ['Find a surah', 'Nemo sura'], ['No surah matches.', 'Babu sura da ta dace.'], ['Save it', 'Ajiye shi'], ['Your phone may not have enough free space for this.', 'Wayarka ba ta da isasshen wurin ajiya don wannan.'],
     ['Remove all saved audio?', 'Cire dukkan sautin da aka ajiye?'], ['This frees space on your phone. You can save surahs again any time.', 'Wannan zai ƙara wuri a wayarka. Za ka iya sake ajiye sura a kowane lokaci.'], ['Remove everything', 'Cire komai'], ['Remove all saved audio', 'Cire dukkan sautin da aka ajiye'],
     ['Save the whole surah instead', 'Ajiye dukan surar maimakon haka'],
+    ['Read more', 'Karanta ƙari'], ['Show less', 'Nuna kaɗan'], ['You are here', 'Kana nan'], ['Joining', 'Shiga'], ['Type', 'Nau\'i'], ['Email', 'Imel'], ['Call', 'Kira'],
     ['Listen', 'Saurara'], ['Reciter', 'Mai karatu'], ['Repeat each verse', 'Maimaita kowace aya'], ['Speed', 'Gudu'], ['Once', 'Sau ɗaya'], ['Normal', 'Na yau da kullum'],
     ['Play again from the start', 'Sake kunnawa daga farko'], ['Save for offline', "Ajiye don amfani ba tare da intanet ba"], ['Saved for offline', "An ajiye don amfani ba tare da intanet ba"], ['Listen without data, any time.', 'Saurara ba tare da data ba, a kowane lokaci.'],
     ['The teaching recitation, made for learners.', 'Karatun koyarwa, wanda aka yi don masu koyo.'], ['Calm and steady.', 'Mai natsuwa da tsayayye.'], ['Slower and more melodic.', 'Mai ɗan jinkiri da kyawun murya.'],
