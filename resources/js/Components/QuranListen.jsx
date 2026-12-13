@@ -18,36 +18,40 @@ const mb = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max
  * Listen to a run of verses: one surah, verse `from` to `to`. Streams by default; verses can be saved for offline.
  * Repeat each verse (for learning), loop the whole run, and change the speed.
  */
-export default function QuranListen({ cfg, s, from, to, onClose }) {
+export default function QuranListen({ cfg, s, from, to, items: given, title, startAt = 0, onClose }) {
     const reciters = cfg.reciters;
-    const verses = useMemo(() => Array.from({ length: to - from + 1 }, (_, i) => from + i), [from, to]);
+    // The verses to play: either a list of [surah, verse], or one surah from `from` to `to`.
+    const items = useMemo(() => given ?? Array.from({ length: to - from + 1 }, (_, i) => [s, from + i]), [given, s, from, to]);
     const [rk, setRk] = useState(() => (reciters.some((r) => r.key === store.get('quran:reciter', '')) ? store.get('quran:reciter') : reciters[0].key));
     const [repeat, setRepeat] = useState(() => store.get('quran:repeat', 1));
     const [loop, setLoop] = useState(() => store.get('quran:loop', false));
     const [rate, setRate] = useState(() => store.get('quran:rate', 1));
-    const [idx, setIdx] = useState(0);
+    const [idx, setIdx] = useState(Math.min(startAt, items.length - 1));
     const [rep, setRep] = useState(1);
     const [playing, setPlaying] = useState(false);
     const [problem, setProblem] = useState('');
-    const [text, setText] = useState(null);
+    const [texts, setTexts] = useState({});
     const [saved, setSaved] = useState(0);
     const [saving, setSaving] = useState(null);   // { done, total }
     const [note, setNote] = useState('');
     const reciter = reciters.find((r) => r.key === rk) ?? reciters[0];
-    const urls = useMemo(() => verses.map((a) => verseUrl(cfg, reciter, s, a)), [cfg, reciter, s, verses]);
+    const urls = useMemo(() => items.map(([ss, a]) => verseUrl(cfg, reciter, ss, a)), [cfg, reciter, items]);
 
     const audio = useRef(null);
     const blob = useRef(null);
     const live = useRef({});
-    live.current = { idx, rep, repeat, loop, rate, urls, verses };
-    const info = SURAHS[s - 1];
+    live.current = { idx, rep, repeat, loop, rate, urls, items };
+    const [cs, ca] = items[idx];
+    const info = SURAHS[cs - 1];
+    const heading = title ?? `${SURAHS[items[0][0] - 1][3]} ${items[0][1]}${items.length > 1 ? `–${items[items.length - 1][1]}` : ''}`;
 
     // The verse text, from the same verified files the reader uses.
     useEffect(() => {
         let ok = true;
-        fetch(`/quran-data/${s}.json`).then((r) => r.json()).then((d) => ok && setText(d.a)).catch(() => {});
+        const need = [...new Set(items.map(([ss]) => ss))];
+        Promise.all(need.map((ss) => fetch(`/quran-data/${ss}.json`).then((r) => r.json()).then((d) => [ss, d.a]))).then((list) => ok && setTexts(Object.fromEntries(list))).catch(() => {});
         return () => { ok = false; };
-    }, [s]);
+    }, [items]);
     useEffect(() => { savedCount(urls).then(setSaved); }, [urls]);
 
     const play = useCallback(async (i, r = 1) => {
@@ -72,7 +76,7 @@ export default function QuranListen({ cfg, s, from, to, onClose }) {
         const el = new Audio();
         audio.current = el;
         const ended = () => {
-            const { idx: i, rep: r, repeat: times, loop: again, verses: v } = live.current;
+            const { idx: i, rep: r, repeat: times, loop: again, items: v } = live.current;
             if (r < times) return play(i, r + 1);
             if (i + 1 < v.length) return play(i + 1, 1);
             if (again) return play(0, 1);
@@ -92,13 +96,13 @@ export default function QuranListen({ cfg, s, from, to, onClose }) {
     useEffect(() => {
         if (!('mediaSession' in navigator)) return undefined;
         const ms = navigator.mediaSession;
-        ms.metadata = new window.MediaMetadata({ title: `${info[3]} ${verses[idx]}`, artist: reciter.name, album: 'Student Affairs' });
+        ms.metadata = new window.MediaMetadata({ title: `${info[3]} ${ca}`, artist: reciter.name, album: 'Student Affairs' });
         ms.setActionHandler('play', () => audio.current?.play().then(() => setPlaying(true)).catch(() => {}));
         ms.setActionHandler('pause', () => { audio.current?.pause(); setPlaying(false); });
-        ms.setActionHandler('nexttrack', () => idx + 1 < verses.length && play(idx + 1));
+        ms.setActionHandler('nexttrack', () => idx + 1 < items.length && play(idx + 1));
         ms.setActionHandler('previoustrack', () => idx > 0 && play(idx - 1));
         return () => { ['play', 'pause', 'nexttrack', 'previoustrack'].forEach((a) => ms.setActionHandler(a, null)); };
-    }, [idx, verses, reciter, info, play]);
+    }, [idx, items, reciter, info, ca, play]);
 
     const toggle = () => {
         const el = audio.current;
@@ -131,18 +135,18 @@ export default function QuranListen({ cfg, s, from, to, onClose }) {
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                     <div className="text-[12px] font-semibold uppercase tracking-wider text-zinc-500">Listen</div>
-                    <h2 className="truncate text-[18px] font-semibold text-zinc-900" data-no-i18n>{`${info[3]} ${from === to ? from : `${from}–${to}`}`}</h2>
+                    <h2 className="truncate text-[18px] font-semibold text-zinc-900" data-no-i18n>{heading}</h2>
                 </div>
                 <button onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-600 active:bg-zinc-200"><Glyph name="close" className="h-5 w-5" /></button>
             </div>
 
             <div className="mt-4 rounded-2xl bg-zinc-50 px-4 py-5 ring-1 ring-zinc-100" data-no-i18n>
                 <div className="mb-2 flex items-center justify-between text-[12.5px] text-zinc-500">
-                    <span>{`Verse ${verses[idx]} · ${idx + 1} of ${verses.length}`}</span>
+                    <span>{`${info[3]} · verse ${ca} · ${idx + 1} of ${items.length}`}</span>
                     {repeat > 1 && <span>{`Time ${rep} of ${repeat}`}</span>}
                 </div>
                 <p lang="ar" dir="rtl" style={{ ...QURAN, fontSize: 30, lineHeight: 2.1, textAlign: 'center' }} className="min-h-[3.5em] text-zinc-900">
-                    {text ? <>{text[verses[idx] - 1]} <span className="text-[.6em] text-brand-700">﴿{toAr(verses[idx])}﴾</span></> : ' '}
+                    {texts[cs] ? <>{texts[cs][ca - 1]} <span className="text-[.6em] text-brand-700">﴿{toAr(ca)}﴾</span></> : ' '}
                 </p>
             </div>
 
@@ -153,7 +157,7 @@ export default function QuranListen({ cfg, s, from, to, onClose }) {
                         ? <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
                         : <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z" /></svg>}
                 </button>
-                <button onClick={() => idx + 1 < verses.length && play(idx + 1)} disabled={idx + 1 >= verses.length} aria-label="Next verse" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-700 disabled:opacity-40 active:bg-zinc-200"><Glyph name="chevron" weight="bold" className="h-5 w-5" /></button>
+                <button onClick={() => idx + 1 < items.length && play(idx + 1)} disabled={idx + 1 >= items.length} aria-label="Next verse" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-700 disabled:opacity-40 active:bg-zinc-200"><Glyph name="chevron" weight="bold" className="h-5 w-5" /></button>
             </div>
             {problem && <p role="alert" className="mt-3 text-center text-[13px] text-rose-600">{problem}</p>}
 

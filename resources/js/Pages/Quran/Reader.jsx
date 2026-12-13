@@ -1,6 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Glyph from '../../Components/Glyph';
+import QuranListen from '../../Components/QuranListen';
 import Sheet from '../../Components/Sheet';
 import { SURAHS } from '../../lib/quranMeta';
 
@@ -89,11 +90,14 @@ function Reading({ idx, page, hl, onPage, onBack }) {
     const [err, setErr] = useState(false);
     const [size, setSize] = useState(() => store.get('quran:size', 1));
     const [toast, setToast] = useState('');
+    const { quranAudio } = usePage().props;
     const [goto, setGoto] = useState(false);
+    const [listenAt, setListenAt] = useState(null);   // null = closed; otherwise which verse of the page to start from
     const [marked, setMarked] = useState(() => places.all());
     const touch = useRef(null);
     const toastTimer = useRef(null);
     const ready = segs.every(([s]) => cache.has(s));
+    const items = useMemo(() => segs.flatMap(([s, a1, a2]) => Array.from({ length: a2 - a1 + 1 }, (_, i) => [s, a1 + i])), [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Load this page's surahs, and quietly the neighbours', so turning a page is instant.
     useEffect(() => {
@@ -149,7 +153,8 @@ function Reading({ idx, page, hl, onPage, onBack }) {
         <>
             <div className="flex items-center gap-2">
                 <button onClick={onBack} aria-label="All surahs" className="flex min-h-10 items-center gap-1 rounded-full bg-white px-3 text-[13px] font-semibold text-zinc-700 ring-1 ring-zinc-200 active:bg-zinc-50"><Glyph name="chevron" weight="bold" className="h-3.5 w-3.5 rotate-180" />Surahs</button>
-                <div className="ml-auto flex overflow-hidden rounded-full ring-1 ring-zinc-300" role="group" aria-label="Text size">
+                <button onClick={() => { const l = store.get('quran:last', null); const i = l && l.page === page ? items.findIndex(([s, a]) => s === l.s && a === l.a) : 0; setListenAt(Math.max(0, i)); }} disabled={!quranAudio} aria-label="Listen to this page" className="ml-auto flex min-h-10 items-center gap-1.5 rounded-full bg-brand-700 px-4 text-[13px] font-semibold text-white active:bg-brand-800 disabled:opacity-50"><Glyph name="listen" weight="fill" className="h-4 w-4" />Listen</button>
+                <div className="flex overflow-hidden rounded-full ring-1 ring-zinc-300" role="group" aria-label="Text size">
                     <button onClick={() => bump(-1)} disabled={size === 0} aria-label="Smaller text" className="min-h-10 w-11 bg-white text-[13px] font-bold text-zinc-600 disabled:opacity-40">A−</button>
                     <button onClick={() => bump(1)} disabled={size === SIZES.length - 1} aria-label="Larger text" className="min-h-10 w-11 border-l border-zinc-200 bg-white text-[17px] font-bold text-zinc-800 disabled:opacity-40">A+</button>
                 </div>
@@ -203,6 +208,7 @@ function Reading({ idx, page, hl, onPage, onBack }) {
             </div>
             <Attribution />
             {toast && <div role="status" className="fixed inset-x-0 bottom-24 z-40 mx-auto w-max max-w-[90%] rounded-full bg-zinc-900/90 px-4 py-2 text-[13px] font-medium text-white shadow-lg">{toast}</div>}
+            {listenAt !== null && quranAudio && <QuranListen cfg={quranAudio} items={items} title={`Page ${page}`} startAt={listenAt} onClose={() => setListenAt(null)} />}
             {goto && idx && <GoTo idx={idx} juz={juz} onClose={() => setGoto(false)} onPage={(p, h) => { setGoto(false); onPage(p, h); }} />}
         </>
     );
