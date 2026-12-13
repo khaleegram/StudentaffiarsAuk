@@ -57,10 +57,15 @@ class DashboardController extends Controller
                         ->map(fn ($p) => ['id' => $p->id, 'name' => $p->title, 'by' => $p->association?->name, 'when' => $p->created_at->diffForHumans()]),
                     'requests' => StudentRequest::whereIn('status', ['open', 'in_review'])->count(),
                 ];
-                $props['programmes'] = $this->programmeRows(Programme::query()->orderByRaw("status = 'open' desc")->latest()->limit(8));
-                $props['associations'] = Association::where('status', 'active')->withCount(['memberships as members_count' => fn ($m) => $m->where('status', 'active'), 'clubs'])
-                    ->orderByDesc('members_count')->orderBy('name')->limit(8)->get()
-                    ->map(fn ($a) => $this->groupCard($a) + ['clubs' => $a->clubs_count]);
+                $props['programmes'] = $this->programmeRows(Programme::query()->orderByRaw("status = 'open' desc")->orderByRaw('starts_at is null')->orderBy('starts_at')->limit(8));
+                $members = ['memberships as members_count' => fn ($m) => $m->where('status', 'active')];
+                $face = fn ($c) => ['id' => $c->id, 'name' => $c->name, 'href' => "/groups/clubs/{$c->id}", 'key' => $c->category, 'members' => $c->members_count];
+                $props['associations'] = Association::where('status', 'active')->withCount($members)
+                    ->with(['clubs' => fn ($q) => $q->where('status', 'active')->withCount($members)->orderBy('name')])
+                    ->orderByDesc('members_count')->orderBy('name')->limit(12)->get()
+                    ->map(fn ($a) => $this->groupCard($a) + ['clubs' => $a->clubs->map($face)->values()]);
+                $props['independent'] = \App\Models\Club::whereNull('association_id')->where('status', 'active')->withCount($members)
+                    ->orderBy('name')->limit(18)->get()->map($face)->values();
                 break;
         }
 
@@ -143,7 +148,7 @@ class DashboardController extends Controller
             ->withCount(['registrations as taken' => fn ($r) => $r->whereIn('status', ['confirmed', 'pending_payment'])])
             ->get()->map(fn ($p) => [
                 'id' => $p->id, 'title' => $p->title, 'status' => $p->status, 'by' => ($p->club ?? $p->association)?->name ?? 'Student Affairs',
-                'when' => $p->starts_at?->format('D j M'), 'taken' => $p->taken, 'capacity' => $p->capacity,
+                'when' => $p->starts_at?->format('D j M'), 'day' => $p->starts_at?->format('j'), 'mon' => $p->starts_at?->format('M'), 'taken' => $p->taken, 'capacity' => $p->capacity,
             ])->all();
     }
 

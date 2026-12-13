@@ -479,58 +479,131 @@ function OfficeIcons() {
     );
 }
 
+/** A programme's fill as a ring, the way a gauge would show it. */
+function Ring({ taken, capacity }) {
+    const r = 15; const c = 2 * Math.PI * r;
+    const f = capacity ? Math.min(1, taken / capacity) : 0;
+    return (
+        <span className="relative grid h-11 w-11 shrink-0 place-items-center" role="img" aria-label={capacity ? `${taken} of ${capacity} places taken` : `${taken} registered`}>
+            <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" className="stroke-zinc-200" />{capacity ? <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${f * c} ${c}`} className={f >= 1 ? 'stroke-gold-500' : 'stroke-brand-600'} /> : null}</svg>
+            <span className="text-[12px] font-semibold tabular-nums text-zinc-800">{taken}</span>
+        </span>
+    );
+}
+
+/** A club as a face: a coloured circle with its interest, and its name. */
+function ClubFace({ c }) {
+    return (
+        <Link href={c.href} className="flex w-[4.5rem] flex-col items-center text-center">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-gold-100 text-gold-800"><Glyph name={`c-${c.key}`} className="h-5 w-5" /></span>
+            <span className="mt-1 line-clamp-2 text-[12px] font-medium leading-tight text-zinc-800">{c.name}</span>
+            <span className="text-[11px] text-zinc-500">{c.members}</span>
+        </Link>
+    );
+}
+
+const WAIT_LOOK = { club: ['users', 'bg-gold-100 text-gold-800'], proposal: ['file', 'bg-sky-100 text-sky-800'], request: ['chat', 'bg-rose-100 text-rose-700'] };
+
 function AdminHome({ p }) {
+    const { auth } = usePage().props;
+    const first = (auth.user?.name || '').trim().split(' ')[0] || 'there';
     const w = p.waiting;
     const waiting = [
-        ...w.clubs.map((c) => ({ href: '/admin/groups', title: c.name, sub: `New club · asked ${c.when}`, action: 'Review' })),
-        ...w.proposals.map((x) => ({ href: `/proposals/${x.id}`, title: x.name, sub: `Proposal${x.by ? ` from ${x.by}` : ''} · ${x.when}`, action: 'Review' })),
-        w.requests > 0 && { href: '/requests', title: plural(w.requests, 'help request'), sub: 'From students', action: 'Open' },
+        ...w.clubs.map((c) => ({ kind: 'club', id: c.id, href: '/admin/groups', title: c.name, sub: `New club · asked ${c.when}` })),
+        ...w.proposals.map((x) => ({ kind: 'proposal', href: `/proposals/${x.id}`, title: x.name, sub: `Proposal${x.by ? ` from ${x.by}` : ''} · ${x.when}` })),
+        w.requests > 0 && { kind: 'request', href: '/requests', title: plural(w.requests, 'help request'), sub: 'From students' },
     ].filter(Boolean);
+    const approve = (id) => router.put(`/admin/groups/clubs/${id}/status`, { status: 'active' }, { preserveScroll: true });
+    const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const t = p.totals;
     return (
-        <>
-            <Title>Programmes, associations and clubs</Title>
-            <Glance t={p.totals} />
-            <OfficeIcons />
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
+            <div>
+                <div className="mt-7">
+                    <p className="text-[13px] font-medium text-zinc-500">{`${today} · Hello, ${first}`}</p>
+                    <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-zinc-900">{waiting.length ? <>{waiting.length} {waiting.length === 1 ? 'thing needs' : 'things need'} <span className="text-gold-600">you</span></> : 'All clear'}</h1>
+                </div>
+                <OfficeIcons />
 
-            {waiting.length > 0 && (
-                <Section title="Waiting for you">
-                    <Panel>
-                        {waiting.map((x, i) => (
-                            <Link key={i} href={x.href} className="flex min-h-[3.75rem] items-center gap-3 px-4 py-3 hover:bg-zinc-50">
-                                <span className="h-2 w-2 shrink-0 rounded-full bg-gold-500" />
-                                <div className="min-w-0 flex-1">
-                                    <div className="truncate text-[15px] font-medium text-zinc-900">{x.title}</div>
-                                    <div className="mt-0.5 truncate text-[12.5px] text-zinc-500">{x.sub}</div>
-                                </div>
-                                <span className="shrink-0 rounded-lg bg-brand-700 px-3 py-1.5 text-[13px] font-medium text-white">{x.action}</span>
-                            </Link>
-                        ))}
-                    </Panel>
-                </Section>
-            )}
-
-            <Section title="Programmes" more={{ href: '/programmes', label: 'See all' }}>
-                {p.programmes.length ? <Panel>{p.programmes.map((x) => <ProgrammeRow key={x.id} p={x} />)}</Panel> : <Empty>No programmes yet.</Empty>}
-            </Section>
-
-            <Section title="Associations" more={{ href: '/admin/groups', label: 'See all' }}>
-                {p.associations.length ? (
-                    <div className="grid grid-cols-3 gap-x-3 gap-y-6 lg:grid-cols-8">
-                        {p.associations.map((g) => (
-                            <Link key={g.id} href={g.href} className="flex flex-col items-center text-center">
-                                {g.logo
-                                    ? <img src={g.logo} alt="" className="h-[4.5rem] w-[4.5rem] rounded-full bg-white object-cover shadow-sm ring-[1.5px] ring-gold-300" />
-                                    : <span className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white text-[19px] font-semibold tracking-wide text-brand-800 shadow-sm ring-[1.5px] ring-gold-300">{initials(g.name)}</span>}
-                                <span className="mt-2.5 line-clamp-2 text-[13px] font-medium leading-tight text-zinc-900">{g.name}</span>
-                                <span className="mt-1 text-[11.5px] text-zinc-500">{plural(g.members, 'member')}{g.clubs ? ` · ${plural(g.clubs, 'club')}` : ''}</span>
-                            </Link>
-                        ))}
+                {waiting.length > 0 && (
+                    <div className="-mx-5 mt-6 bg-gold-100/60 px-5 pb-2 pt-4 lg:mx-0 lg:border-l-4 lg:border-gold-400 lg:bg-transparent lg:pb-0 lg:pl-4 lg:pr-0">
+                        <h2 className="text-[12px] font-semibold uppercase tracking-wider text-gold-800">Waiting for you</h2>
+                        <div className="divide-y divide-gold-200/70">
+                            {waiting.map((x, i) => {
+                                const [icon, tone] = WAIT_LOOK[x.kind];
+                                return (
+                                    <div key={i} className="flex items-center gap-3 py-3">
+                                        <Link href={x.href} className="flex min-w-0 flex-1 items-center gap-3">
+                                            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone}`}><Glyph name={icon} className="h-5 w-5" /></span>
+                                            <span className="min-w-0"><span className="block truncate text-[15px] font-semibold text-zinc-900">{x.title}</span><span className="block truncate text-[12.5px] text-zinc-600">{x.sub}</span></span>
+                                        </Link>
+                                        {x.kind === 'club'
+                                            ? <button onClick={() => approve(x.id)} aria-label={`Approve ${x.title}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-700 text-white active:bg-brand-800"><Glyph name="check" weight="bold" className="h-5 w-5" /></button>
+                                            : <Link href={x.href} aria-label={`Open ${x.title}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-brand-700 ring-1 ring-gold-300"><Glyph name="arrow" weight="bold" className="h-5 w-5" /></Link>}
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
-                ) : <Empty>No associations yet.</Empty>}
-                <NewButton href="/admin/groups">New association</NewButton>
-            </Section>
-            <Setup />
-        </>
+                )}
+
+                <section className="mt-9">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">Associations and clubs</h2>
+                        <Link href="/admin/groups" className="shrink-0 text-[13.5px] font-medium text-brand-700">Manage</Link>
+                    </div>
+                    <p className="mt-0.5 text-[13px] text-zinc-500">{`${plural(t.associations, 'association')} · ${plural(t.clubs, 'club')} · ${plural(t.joined, 'place')} taken`}</p>
+                    {p.associations.length === 0 && p.independent.length === 0 && <Empty>No associations or clubs yet.</Empty>}
+                    <div className="mt-2 divide-y divide-zinc-200/80">
+                        {p.associations.map((a) => (
+                            <div key={a.id} className="py-4">
+                                <Link href={a.href} className="flex items-center gap-3.5">
+                                    {a.logo
+                                        ? <img src={a.logo} alt="" className="h-14 w-14 shrink-0 rounded-full bg-white object-cover ring-2 ring-gold-300" />
+                                        : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-[17px] font-semibold text-brand-800 ring-2 ring-gold-300">{initials(a.name)}</span>}
+                                    <span className="min-w-0"><span className="block truncate text-[17px] font-semibold tracking-tight text-zinc-900">{a.name}</span><span className="block text-[12.5px] text-zinc-500">{`${plural(a.members, 'member')} · ${plural(a.clubs.length, 'club')}`}</span></span>
+                                </Link>
+                                {a.clubs.length > 0 && <div className="ml-[4.25rem] mt-3 flex flex-wrap gap-x-2 gap-y-3">{a.clubs.map((c) => <ClubFace key={c.id} c={c} />)}</div>}
+                            </div>
+                        ))}
+                        {p.independent.length > 0 && (
+                            <div className="-mx-5 bg-brand-50 px-5 py-4 lg:mx-0 lg:rounded-none lg:px-0">
+                                <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-zinc-500">Independent clubs</h3>
+                                <div className="flex flex-wrap gap-x-2 gap-y-3">{p.independent.map((c) => <ClubFace key={c.id} c={c} />)}</div>
+                            </div>
+                        )}
+                    </div>
+                </section>
+            </div>
+
+            <section className="mt-9 lg:mt-7">
+                <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">Programmes</h2>
+                    <Link href="/programmes" className="shrink-0 text-[13.5px] font-medium text-brand-700">See all</Link>
+                </div>
+                {p.programmes.length ? (
+                    <ol className="mt-4">
+                        {p.programmes.map((x) => (
+                            <li key={x.id} className="relative flex gap-3.5 pb-5 last:pb-0">
+                                <span aria-hidden="true" className="absolute left-[23px] top-12 bottom-0 w-px bg-zinc-200" />
+                                <div className="w-12 shrink-0 text-center">
+                                    <div className="text-[22px] font-semibold leading-none tabular-nums text-zinc-900">{x.day ?? '–'}</div>
+                                    <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-gold-700">{x.mon ?? 'TBC'}</div>
+                                </div>
+                                <Link href={`/programmes/${x.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[15px] font-semibold text-zinc-900">{x.title}</span>
+                                        <span className="block truncate text-[12.5px] text-zinc-500">{x.by}{x.status !== 'open' && <span className="font-semibold text-amber-700">{` · ${x.status}`}</span>}</span>
+                                    </span>
+                                    <Ring taken={x.taken} capacity={x.capacity} />
+                                </Link>
+                            </li>
+                        ))}
+                    </ol>
+                ) : <Empty>No programmes yet.</Empty>}
+            </section>
+            <div className="lg:col-span-2"><Setup /></div>
+        </div>
     );
 }
 
