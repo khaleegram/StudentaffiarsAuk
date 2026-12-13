@@ -465,154 +465,131 @@ function Glance({ t }) {
 }
 
 /** Round icon shortcuts for the office's everyday jobs. */
-function OfficeIcons({ onGreen = false }) {
+function OfficeIcons() {
     const items = [['Announce', '/announcements/create', 'megaphone'], ['New programme', '/programmes/create', 'plus'], ['Clubs', '/admin/groups', 'users'], ['People', '/admin/users', 'user'], ['Invite', '/admin/invitations', 'mail'], ['Reports', '/admin/reports', 'chart']];
     return (
-        <nav aria-label="Shortcuts" className={`grid grid-cols-6 gap-1 ${onGreen ? 'mt-5 border-t border-white/15 pt-4' : 'mt-6'}`}>
+        <nav aria-label="Shortcuts" className="mt-6 grid grid-cols-6 gap-1">
             {items.map(([label, href, icon]) => (
-                <Link key={label} href={href} className={`flex flex-col items-center gap-1.5 rounded-xl py-1.5 ${onGreen ? 'active:bg-white/10' : 'active:bg-zinc-100'}`}>
-                    <span className={`flex h-11 w-11 items-center justify-center rounded-full ${onGreen ? 'bg-white/12 text-white ring-1 ring-white/25' : 'bg-brand-50 text-brand-700 ring-1 ring-brand-100'}`}><Glyph name={icon} weight="regular" className="h-5 w-5" /></span>
-                    <span className={`text-center text-[11px] font-medium leading-tight ${onGreen ? 'text-white/85' : 'text-zinc-700'}`}>{label}</span>
+                <Link key={label} href={href} className="flex flex-col items-center gap-1.5 rounded-xl py-1.5 active:bg-zinc-100">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100"><Glyph name={icon} weight="regular" className="h-[22px] w-[22px]" /></span>
+                    <span className="text-center text-[11px] font-medium leading-tight text-zinc-700">{label}</span>
                 </Link>
             ))}
         </nav>
     );
 }
 
-/** A programme's fill as a ring, the way a gauge would show it. */
-function Ring({ taken, capacity }) {
-    const r = 15; const c = 2 * Math.PI * r;
-    const f = capacity ? Math.min(1, taken / capacity) : 0;
-    return (
-        <span className="relative grid h-11 w-11 shrink-0 place-items-center" role="img" aria-label={capacity ? `${taken} of ${capacity} places taken` : `${taken} registered`}>
-            <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" className="stroke-zinc-200" />{capacity ? <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${f * c} ${c}`} className={f >= 1 ? 'stroke-gold-500' : 'stroke-brand-600'} /> : null}</svg>
-            <span className="text-[12px] font-semibold tabular-nums text-zinc-800">{taken}</span>
-        </span>
-    );
-}
+const WAIT_LOOK = {
+    club: ['users', 'bg-gold-50 ring-gold-200', 'bg-gold-100 text-gold-800'],
+    proposal: ['file', 'bg-sky-50 ring-sky-200', 'bg-sky-100 text-sky-800'],
+    request: ['chat', 'bg-rose-50 ring-rose-200', 'bg-rose-100 text-rose-700'],
+};
+const STATUS_LOOK = { open: 'bg-brand-50 text-brand-800', closed: 'bg-zinc-100 text-zinc-600', draft: 'bg-amber-50 text-amber-800' };
 
-/** A club as a face: a coloured circle with its interest, and its name. */
-function ClubFace({ c }) {
+/** A programme as a poster for the office: who runs it, when, and how full it is. */
+function OfficePoster({ x }) {
+    const f = x.capacity ? Math.min(100, Math.round((x.taken / x.capacity) * 100)) : null;
     return (
-        <Link href={c.href} className="flex w-[4.5rem] flex-col items-center text-center">
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-gold-100 text-gold-800"><Glyph name={`c-${c.key}`} className="h-5 w-5" /></span>
-            <span className="mt-1 line-clamp-2 text-[12px] font-medium leading-tight text-zinc-800">{c.name}</span>
-            <span className="text-[11px] text-zinc-500">{c.members}</span>
+        <Link href={`/programmes/${x.id}`} className="panel flex w-[15.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-xl transition hover:border-zinc-300 lg:w-auto">
+            <div className="hero-green relative flex h-24 items-end justify-between overflow-hidden p-3.5">
+                <div className="star-lattice absolute inset-0" aria-hidden="true" />
+                <span className="relative truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-200">{x.by}</span>
+                {x.day && <span className="relative shrink-0 text-right leading-none text-white"><span className="block text-[26px] font-semibold tabular-nums">{x.day}</span><span className="block text-[10.5px] font-semibold uppercase tracking-wider text-gold-200">{x.mon}</span></span>}
+            </div>
+            <div className="flex flex-1 flex-col p-3.5">
+                <div className="line-clamp-2 text-[15px] font-semibold leading-snug text-zinc-900">{x.title}</div>
+                <div className="mt-auto pt-3">
+                    {f !== null && <div className="h-1.5 overflow-hidden rounded-full bg-zinc-100"><div className={`h-full rounded-full ${f >= 100 ? 'bg-gold-500' : 'bg-brand-600'}`} style={{ width: `${Math.max(f, x.taken ? 4 : 0)}%` }} /></div>}
+                    <div className="mt-2 flex items-center justify-between text-[12.5px] text-zinc-600">
+                        <span>{x.capacity ? `${x.taken} of ${x.capacity} taken` : `${x.taken} registered`}</span>
+                        <span className={`rounded-full px-2 py-0.5 font-medium capitalize ${STATUS_LOOK[x.status] ?? STATUS_LOOK.closed}`}>{x.status}</span>
+                    </div>
+                </div>
+            </div>
         </Link>
     );
 }
 
-const WAIT_LOOK = { club: ['users', 'bg-gold-100 text-gold-800'], proposal: ['file', 'bg-sky-100 text-sky-800'], request: ['chat', 'bg-rose-100 text-rose-700'] };
-
 function AdminHome({ p }) {
-    const { auth } = usePage().props;
-    const first = (auth.user?.name || '').trim().split(' ')[0] || 'there';
     const w = p.waiting;
     const waiting = [
-        ...w.clubs.map((c) => ({ kind: 'club', id: c.id, href: '/admin/groups', title: c.name, sub: `New club · asked ${c.when}` })),
-        ...w.proposals.map((x) => ({ kind: 'proposal', href: `/proposals/${x.id}`, title: x.name, sub: `Proposal${x.by ? ` from ${x.by}` : ''} · ${x.when}` })),
-        w.requests > 0 && { kind: 'request', href: '/requests', title: plural(w.requests, 'help request'), sub: 'From students' },
+        ...w.clubs.map((c) => ({ kind: 'club', id: c.id, href: '/admin/groups', title: c.name, sub: `New club · asked ${c.when}`, action: 'Approve' })),
+        ...w.proposals.map((x) => ({ kind: 'proposal', href: `/proposals/${x.id}`, title: x.name, sub: `Proposal${x.by ? ` from ${x.by}` : ''} · ${x.when}`, action: 'Review' })),
+        w.requests > 0 && { kind: 'request', href: '/requests', title: plural(w.requests, 'help request'), sub: 'From students', action: 'Open' },
     ].filter(Boolean);
     const approve = (id) => router.put(`/admin/groups/clubs/${id}/status`, { status: 'active' }, { preserveScroll: true });
-    const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    const t = p.totals;
-    const figures = [[t.associations, 'Associations', '/admin/groups'], [t.clubs, 'Clubs', '/admin/groups'], [t.open, 'Open now', '/programmes'], [t.joined, 'Places taken', '/admin/reports']];
+    const n = waiting.length;
     return (
         <>
-            <div className="-mx-5 -mt-1 rounded-b-[28px] bg-brand-800 px-5 pb-5 pt-6 text-white shadow-[0_18px_34px_-22px_rgba(8,33,26,.9)] lg:mx-0 lg:mt-6 lg:rounded-2xl lg:px-8 lg:pb-6">
-                <p className="text-[13px] font-medium text-white/65">{`${today} · Hello, ${first}`}</p>
-                <h1 className="mt-1 text-[30px] font-semibold leading-tight tracking-[-0.02em]">{waiting.length ? <>{waiting.length} {waiting.length === 1 ? 'thing needs' : 'things need'} <span className="text-gold-300">you</span></> : 'All clear'}</h1>
-                <dl className="mt-5 grid grid-cols-4 divide-x divide-white/15">
-                    {figures.map(([n, label, href]) => (
-                        <Link key={label} href={href} className="block px-2 text-center first:pl-0 last:pr-0 active:opacity-70">
-                            <dd className="text-[32px] font-semibold leading-none tabular-nums tracking-tight">{n}</dd>
-                            <dt className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.04em] text-white/60">{label}</dt>
-                        </Link>
-                    ))}
-                </dl>
-                <OfficeIcons onGreen />
-            </div>
+            <Title>{n ? <>{n} {n === 1 ? 'thing needs' : 'things need'} you</> : 'All clear'}</Title>
+            <Glance t={p.totals} />
+            <OfficeIcons />
 
-        <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
-            <div>
-                {waiting.length > 0 && (
-                    <div className="-mx-5 mt-6 bg-gold-100/60 px-5 pb-2 pt-4 lg:mx-0 lg:border-l-4 lg:border-gold-400 lg:bg-transparent lg:pb-0 lg:pl-4 lg:pr-0">
-                        <h2 className="text-[12px] font-semibold uppercase tracking-wider text-gold-800">Waiting for you</h2>
-                        <div className="divide-y divide-gold-200/70">
-                            {waiting.map((x, i) => {
-                                const [icon, tone] = WAIT_LOOK[x.kind];
-                                return (
-                                    <div key={i} className="flex items-center gap-3 py-3">
-                                        <Link href={x.href} className="flex min-w-0 flex-1 items-center gap-3">
-                                            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone}`}><Glyph name={icon} className="h-5 w-5" /></span>
-                                            <span className="min-w-0"><span className="block truncate text-[15px] font-semibold text-zinc-900">{x.title}</span><span className="block truncate text-[12.5px] text-zinc-600">{x.sub}</span></span>
-                                        </Link>
-                                        {x.kind === 'club'
-                                            ? <button onClick={() => approve(x.id)} aria-label={`Approve ${x.title}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-700 text-white active:bg-brand-800"><Glyph name="check" weight="bold" className="h-5 w-5" /></button>
-                                            : <Link href={x.href} aria-label={`Open ${x.title}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-brand-700 ring-1 ring-gold-300"><Glyph name="arrow" weight="bold" className="h-5 w-5" /></Link>}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
-                <section className="mt-9">
-                    <div className="flex items-baseline justify-between gap-3">
-                        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">Associations and clubs</h2>
-                        <Link href="/admin/groups" className="shrink-0 text-[13.5px] font-medium text-brand-700">Manage</Link>
-                    </div>
-                    {p.associations.length === 0 && p.independent.length === 0 && <Empty>No associations or clubs yet.</Empty>}
-                    <div className="mt-2 divide-y divide-zinc-200/80">
-                        {p.associations.map((a) => (
-                            <div key={a.id} className="py-4">
-                                <Link href={a.href} className="flex items-center gap-3.5">
-                                    {a.logo
-                                        ? <img src={a.logo} alt="" className="h-14 w-14 shrink-0 rounded-full bg-white object-cover ring-2 ring-gold-300" />
-                                        : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-[17px] font-semibold text-brand-800 ring-2 ring-gold-300">{initials(a.name)}</span>}
-                                    <span className="min-w-0"><span className="block truncate text-[17px] font-semibold tracking-tight text-zinc-900">{a.name}</span><span className="block text-[12.5px] text-zinc-500">{`${plural(a.members, 'member')} · ${plural(a.clubs.length, 'club')}`}</span></span>
-                                </Link>
-                                {a.clubs.length > 0 && <div className="ml-[4.25rem] mt-3 flex flex-wrap gap-x-2 gap-y-3">{a.clubs.map((c) => <ClubFace key={c.id} c={c} />)}</div>}
-                            </div>
-                        ))}
-                        {p.independent.length > 0 && (
-                            <div className="-mx-5 bg-brand-50 px-5 py-4 lg:mx-0 lg:rounded-none lg:px-0">
-                                <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-zinc-500">Independent clubs</h3>
-                                <div className="flex flex-wrap gap-x-2 gap-y-3">{p.independent.map((c) => <ClubFace key={c.id} c={c} />)}</div>
-                            </div>
-                        )}
-                    </div>
-                </section>
-            </div>
-
-            <section className="mt-9 lg:mt-0">
-                <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">Programmes</h2>
-                    <Link href="/programmes" className="shrink-0 text-[13.5px] font-medium text-brand-700">See all</Link>
-                </div>
-                {p.programmes.length ? (
-                    <ol className="mt-4">
-                        {p.programmes.map((x) => (
-                            <li key={x.id} className="relative flex gap-3.5 pb-5 last:pb-0">
-                                <span aria-hidden="true" className="absolute left-[23px] top-12 bottom-0 w-px bg-zinc-200" />
-                                <div className="w-12 shrink-0 text-center">
-                                    <div className="text-[22px] font-semibold leading-none tabular-nums text-zinc-900">{x.day ?? '–'}</div>
-                                    <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-gold-700">{x.mon ?? 'TBC'}</div>
+            {n > 0 && (
+                <Section title="Waiting for you">
+                    <div className="space-y-2.5">
+                        {waiting.map((x, i) => {
+                            const [icon, card, tone] = WAIT_LOOK[x.kind];
+                            return (
+                                <div key={i} className={`flex items-center gap-3 rounded-2xl p-3.5 ring-1 ${card}`}>
+                                    <Link href={x.href} className="flex min-w-0 flex-1 items-center gap-3">
+                                        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${tone}`}><Glyph name={icon} className="h-[22px] w-[22px]" /></span>
+                                        <span className="min-w-0"><span className="block truncate text-[15px] font-semibold text-zinc-900">{x.title}</span><span className="block truncate text-[12.5px] text-zinc-600">{x.sub}</span></span>
+                                    </Link>
+                                    {x.kind === 'club'
+                                        ? <button onClick={() => approve(x.id)} className="shrink-0 rounded-lg bg-brand-700 px-3 py-1.5 text-[13px] font-medium text-white active:bg-brand-800">{x.action}</button>
+                                        : <Link href={x.href} className="shrink-0 rounded-lg bg-brand-700 px-3 py-1.5 text-[13px] font-medium text-white active:bg-brand-800">{x.action}</Link>}
                                 </div>
-                                <Link href={`/programmes/${x.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[15px] font-semibold text-zinc-900">{x.title}</span>
-                                        <span className="block truncate text-[12.5px] text-zinc-500">{x.by}{x.status !== 'open' && <span className="font-semibold text-amber-700">{` · ${x.status}`}</span>}</span>
-                                    </span>
-                                    <Ring taken={x.taken} capacity={x.capacity} />
-                                </Link>
-                            </li>
+                            );
+                        })}
+                    </div>
+                </Section>
+            )}
+
+            <Section title="Programmes" more={{ href: '/programmes', label: 'See all' }}>
+                {p.programmes.length
+                    ? <div className="-mx-5 flex snap-x scroll-px-5 gap-3.5 overflow-x-auto px-5 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">{p.programmes.map((x) => <OfficePoster key={x.id} x={x} />)}</div>
+                    : <Empty>No programmes yet.</Empty>}
+            </Section>
+
+            {p.associations.length > 0 && (
+                <Section title="Associations" more={{ href: '/admin/groups', label: 'Manage' }}>
+                    <KindChips kinds={p.associationTypes} href="/groups?tab=associations" prefix="a" />
+                    <div className="grid grid-cols-3 gap-x-3 gap-y-6 lg:grid-cols-6">
+                        {p.associations.map((g) => (
+                            <Link key={g.id} href={g.href} className="group flex flex-col items-center text-center">
+                                {g.logo
+                                    ? <img src={g.logo} alt="" className="h-[4.5rem] w-[4.5rem] rounded-full bg-white object-cover shadow-sm ring-[1.5px] ring-gold-300" />
+                                    : <span className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-white text-[19px] font-semibold tracking-wide text-brand-800 shadow-sm ring-[1.5px] ring-gold-300">{initials(g.name)}</span>}
+                                <span className="mt-2.5 line-clamp-2 text-[13px] font-medium leading-tight text-zinc-900 group-hover:text-brand-800">{g.name}</span>
+                                <span className="mt-1 text-[11.5px] text-zinc-500">{plural(g.members, 'member')}{g.clubs ? ` · ${plural(g.clubs, 'club')}` : ''}</span>
+                            </Link>
                         ))}
-                    </ol>
-                ) : <Empty>No programmes yet.</Empty>}
-            </section>
-            <div className="lg:col-span-2"><Setup /></div>
-        </div>
+                    </div>
+                </Section>
+            )}
+
+            {p.clubs.length > 0 && (
+                <Section title="Clubs" more={{ href: '/admin/groups', label: `See all ${p.clubCount}` }}>
+                    <KindChips kinds={p.clubKinds} href="/groups?tab=clubs" prefix="c" />
+                    <div className="space-y-5">
+                        {p.clubs.map((g) => (
+                            <Link key={g.id} href={g.href} className="group flex gap-3.5">
+                                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold-50 text-gold-600 ring-1 ring-gold-200/70"><Glyph name={`c-${g.key}`} weight="regular" className="h-6 w-6" /></span>
+                                <span className="min-w-0 flex-1 border-b border-zinc-200/70 pb-5">
+                                    <span className="block text-[15.5px] font-semibold leading-snug text-zinc-900 group-hover:text-brand-800">{g.name}</span>
+                                    <span className="block text-[12.5px] text-zinc-500">{[g.label, g.parent ? `Part of ${g.parent}` : 'Independent'].join(' · ')}</span>
+                                    <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-zinc-500">
+                                        {g.meets && <span className="flex items-center gap-1"><Glyph name="clock" weight="regular" className="h-3.5 w-3.5" />{g.meets}</span>}
+                                        <span className="flex items-center gap-1"><Glyph name="users" weight="regular" className="h-3.5 w-3.5" />{plural(g.members, 'member')}</span>
+                                    </span>
+                                </span>
+                            </Link>
+                        ))}
+                    </div>
+                </Section>
+            )}
+            <Setup />
         </>
     );
 }

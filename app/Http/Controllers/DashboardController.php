@@ -59,13 +59,14 @@ class DashboardController extends Controller
                 ];
                 $props['programmes'] = $this->programmeRows(Programme::query()->orderByRaw("status = 'open' desc")->orderByRaw('starts_at is null')->orderBy('starts_at')->limit(8));
                 $members = ['memberships as members_count' => fn ($m) => $m->where('status', 'active')];
-                $face = fn ($c) => ['id' => $c->id, 'name' => $c->name, 'href' => "/groups/clubs/{$c->id}", 'key' => $c->category, 'members' => $c->members_count];
-                $props['associations'] = Association::where('status', 'active')->withCount($members)
-                    ->with(['clubs' => fn ($q) => $q->where('status', 'active')->withCount($members)->orderBy('name')])
+                $props['associations'] = Association::where('status', 'active')->withCount($members)->withCount('clubs')
                     ->orderByDesc('members_count')->orderBy('name')->limit(12)->get()
-                    ->map(fn ($a) => $this->groupCard($a) + ['clubs' => $a->clubs->map($face)->values()]);
-                $props['independent'] = \App\Models\Club::whereNull('association_id')->where('status', 'active')->withCount($members)
-                    ->orderBy('name')->limit(18)->get()->map($face)->values();
+                    ->map(fn ($a) => $this->groupCard($a) + ['clubs' => $a->clubs_count]);
+                $props['associationTypes'] = $this->kinds(Association::class, 'type', Association::TYPES);
+                $props['clubs'] = \App\Models\Club::where('status', 'active')->with('association:id,name')->withCount($members)
+                    ->orderByDesc('members_count')->orderBy('name')->limit(8)->get()->map(fn ($c) => $this->groupCard($c));
+                $props['clubKinds'] = $this->kinds(\App\Models\Club::class, 'category', \App\Models\Club::CATEGORIES);
+                $props['clubCount'] = \App\Models\Club::where('status', 'active')->count();
                 break;
         }
 
