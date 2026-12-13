@@ -6,9 +6,9 @@ import { post } from '../../lib/pwa';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const WORD = { present: 'Here', late: 'Late', excused: 'Excused', absent: 'Absent' };
-const DOT = { present: 'bg-brand-700 text-white', late: 'bg-gold-500 text-white', excused: 'bg-zinc-400 text-white', absent: 'bg-rose-600 text-white' };
-const TXT = { late: 'text-gold-700', excused: 'text-zinc-500', absent: 'text-rose-600' };
+const WORD = { present: 'Here', repeat: 'Repeat', late: 'Late', excused: 'Excused', absent: 'Absent' };
+const DOT = { present: 'bg-brand-700 text-white', repeat: 'bg-gold-500 text-white', late: 'bg-gold-500 text-white', excused: 'bg-zinc-400 text-white', absent: 'bg-rose-600 text-white' };
+const TXT = { repeat: 'text-gold-700', late: 'text-gold-700', excused: 'text-zinc-500', absent: 'text-rose-600' };
 
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; } };
 const write = (key, v) => { try { Object.keys(v).length ? localStorage.setItem(key, JSON.stringify(v)) : localStorage.removeItem(key); } catch { /* storage unavailable */ } };
@@ -24,6 +24,16 @@ export default function Attendance(props) {
 }
 
 /* One name. Memoised so tapping a person re-draws only that row, not the whole register. */
+
+/** The line under a name: what they recite (Quran groups), or their reg. number. */
+function sub(r, st) {
+    const q = r.quran?.tracked && r.quran.label ? r.quran.label : null;
+    if (! q) return st && st !== 'present' ? WORD[st] : r.reg_no || 'No reg. number';
+    if (st === 'absent' || st === 'excused') return `${WORD[st]} · stays on ${q}`;
+    if (st === 'repeat') return `Repeat · ${q}`;
+    return q;
+}
+
 const Person = memo(function Person({ r, st, open, onTap, onMore, onPick }) {
     return (
         <li className="border-b border-zinc-100 last:border-0">
@@ -34,7 +44,7 @@ const Person = memo(function Person({ r, st, open, onTap, onMore, onPick }) {
                     </span>
                     <span className="min-w-0">
                         <span className="block truncate text-[15px] font-semibold text-zinc-900">{r.name}</span>
-                        <span className={`block truncate text-xs ${st && st !== 'present' ? TXT[st] : 'text-zinc-400'}`}>{st && st !== 'present' ? WORD[st] : r.reg_no || 'No reg. number'}</span>
+                        <span className={`block truncate text-xs ${st && st !== 'present' ? TXT[st] : 'text-zinc-400'}`}>{sub(r, st)}</span>
                     </span>
                 </button>
                 <button onClick={() => onMore(r.id)} aria-label={`More choices for ${r.name}`} className="grid min-h-[54px] w-12 shrink-0 place-items-center text-zinc-400 active:text-zinc-700"><span className="text-xl leading-none">⋯</span></button>
@@ -42,6 +52,7 @@ const Person = memo(function Person({ r, st, open, onTap, onMore, onPick }) {
             {open && (
                 <div className="flex flex-wrap gap-2 bg-zinc-50 px-4 py-2.5">
                     {['late', 'excused', 'absent'].map((s) => <button key={s} onClick={() => onPick(r.id, s)} className="min-h-9 rounded-full bg-white px-3.5 text-[13px] font-semibold text-zinc-800 ring-1 ring-zinc-300 active:scale-95">{WORD[s]}</button>)}
+                    {r.quran?.tracked && st !== 'repeat' && <button onClick={() => onPick(r.id, 'repeat')} className="min-h-9 rounded-full bg-white px-3.5 text-[13px] font-semibold text-gold-700 ring-1 ring-gold-300 active:scale-95">Repeat this portion</button>}
                     {st && <button onClick={() => onPick(r.id, null)} className="min-h-9 rounded-full px-3.5 text-[13px] font-semibold text-zinc-500">Clear</button>}
                 </div>
             )}
@@ -98,7 +109,7 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
         clearTimeout(timer.current); timer.current = setTimeout(flush, 500);
     }, [storeKey, flush]);
 
-    const onTap = useCallback((id, st) => mark(id, st === 'present' ? null : 'present'), [mark]);
+    const onTap = useCallback((id, st) => mark(id, st === 'present' || st === 'repeat' ? null : 'present'), [mark]);
     const onMore = useCallback((id) => setOpen((o) => (o === id ? null : id)), []);
     const onPick = useCallback((id, s) => { mark(id, s); setOpen(null); }, [mark]);
 
@@ -106,7 +117,7 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
     const needle = q.trim().toLowerCase();
     const scoped = useMemo(() => roster.filter((r) => (level === 'all' || r.level_id === Number(level)) && (gender === 'all' || r.gender === gender)), [roster, level, gender]);
     const shown = useMemo(() => (needle ? scoped.filter((r) => `${r.name} ${r.reg_no ?? ''}`.toLowerCase().includes(needle)) : scoped), [scoped, needle]);
-    const here = scoped.filter((r) => ['present', 'late'].includes(marks[r.id])).length;
+    const here = scoped.filter((r) => ['present', 'repeat', 'late'].includes(marks[r.id])).length;
     const unmarked = shown.filter((r) => !marks[r.id]);
     const showLevels = levels.length > 0 && !schedule.level_id;
     const go = (params) => router.get(`${base}/attendance`, { schedule: schedule.id, date, ...params });

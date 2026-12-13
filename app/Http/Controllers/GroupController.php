@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{Association, AssociationMembership, Attendance, Club, ClubMembership, Meeting, Programme};
-use App\Services\GroupService;
+use App\Services\{GroupService, QuranPlanner};
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -93,6 +93,7 @@ class GroupController extends Controller
             'info' => $this->toolInfo($g, $membership),
             'needsJoinForm' => $this->needsJoinForm($g),
             'attendance' => $this->myAttendance($g, $membership),
+            'quran' => ($g->hasTool('quran') && $membership && $membership->status === 'active') ? $this->myQuran($g, $u) : null,
         ]);
     }
 
@@ -108,10 +109,60 @@ class GroupController extends Controller
         ];
     }
 
+
+    /** The surah list for the start-of-recitation picker: [number, verses, name]. */
+    private function surahOptions(): array
+    {
+        return collect(QuranPlanner::surahs())->map(fn ($s, $n) => [$n, $s[0], $s[1]])->values()->all();
+    }
+
+    /** Where a member starts (surah, verse, and which way they go), checked. */
+    private function quranStartInput(Request $request): array
+    {
+        $d = $request->validate(['quran_surah' => 'required|integer|min:1|max:114', 'quran_ayah' => 'required|integer|min:1', 'quran_direction' => 'required|in:forward,backward'], [
+            'quran_surah.required' => 'Please choose where you start.', 'quran_ayah.required' => 'Please enter the verse you start from.',
+        ]);
+        if (! QuranPlanner::valid($d['quran_surah'], $d['quran_ayah'])) {
+            throw ValidationException::withMessages(['quran_ayah' => 'That surah does not have this verse.']);
+        }
+
+        return ['surah' => $d['quran_surah'], 'ayah' => $d['quran_ayah'], 'direction' => $d['quran_direction']];
+    }
+
+    /** A member who has no starting place yet sets it themselves; after that only leaders change it. */
+    public function quranStart(Request $request, string $kind, int $id)
+    {
+        $u = $request->user();
+        $g = GroupService::resolve($kind, $id);
+        abort_unless($g->hasTool('quran') && $g->memberships()->where('user_id', $u->id)->where('status', 'active')->exists(), 403);
+        if (($state = QuranPlanner::states($g, [$u->id])[$u->id] ?? null) && $state['tracked']) {
+            return back()->with('error', 'Ask a leader to change your place.');
+        }
+        $s = $this->quranStartInput($request);
+        QuranPlanner::setPosition($g, $u->id, $s['surah'], $s['ayah'], $s['direction'], 'start', $u->id);
+
+        return back()->with('success', 'Saved. Your portion is below.');
+    }
+
+    /** What a member sees about their own recitation. */
+    private function myQuran($g, $u): array
+    {
+        $st = QuranPlanner::states($g, [$u->id])[$u->id];
+        $m = $g->memberships()->with('level:id,quran_lines')->where('user_id', $u->id)->first();
+
+        return [
+            'tracked' => $st['tracked'], 'finished' => $st['finished'], 'direction' => $st['direction'], 'last' => $st['last'], 'missed' => $st['missed'],
+            'untracked_level' => $g->hasTool('levels') && $m?->level && ! $m->level->quran_lines,
+            'portion' => $st['portion'] ? ['label' => $st['portion']['label'], 'lines' => $st['portion']['lines'], 'surah' => $st['portion']['surah'], 'from' => $st['portion']['from'], 'to' => $st['portion']['to']] : null,
+            'surahs' => $this->surahOptions(),
+        ];
+    }
+
     private function needsJoinForm($g): bool
     {
         return ($g->hasTool('levels') && $g->level_choice === 'student' && $g->levels()->where('is_open', true)->exists())
-            || ($g->hasTool('questions') && $g->questions()->exists());
+            || ($g->hasTool('questions') && $g->questions()->exists())
+            || $g->hasTool('quran');
     }
 
     /** "You came 6 of the last 8 meetings." Only counts meetings where attendance was taken. */
@@ -142,7 +193,7 @@ class GroupController extends Controller
 
         return Inertia::render('Groups/Join', [
             'kind' => $kind, 'group' => ['id' => $g->id, 'name' => $g->name, 'join_policy' => $g->join_policy],
-            'info' => $this->toolInfo($g, null),
+            'info' => $this->toolInfo($g, null), 'quran' => $g->hasTool('quran'), 'surahs' => $g->hasTool('quran') ? $this->surahOptions() : [],
             'questions' => $g->hasTool('questions') ? $g->questions()->get()->map(fn ($q) => ['id' => $q->id, 'question' => $q->question, 'type' => $q->type, 'options' => $q->options ?? [], 'required' => $q->required]) : [],
         ]);
     }
@@ -157,6 +208,7 @@ class GroupController extends Controller
                 throw ValidationException::withMessages(['level_id' => "Please choose your {$g->level_label}."]);
             }
         }
+        $start = $g->hasTool('quran') ? $this->quranStartInput($request) : null;
         $answers = [];
         if ($g->hasTool('questions')) {
             $given = (array) $request->input('answers', []);
@@ -174,7 +226,7 @@ class GroupController extends Controller
             }
         }
 
-        return [$levelId, $answers];
+        return [$levelId, $answers, $start];
     }
 
     public function changeLevel(Request $request, string $kind, int $id)
@@ -198,9 +250,12 @@ class GroupController extends Controller
         }
         abort_if($g->join_policy === 'invite', 403, 'This group is by invitation only.');
 
-        [$levelId, $answers] = $this->joinChoices($request, $g);
+        [$levelId, $answers, $start] = $this->joinChoices($request, $g);
         // Joining is instant: nobody has to approve a student. (Invitation-only groups were refused above.)
         $g->memberships()->create(['user_id' => $u->id, 'position' => 'member', 'status' => 'active', 'joined_at' => now(), 'level_id' => $levelId, 'answers' => $answers ?: null]);
+        if ($start) {
+            QuranPlanner::setPosition($g, $u->id, $start['surah'], $start['ayah'], $start['direction'], 'start', $u->id);
+        }
 
         return redirect(GroupService::url($g))->with('success', "Welcome to {$g->name}!");
     }

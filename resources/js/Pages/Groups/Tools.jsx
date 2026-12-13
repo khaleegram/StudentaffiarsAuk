@@ -1,8 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Card, Icon, PageTitle, Toggle } from '../../Components/ui';
 
-const EDIT = { levels: 'levels', meetings: 'schedule', details: 'details', questions: 'questions', attendance: 'attendance' };
-const ICON = { levels: 'users', meetings: 'calendar', attendance: 'check', details: 'file', questions: 'chat' };
+const EDIT = { levels: 'levels', meetings: 'schedule', details: 'details', questions: 'questions', attendance: 'attendance', quran: 'progress' };
+const ICON = { levels: 'users', meetings: 'calendar', attendance: 'check', details: 'file', questions: 'chat', quran: 'file' };
 
 export default function Tools({ kind, group, tools }) {
     const base = `/groups/${kind}/${group.id}`;
@@ -24,7 +24,7 @@ export default function Tools({ kind, group, tools }) {
                         </div>
                         {t.on && (
                             <Link href={`${base}/${EDIT[t.key]}`} className="mt-3 flex min-h-12 items-center justify-between rounded-2xl bg-brand-50 px-4 text-sm font-bold text-brand-800">
-                                <span>{t.key === 'attendance' ? 'Take attendance' : t.count ? `Edit (${t.count})` : 'Set it up'}</span>
+                                <span>{t.key === 'attendance' ? 'Take attendance' : t.key === 'quran' ? 'Open progress' : t.count ? `Edit (${t.count})` : 'Set it up'}</span>
                                 <Icon name="chevron" className="h-5 w-5" />
                             </Link>
                         )}

@@ -94,6 +94,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('groups/{kind}/{id}')->where(['kind' => 'associations|clubs', 'id' => '[0-9]+'])->group(function () {
         Route::get('/join', [GroupController::class, 'joinForm']);
         Route::post('/join', [GroupController::class, 'join'])->middleware('throttle:20,1');
+        Route::post('/quran/start', [GroupController::class, 'quranStart'])->middleware('throttle:20,1');
         Route::post('/my-level', [GroupController::class, 'changeLevel']);
         Route::delete('/join', [GroupController::class, 'leave']);
         Route::get('/edit', [GroupManageController::class, 'edit']);
@@ -130,6 +131,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/questions/{question}', [GroupToolsController::class, 'updateQuestion']);
         Route::delete('/questions/{question}', [GroupToolsController::class, 'destroyQuestion']);
         Route::post('/questions/{question}/move', [GroupToolsController::class, 'moveQuestion']);
+        Route::get('/progress', [GroupToolsController::class, 'progress']);
+        Route::post('/progress/{user}', [GroupToolsController::class, 'setPosition'])->whereNumber('user');
         Route::get('/attendance', [GroupToolsController::class, 'attendance']);
         Route::get('/list/print', [GroupToolsController::class, 'printList']);
         Route::post('/attendance/mark', [GroupToolsController::class, 'mark'])->middleware('throttle:120,1');

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{Association, AuditLog, Club, Meeting, MeetingSchedule};
 use App\Notifications\GenericNotification;
-use App\Services\{GroupService, PrayerTimes};
+use App\Services\{GroupService, PrayerTimes, QuranPlanner};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -79,8 +79,9 @@ class GroupToolsController extends Controller
         $counts = $g->memberships()->where('status', 'active')->whereNotNull('level_id')->selectRaw('level_id, count(*) c')->groupBy('level_id')->pluck('c', 'level_id');
 
         return Inertia::render('Groups/Levels', [
-            'kind' => $kind, 'group' => $this->head($g, $kind) + ['level_label' => $g->level_label, 'level_choice' => $g->level_choice],
-            'levels' => $g->levels()->get()->map(fn ($l) => ['id' => $l->id, 'name' => $l->name, 'portion' => $l->portion, 'teacher' => $l->teacher, 'note' => $l->note, 'is_open' => $l->is_open, 'members' => (int) ($counts[$l->id] ?? 0)]),
+            'kind' => $kind, 'quran' => $g->hasTool('quran'),
+            'group' => $this->head($g, $kind) + ['level_label' => $g->level_label, 'level_choice' => $g->level_choice],
+            'levels' => $g->levels()->get()->map(fn ($l) => ['id' => $l->id, 'name' => $l->name, 'portion' => $l->portion, 'teacher' => $l->teacher, 'note' => $l->note, 'is_open' => $l->is_open, 'quran_lines' => $l->quran_lines, 'members' => (int) ($counts[$l->id] ?? 0)]),
         ]);
     }
 
@@ -95,7 +96,7 @@ class GroupToolsController extends Controller
 
     private function levelRules(): array
     {
-        return ['name' => 'required|string|max:80', 'portion' => 'nullable|string|max:160', 'teacher' => 'nullable|string|max:120', 'note' => 'nullable|string|max:1000', 'is_open' => 'boolean'];
+        return ['name' => 'required|string|max:80', 'portion' => 'nullable|string|max:160', 'teacher' => 'nullable|string|max:120', 'note' => 'nullable|string|max:1000', 'is_open' => 'boolean', 'quran_lines' => 'nullable|integer|min:1|max:600'];
     }
 
     public function storeLevel(Request $request, string $kind, int $id)
@@ -324,6 +325,52 @@ class GroupToolsController extends Controller
         return back();
     }
 
+
+    // ---- Quran progress ----
+
+    /** Who recites what next, for every member; tap a member to see their history or set their place. */
+    public function progress(Request $request, string $kind, int $id)
+    {
+        $g = $this->managed($request, $kind, $id);
+        abort_unless($g->hasTool('quran'), 404);
+        $members = $g->memberships()->with(['user:id,name,student_id,gender', 'level:id,name,quran_lines'])->where('status', 'active')->get()
+            ->sortBy(fn ($m) => mb_strtolower($m->user->name))->values();
+        $states = QuranPlanner::states($g, $members->pluck('user_id'));
+        $levelsOn = $g->hasTool('levels');
+
+        return Inertia::render('Groups/Progress', [
+            'kind' => $kind, 'group' => $this->head($g, $kind) + ['level_label' => $g->level_label],
+            'surahs' => collect(QuranPlanner::surahs())->map(fn ($s, $n) => [$n, $s[0], $s[1]])->values(),
+            'members' => $members->map(function ($m) use ($states, $levelsOn) {
+                $st = $states[$m->user_id];
+
+                return [
+                    'id' => $m->user_id, 'name' => $m->user->name, 'reg_no' => $m->user->student_id, 'gender' => $m->user->gender,
+                    'level' => $levelsOn ? $m->level?->name : null, 'level_id' => $m->level_id,
+                    'untracked_level' => $levelsOn && $m->level && ! $m->level->quran_lines,
+                    'tracked' => $st['tracked'], 'finished' => $st['finished'], 'direction' => $st['direction'],
+                    'portion' => $st['portion'] ? ['label' => $st['portion']['label'], 'lines' => $st['portion']['lines'], 'surah' => $st['portion']['surah'], 'from' => $st['portion']['from'], 'to' => $st['portion']['to']] : null,
+                    'last' => $st['last'], 'missed' => $st['missed'], 'history' => array_slice(array_reverse($st['history']), 0, 8),
+                ];
+            }),
+        ]);
+    }
+
+    public function setPosition(Request $request, string $kind, int $id, int $user)
+    {
+        $g = $this->managed($request, $kind, $id);
+        abort_unless($g->hasTool('quran'), 404);
+        abort_unless($g->memberships()->where('user_id', $user)->where('status', 'active')->exists(), 404);
+        $d = $request->validate(['surah' => 'required|integer|min:1|max:114', 'ayah' => 'required|integer|min:1', 'direction' => 'required|in:forward,backward']);
+        if (! QuranPlanner::valid($d['surah'], $d['ayah'])) {
+            return back()->withErrors(['ayah' => 'That surah does not have this verse.']);
+        }
+        QuranPlanner::setPosition($g, $user, $d['surah'], $d['ayah'], $d['direction'], 'set', $request->user()->id);
+        AuditLog::record($kind.'.quran_position', $g, ['user' => $user, 'at' => QuranPlanner::place($d['surah'], $d['ayah']), 'direction' => $d['direction']]);
+
+        return back()->with('success', 'Saved.');
+    }
+
     // ---- Attendance ----
 
     /** Meeting dates a schedule can be marked for: today (if it meets today) and the last few before it. */
@@ -367,18 +414,26 @@ class GroupToolsController extends Controller
         $date = $request->query('date') ? $this->parseDate($s, $request->query('date')) : ($dateOptions[0] ?? PrayerTimes::today());
         $meeting = Meeting::where('meeting_schedule_id', $s->id)->whereDate('date', $date->toDateString())->first();
         $marks = $meeting ? $meeting->attendances()->pluck('status', 'user_id') : collect();
+        $outcomes = $meeting ? $meeting->attendances()->pluck('outcome', 'user_id') : collect();
 
-        $roster = $g->memberships()->with('user:id,name,student_id,gender')->where('status', 'active')
+        $members = $g->memberships()->with('user:id,name,student_id,gender')->where('status', 'active')
             ->when($s->level_id, fn ($q) => $q->where('level_id', $s->level_id))->get()
-            ->sortBy(fn ($m) => mb_strtolower($m->user->name))->values()
-            ->map(fn ($m) => ['id' => $m->user_id, 'name' => $m->user->name, 'reg_no' => $m->user->student_id, 'gender' => $m->user->gender, 'level_id' => $m->level_id, 'status' => $marks[$m->user_id] ?? null]);
+            ->sortBy(fn ($m) => mb_strtolower($m->user->name))->values();
+        $quran = $g->hasTool('quran');
+        $states = $quran ? QuranPlanner::states($g, $members->pluck('user_id'), $date) : [];
+        $roster = $members->map(fn ($m) => [
+            'id' => $m->user_id, 'name' => $m->user->name, 'reg_no' => $m->user->student_id, 'gender' => $m->user->gender, 'level_id' => $m->level_id,
+            // "repeat" is a present member who recites the same portion again next time
+            'status' => ($marks[$m->user_id] ?? null) === 'present' && ($outcomes[$m->user_id] ?? null) === 'repeat' ? 'repeat' : ($marks[$m->user_id] ?? null),
+            'quran' => $quran ? (($st = $states[$m->user_id] ?? null) ? ['tracked' => $st['tracked'], 'finished' => $st['finished'], 'label' => $st['portion']['label'] ?? null, 'lines' => $st['portion']['lines'] ?? null] : null) : null,
+        ]);
 
         return Inertia::render('Groups/Attendance', $base + [
             'schedule' => ['id' => $s->id, 'title' => $s->title, 'summary' => $s->summary(), 'venue' => $s->venue, 'level_id' => $s->level_id],
             'levels' => $g->hasTool('levels') ? $g->levels()->get(['id', 'name']) : [],
             'dates' => collect($dateOptions)->map(fn ($d) => ['value' => $d->toDateString(), 'label' => $d->isToday() ? 'Today' : $d->format('D j M')])->values(),
             'date' => $date->toDateString(), 'date_label' => $date->format('l, j F'),
-            'cancelled' => $meeting?->status === 'cancelled', 'roster' => $roster,
+            'cancelled' => $meeting?->status === 'cancelled', 'roster' => $roster, 'quran' => $quran,
         ]);
     }
 
@@ -420,7 +475,7 @@ class GroupToolsController extends Controller
         abort_unless($g->hasTool('attendance'), 404);
         $data = $request->validate([
             'schedule_id' => 'required|integer', 'date' => 'required|date_format:Y-m-d',
-            'marks' => 'required|array|min:1|max:500', 'marks.*.user_id' => 'required|integer', 'marks.*.status' => ['nullable', Rule::in(\App\Models\Attendance::STATUSES)],
+            'marks' => 'required|array|min:1|max:500', 'marks.*.user_id' => 'required|integer', 'marks.*.status' => ['nullable', Rule::in([...\App\Models\Attendance::STATUSES, 'repeat'])],
         ]);
         $s = $g->schedules()->findOrFail($data['schedule_id']);
         $date = $this->parseDate($s, $data['date']);
@@ -435,7 +490,9 @@ class GroupToolsController extends Controller
                 if ($m['status'] === null) {
                     $meeting->attendances()->where('user_id', $m['user_id'])->delete();
                 } else {
-                    $meeting->attendances()->updateOrCreate(['user_id' => $m['user_id']], ['status' => $m['status'], 'level_id' => $memberIds[$m['user_id']], 'marked_by' => $request->user()->id]);
+                    // "repeat" = here, but recites the same portion again next time
+                    $status = $m['status'] === 'repeat' ? 'present' : $m['status'];
+                    $meeting->attendances()->updateOrCreate(['user_id' => $m['user_id']], ['status' => $status, 'outcome' => $m['status'] === 'repeat' ? 'repeat' : null, 'level_id' => $memberIds[$m['user_id']], 'marked_by' => $request->user()->id]);
                 }
             }
         });

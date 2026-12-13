@@ -2,7 +2,7 @@
 
 namespace App\Models\Concerns;
 
-use App\Models\{GroupDetail, GroupLevel, JoinQuestion, MeetingSchedule, StoredFile, User};
+use App\Models\{GroupDetail, GroupLevel, JoinQuestion, MeetingSchedule, QuranPosition, StoredFile, User};
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphMany};
 
 /** Shared behaviour of associations and clubs ("groups"). Each model supplies memberships(). */
@@ -17,6 +17,7 @@ trait IsGroup
         'attendance' => ['Attendance', 'Take attendance on a phone at each meeting.'],
         'details' => ['Key details', 'Extra information members should read, such as your method or rules.'],
         'questions' => ['Questions when joining', 'Ask students a few things when they join.'],
+        'quran' => ['Quran progress', 'Follow each member through the Quran, week by week.'],
     ];
 
     public function hasTool(string $tool): bool
@@ -42,6 +43,11 @@ trait IsGroup
     public function questions(): MorphMany
     {
         return $this->morphMany(JoinQuestion::class, 'groupable')->orderBy('position')->orderBy('id');
+    }
+
+    public function quranPositions(): MorphMany
+    {
+        return $this->morphMany(QuranPosition::class, 'groupable');
     }
 
     public function coordinator(): BelongsTo

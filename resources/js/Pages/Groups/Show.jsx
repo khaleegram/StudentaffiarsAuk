@@ -1,11 +1,59 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Avatar, Badge, Button, Card, Empty, Icon, List, PageTitle, Row, Section } from '../../Components/ui';
+import QuranStart from '../../Components/QuranStart';
 import LevelCards from './LevelCards';
 
 const base = (kind, id) => `/groups/${kind}/${id}`;
 
-export default function Show({ kind, group: g, leaders, clubs, programmes, mine, canManage, canLead, tools, info, needsJoinForm, attendance }) {
+
+const RESULT = { passed: 'Passed', repeat: 'Repeat', absent: 'Absent', excused: 'Excused' };
+
+/** The member's own place in the Quran: this week's portion, with a button that opens it in the reader. */
+function MyPortion({ quran, url }) {
+    const f = useForm({ quran_surah: '', quran_ayah: '', quran_direction: 'forward' });
+    if (! quran.tracked) {
+        if (quran.untracked_level) {
+            return <Section title="My Quran portion"><Card><p className="text-[14px] text-zinc-600">Your level isn't tracked in the app. Your ustaz keeps your place.</p></Card></Section>;
+        }
+        return (
+            <Section title="Where do you start in the Quran?">
+                <form onSubmit={(e) => { e.preventDefault(); f.post(`${url}/quran/start`, { preserveScroll: true }); }} className="space-y-3">
+                    <QuranStart surahs={quran.surahs} data={f.data} set={f.setData} errors={f.errors} />
+                    <Button disabled={f.processing} className="w-full">Save my starting place</Button>
+                </form>
+            </Section>
+        );
+    }
+    const p = quran.portion;
+    return (
+        <Section title="My Quran portion">
+            <div className="panel overflow-hidden">
+                {quran.finished || ! p ? (
+                    <div className="p-4"><div className="text-[17px] font-semibold text-zinc-900">Maa shaa Allah, you finished!</div><p className="mt-1 text-[14px] text-zinc-600">You reached the end of the Quran. Your ustaz will set your next place.</p></div>
+                ) : (
+                    <div className="flex items-center gap-3 p-4">
+                        <div className="min-w-0 flex-1">
+                            <div className="text-[12px] font-medium uppercase tracking-wide text-zinc-500">Next time you recite</div>
+                            <div className="mt-0.5 truncate text-[20px] font-semibold tracking-tight text-zinc-900">{p.label}</div>
+                            <div className="text-[13px] text-zinc-500">{`about ${Math.round(p.lines)} lines · going ${quran.direction === 'backward' ? 'backwards' : 'forwards'}`}</div>
+                        </div>
+                        <Link href={`/quran?s=${p.surah}&from=${p.from}&to=${p.to}`} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand-700 px-4 text-[14px] font-semibold text-white active:bg-brand-800"><Icon name="book" className="h-4 w-4" />Read</Link>
+                    </div>
+                )}
+                {quran.last && (
+                    <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/70 px-4 py-2.5 text-[13px] text-zinc-600">
+                        <span className="min-w-0 truncate">{`Last: ${quran.last.label}`}</span>
+                        <span className={`shrink-0 font-semibold ${quran.last.result === 'passed' ? 'text-brand-700' : quran.last.result === 'repeat' ? 'text-gold-700' : 'text-rose-600'}`}>{RESULT[quran.last.result] ?? quran.last.result}</span>
+                    </div>
+                )}
+                {quran.missed >= 2 && <div className="border-t border-amber-100 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900">{`You've missed ${quran.missed} meetings. Your place is kept; it only moves when you attend.`}</div>}
+            </div>
+        </Section>
+    );
+}
+
+export default function Show({ kind, group: g, leaders, clubs, programmes, mine, canManage, canLead, tools, info, needsJoinForm, attendance, quran }) {
     const { auth } = usePage().props;
     const [changing, setChanging] = useState(false);
     const isClub = kind === 'clubs';
@@ -38,11 +86,14 @@ export default function Show({ kind, group: g, leaders, clubs, programmes, mine,
                     </div>
                 </div>
 
+                {quran && <MyPortion quran={quran} url={base(kind, g.id)} />}
+
                 {canManage && (
                     <Section title="Manage">
                         <div className="flex flex-wrap gap-x-7 gap-y-4">
                             {[
                                 tools.includes('attendance') && ['Attendance', `${base(kind, g.id)}/attendance`, 'check'],
+                                tools.includes('quran') && ['Progress', `${base(kind, g.id)}/progress`, 'book'],
                                 ['People', `${base(kind, g.id)}/members`, 'users'],
                                 ['Set up', `${base(kind, g.id)}/tools`, 'gear'],
                                 ['Edit', `${base(kind, g.id)}/edit`, 'file'],

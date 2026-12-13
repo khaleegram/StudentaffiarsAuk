@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/react';
 
 const ICONS = {
     home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    book: 'M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12',
     grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
     calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
     chat: 'M4 5h16v11H9l-5 4z',

@@ -144,6 +144,15 @@ const pairs = [
     ['Could not load this surah. Check your connection and try again.', 'Ba a iya buɗe wannan sura ba. Duba haɗin intanet ka sake gwadawa.'], ['Previous', 'Na baya'], ['Next', 'Na gaba'],
     ['Email could not be sent.', 'Ba a iya aika imel ba.'], ['Loading…', 'Ana lodawa…'], ['You are offline', 'Ba ka kan layi'], ['No signal', 'Babu sigina'], ['Photos', 'Hotuna'], ['Attachments', 'Haɗe-haɗe'],
     ['PDF, Word or image, up to 5 MB. Only you and Student Affairs can open it.', 'PDF, Word ko hoto, har zuwa 5 MB. Kai da Harkokin Ɗalibai kawai za ku iya buɗe shi.'],
+    ['Where do you start in the Quran?', "Daga ina kake farawa a Alƙur'ani?"], ['Forwards', 'Gaba'], ['From Al-Faatiha towards An-Naas', 'Daga Al-Faatiha zuwa An-Naas'], ['Backwards', 'Baya'], ['From An-Naas upwards', 'Daga An-Naas zuwa sama'],
+    ['Surah', 'Sura'], ['Choose a surah', 'Zaɓi sura'], ['Verse you start from', 'Ayar da kake farawa daga ita'], ['Save my starting place', 'Ajiye wurin farawa na'],
+    ['My Quran portion', "Rabona na Alƙur'ani"], ["Your level isn't tracked in the app. Your ustaz keeps your place.", 'Ba a bibiyar matakinka a manhajar. Malaminka ne ke riƙe wurinka.'],
+    ['Maa shaa Allah, you finished!', 'Ma shaa Allah, ka gama!'], ['You reached the end of the Quran. Your ustaz will set your next place.', "Ka kai ƙarshen Alƙur'ani. Malaminka zai saita wurinka na gaba."],
+    ['Next time you recite', 'Lokaci na gaba da za ka karanta'], ['Read', 'Karanta'], ['Passed', 'Ya ci'], ['Repeat', 'Maimaita'], ['Repeat this portion', 'Maimaita wannan rabo'], ['Next', 'Na gaba'],
+    ['Quran progress', "Ci gaban Alƙur'ani"], ['Progress', 'Ci gaba'], ['Open progress', 'Buɗe ci gaba'], ['Follow each member through the Quran, week by week.', "Bibiyi kowane memba a Alƙur'ani, mako-mako."],
+    ['Not tracked in the app', 'Ba a bibiya a manhajar'], ['No starting place yet', 'Babu wurin farawa tukuna'], ['Finished the Quran', "Ya gama Alƙur'ani"], ['Nothing recorded yet.', 'Babu abin da aka rubuta tukuna.'],
+    ['Change place', 'Canja wuri'], ['Set starting place', 'Saita wurin farawa'], ['Save place', 'Ajiye wuri'], ['Members appear here once they join.', 'Mambobi za su bayyana a nan da zarar sun shiga.'],
+    ['Lines of the Quran each meeting (optional)', "Layukan Alƙur'ani a kowane taro (na zaɓi)"], ["Leave empty if this group isn't tracked. A page has 15 lines, so 5 lines is a third of a page.", 'Bar shi babu komai idan ba a bibiyar wannan ƙungiyar. Shafi yana da layi 15, don haka layi 5 kashi ɗaya cikin uku ne na shafi.'],
 ];
 
 export const exact = Object.fromEntries(pairs);
@@ -154,6 +163,13 @@ const unit = (n, u) => ({ minute: 'mintuna', minutes: 'mintuna', min: 'mintuna',
 
 const x = (w) => exact[w] ?? w;
 export const patterns = [
+    [/^(.+)\. Who recites what next\.$/, (n) => `${n}. Wane zai karanta menene a gaba.`],
+    [/^about (\d+) lines · going (forwards|backwards)$/, (n, d) => `kusan layi ${n} · yana tafiya ${d === 'forwards' ? 'gaba' : 'baya'}`],
+    [/^Last: (.+)$/, (l) => `Na ƙarshe: ${l}`],
+    [/^You've missed (\d+) meetings\. Your place is kept; it only moves when you attend\.$/, (n) => `Ka rasa taruka ${n}. Ana riƙe wurinka; yana ci gaba ne kawai idan ka halarta.`],
+    [/^(Absent|Excused) · stays on (.+)$/, (a, b) => `${x(a)} · yana nan a ${b}`],
+    [/^Repeat · (.+)$/, (b) => `Maimaitawa · ${b}`],
+    [/^missed (\d+)$/, (n) => `ya rasa ${n}`],
     [/^(.+) · (\d+) members?$/, (a, n) => `${x(a)} · ${Number(n) === 1 ? 'memba' : 'mambobi'} ${n}`],
     [/^(.+) · Part of (.+)$/, (a, b) => `${x(a)} · Ɓangare na ${b}`],
     [/^(.+) \(association\)$/, (n) => `${n} (ƙungiya)`],
