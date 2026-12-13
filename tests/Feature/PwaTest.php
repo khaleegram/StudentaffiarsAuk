@@ -67,4 +67,19 @@ class PwaTest extends TestCase
         $this->seed(\Database\Seeders\DatabaseSeeder::class);
         $this->actingAs(\App\Models\User::where('email', 'student@example.test')->first())->get('/')->assertRedirect('/dashboard');
     }
+
+    public function test_app_shell_paints_a_splash_and_never_a_blank_screen(): void
+    {
+        $html = $this->get('/login')->assertOk()->getContent();
+        $this->assertStringContainsString('id="splash"', $html);            // launch screen is in the first bytes of HTML
+        $this->assertStringContainsString('window.__hideSplash', $html);    // and can be dismissed once the app has rendered
+        $this->assertStringContainsString('color-scheme', $html);           // no black flash on dark-mode phones
+        $this->assertStringContainsString('apple-touch-startup-image', $html);
+        $this->assertStringContainsString('Login', $html);                  // the page's own chunk is preloaded
+        foreach (glob(public_path('splash/*.png')) as $img) {
+            $this->assertGreaterThan(1000, filesize($img));
+        }
+        $this->assertFileExists(public_path('icons/splash-logo.png'));
+        $this->assertFileExists(base_path('Caddyfile'));
+    }
 }

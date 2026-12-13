@@ -16,4 +16,4 @@ if [ "$RUN_SCHEDULER" != "false" ]; then
   ) &
 fi
 
-exec frankenphp php-server --root public/ --listen :${PORT:-8080}
+exec frankenphp run --config /app/Caddyfile --adapter caddyfile

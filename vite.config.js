@@ -9,5 +9,13 @@ export default defineConfig({
         react(),
         tailwindcss(),
     ],
+    build: {
+        // Vendor code rarely changes, so keep it in its own files: after a deploy, phones only re-download the app code that changed.
+        rolldownOptions: { output: { codeSplitting: { groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+            { name: 'vendor-inertia', test: /node_modules[\\/](@inertiajs|laravel-precognition|es-toolkit|axios|lodash[^\\/]*|qs|nprogress)[\\/]/, priority: 20 },
+            { name: 'vendor-icons', test: /node_modules[\\/]@phosphor-icons[\\/]/, priority: 10 },
+        ] } } },
+    },
     server: { watch: { ignored: ['**/storage/framework/views/**'] } },
 });

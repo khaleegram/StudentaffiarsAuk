@@ -19,7 +19,8 @@
     <meta property="og:image" content="{{ url('/icons/icon-512.png') }}">
     <meta property="og:url" content="{{ url('/') }}">
     <meta name="twitter:card" content="summary">
-    <meta name="theme-color" content="#faf8f4">
+    <meta name="theme-color" content="#f5f3ee">
+    <meta name="color-scheme" content="light">
     <meta name="application-name" content="Student Affairs">
     <meta name="format-detection" content="telephone=no">
     <link rel="manifest" href="/manifest.webmanifest">
@@ -31,11 +32,21 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Student Affairs">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    @include('partials.startup-images')
+    <link rel="preload" as="image" href="/icons/splash-logo.png">
+    @include('partials.splash-css')
     @viteReactRefresh
-    @vite(['resources/css/app.css', 'resources/js/app.jsx'])
+    {{-- Also preload the page's own chunk so the first screen is not a second round trip (the app would otherwise fetch it only after the main script has run). --}}
+    @php
+        $entries = ['resources/css/app.css', 'resources/js/app.jsx'];
+        $pageFile = 'resources/js/Pages/'.($page['component'] ?? '').'.jsx';
+        if (! empty($page['component']) && file_exists(base_path($pageFile))) { $entries[] = $pageFile; }
+    @endphp
+    @vite($entries)
     @inertiaHead
 </head>
 <body class="bg-gray-50 text-gray-900 antialiased">
+    @include('partials.splash')
     @inertia
 </body>
 </html>

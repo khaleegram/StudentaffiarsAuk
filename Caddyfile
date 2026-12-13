@@ -1,0 +1,26 @@
+# Web server config (FrankenPHP = Caddy + PHP). Same as the old `php-server` command, plus cache headers,
+# so phones stop re-checking files that never change over a slow connection.
+{
+	admin off
+	auto_https off
+	frankenphp
+}
+
+:{$PORT:8080} {
+	root * /app/public
+	encode zstd br gzip
+
+	# Vite build files have a hash in their name: safe to keep for a year.
+	@hashed path /build/assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# Icons, launch images and the small public scripts: a day, and show the old copy while a new one loads.
+	@static path /icons/* /splash/* /js/* /quran-data/* /favicon.ico /apple-touch-icon.png /apple-touch-icon-precomposed.png
+	header @static Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+
+	# These must always be re-checked so updates reach people quickly.
+	@fresh path /sw.js /manifest.webmanifest /offline.html
+	header @fresh Cache-Control "no-cache"
+
+	php_server
+}

@@ -1,7 +1,7 @@
 /* Student Affairs service worker.
  * Caches only the offline fallback and public static assets (/build, /icons).
  * Authenticated pages, Inertia XHR responses, payments and admin actions are never cached. */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const STATIC_CACHE = `static-${VERSION}`;
 const QURAN_CACHE = 'quran-v1'; // the Quran text never changes; kept across updates so it is only downloaded once
 const AUDIO_CACHE = 'quran-audio-v1'; // verses a student chose to save for offline listening; the page code writes it, we only keep it
@@ -9,13 +9,14 @@ const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(STATIC_CACHE).then((c) => c.addAll([OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png'])).then(() => self.skipWaiting())
+        caches.open(STATIC_CACHE).then((c) => c.addAll([OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/icons/splash-logo.png'])).then(() => self.skipWaiting())
     );
 });
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys()
+        Promise.resolve(self.registration.navigationPreload && self.registration.navigationPreload.enable())
+            .then(() => caches.keys())
             .then((keys) => Promise.all(keys.filter((k) => k !== STATIC_CACHE && k !== QURAN_CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k))))
             .then(() => self.clients.claim())
     );
@@ -50,8 +51,11 @@ self.addEventListener('fetch', (event) => {
     }
 
     // Page navigations: network only, offline fallback on failure. Responses are never stored.
+    // Navigation preload lets the page request start while this worker is still waking up, which saves 50 to 300 ms on phones.
     if (req.mode === 'navigate') {
-        event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+        event.respondWith((async () => {
+            try { return (await event.preloadResponse) || (await fetch(req)); } catch (e) { return caches.match(OFFLINE_URL); }
+        })());
     }
 });
 

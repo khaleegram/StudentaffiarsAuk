@@ -5,6 +5,7 @@ import { Icon } from '../Components/ui';
 import LangToggle from '../Components/LangToggle';
 import Glyph from '../Components/Glyph';
 import { claimPushDevice } from '../lib/pwa';
+import { warmTabs } from '../lib/warm';
 
 const TABS = {
     guest: [['Home', '/dashboard', 'home'], ['Join', '/programmes', 'grid'], ['Clubs', '/groups', 'users'], ['News', '/announcements', 'megaphone'], ['Sign in', '/login', 'user']],
@@ -46,6 +47,8 @@ function BottomNav() {
     const path = page.url.split('?')[0];
     const within = (h) => path === h || path.startsWith(h + '/');
     const active = (href) => (href === '/dashboard' ? path === href : within(href));
+    // Once the first screen is up, quietly get the other tabs ready so tapping them is instant.
+    useEffect(() => warmTabs(tabs.map((t) => t[1]), path), [auth.user?.role]);
 
     return (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 transform-gpu border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)]">
@@ -53,7 +56,7 @@ function BottomNav() {
                 {tabs.map(([label, href, icon]) => {
                     const on = active(href);
                     return (
-                        <Link key={href} href={href} aria-current={on ? 'page' : undefined} className="relative flex min-h-[3.6rem] flex-1 flex-col items-center justify-center gap-1">
+                        <Link key={href} href={href} prefetch="click" cacheFor="60s" aria-current={on ? 'page' : undefined} className="relative flex min-h-[3.6rem] flex-1 flex-col items-center justify-center gap-1">
                             {on && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-brand-700" aria-hidden="true" />}
                             <Glyph name={icon} weight={on ? 'fill' : 'regular'} className={`h-[22px] w-[22px] ${on ? 'text-brand-800' : 'text-zinc-500'}`} />
                             <span className={`text-[10.5px] leading-none ${on ? 'font-semibold text-brand-800' : 'font-medium text-zinc-500'}`}>{label}</span>
