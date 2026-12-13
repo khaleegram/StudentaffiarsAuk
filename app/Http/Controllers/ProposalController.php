@@ -23,6 +23,7 @@ class ProposalController extends Controller
         return Inertia::render('Proposals/Index', [
             'proposals' => $q->paginate(15)->withQueryString()->through(fn ($p) => $this->row($p)),
             'isAdmin' => $u->isAdmin(), 'canSubmit' => $u->isGroupExecutive(), 'status' => $request->query('status'),
+            'counts' => $u->isAdmin() ? Proposal::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status') : null,
         ]);
     }
 

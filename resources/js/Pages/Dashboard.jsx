@@ -170,10 +170,11 @@ const Setup = () => <div className="mt-9 empty:hidden"><InstallBanner /><AlertsB
 function KindChips({ kinds, href, prefix }) {
     if (!kinds || kinds.length < 2) return null;
     return (
-        <div className="-mx-5 mb-4 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0">
+        <div className="no-scrollbar -mx-5 mb-4 flex gap-4 overflow-x-auto px-5 lg:mx-0 lg:flex-wrap lg:px-0">
             {kinds.map((k) => (
-                <Link key={k.key} href={`${href}&filter=${k.key}`} className="flex shrink-0 snap-start items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-700 hover:border-zinc-300">
-                    <Glyph name={`${prefix}-${k.key}`} weight="regular" className="h-4 w-4 text-brand-700" />{k.label}<span className="text-zinc-400">{k.count}</span>
+                <Link key={k.key} href={`${href}&filter=${k.key}`} className="flex w-[60px] shrink-0 flex-col items-center gap-1.5 active:scale-95">
+                    <span className="relative grid h-11 w-11 place-items-center rounded-full bg-white text-brand-700 ring-1 ring-zinc-200"><Glyph name={`${prefix}-${k.key}`} className="h-[22px] w-[22px]" /><span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-zinc-200 px-1 text-[10px] font-bold text-zinc-700 ring-2 ring-paper">{k.count}</span></span>
+                    <span className="line-clamp-2 text-center text-[11px] leading-tight text-zinc-500">{k.label}</span>
                 </Link>
             ))}
         </div>

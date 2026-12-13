@@ -32,6 +32,7 @@ class StudentRequestController extends Controller
             'requests' => $q->paginate(15)->withQueryString()->through(fn ($r) => $this->row($r)),
             'isAdmin' => $u->isAdmin(), 'status' => $request->query('status'), 'category' => $request->query('category'), 'q' => (string) $request->query('q'),
             'categories' => StudentRequest::CATEGORIES,
+            'counts' => $u->isAdmin() ? StudentRequest::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status') : null,
         ]);
     }
 

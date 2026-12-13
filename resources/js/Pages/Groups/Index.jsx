@@ -1,7 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Glyph from '../../Components/Glyph';
-import { Button, Empty, Pager, Segmented } from '../../Components/ui';
+import { KindIcons, UnderTabs } from '../../Components/pickers';
+import { Button, Empty, Pager } from '../../Components/ui';
 
 const initials = (name = '') => name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
@@ -59,16 +60,12 @@ export default function Index({ tab, q, filter, items, filters, canCreateClub })
                 </div>
                 <Link href="/my-groups" className="shrink-0 rounded-xl px-3.5 py-2 text-[13.5px] font-medium text-brand-700 ring-1 ring-zinc-300">Mine</Link>
             </div>
-            <Segmented options={[['all', 'All'], ['associations', 'Associations'], ['clubs', 'Clubs']]} value={tab} onChange={(v) => router.get('/groups', { tab: v }, { replace: true })} />
+            <UnderTabs items={[['all', 'All'], ['associations', 'Associations'], ['clubs', 'Clubs']]} value={tab} onChange={(v) => router.get('/groups', { tab: v }, { replace: true })} />
             <form onSubmit={(e) => { e.preventDefault(); go(); }} className="relative mt-3">
                 <Glyph name="search" weight="regular" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-zinc-400" />
                 <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder={tab === 'all' ? 'Search clubs and associations' : `Search ${tab}`} className="w-full rounded-xl border-0 bg-white py-3 pl-11 pr-4 text-[15px] outline-none ring-1 ring-zinc-300 focus:ring-2 focus:ring-brand-600" />
             </form>
-            {Object.keys(filters).length > 0 && (
-                <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
-                    {[['', 'All'], ...Object.entries(filters)].map(([k, v]) => <button key={k} onClick={() => go({ filter: k })} className={`min-h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium ${filter === k ? 'bg-brand-700 text-white' : 'bg-white text-zinc-700 ring-1 ring-zinc-300'}`}>{v}</button>)}
-                </div>
-            )}
+            {Object.keys(filters).length > 0 && <div className="mt-4"><KindIcons prefix={tab === 'associations' ? 'a' : 'c'} value={filter || ''} onChange={(k) => go({ filter: k })} items={[['', 'All', 'grid'], ...Object.entries(filters).map(([k, v]) => [k, v])]} /></div>}
 
             {assoc.length > 0 && (
                 <section className="mt-7">

@@ -1,7 +1,11 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Glyph from '../../Components/Glyph';
-import { Button, Chip, Field, Input, Select, Textarea } from '../../Components/ui';
+import { TopicGrid } from '../../Components/pickers';
+import { Button, Field, Input, Select, Textarea } from '../../Components/ui';
+
+const TOPIC = { academic: 'a-faculty', finance: 'wallet', hostel: 'a-department', programme: 'grid', welfare: 'c-community', discipline: 'shield', other: 'c-general' };
+const SHORT = { academic: 'Academic', finance: 'Fees', hostel: 'Hostel', programme: 'Programmes', welfare: 'Welfare', discipline: 'Conduct', other: 'Other' };
 
 const KIND = {
     request: ['ask', 'Ask for something', 'What do you need?', 'e.g. Letter of recommendation', 'Say what you need and when you need it.'],
@@ -17,7 +21,6 @@ export default function Create({ me, type, categories, programmes }) {
     return (
         <>
             <Head title={title} />
-            <Link href="/requests" className="-ml-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-zinc-500"><Glyph name="chevron" weight="bold" className="h-3.5 w-3.5 rotate-180" />Help</Link>
             <div className="mt-1 flex items-center gap-3">
                 <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-700 text-white"><Glyph name={icon} className="h-6 w-6" /></span>
                 <h1 className="text-[22px] font-bold tracking-tight text-zinc-900">{title}</h1>
@@ -31,7 +34,7 @@ export default function Create({ me, type, categories, programmes }) {
 
                 <div>
                     <div className="mb-2 text-sm font-semibold text-zinc-800">About</div>
-                    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">{Object.entries(categories).map(([k, v]) => <Chip key={k} active={f.data.category === k} onClick={() => f.setData('category', k)}>{v}</Chip>)}</div>
+                    <TopicGrid value={f.data.category} onChange={(v) => f.setData('category', v)} items={Object.entries(categories).map(([k, v]) => [k, SHORT[k] ?? v, TOPIC[k] ?? 'c-general'])} />
                 </div>
 
                 {programmes.length > 0 && <Field label="Related programme (optional)"><Select value={f.data.programme_id} onChange={set('programme_id')}><option value="">Not about a programme</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</Select></Field>}

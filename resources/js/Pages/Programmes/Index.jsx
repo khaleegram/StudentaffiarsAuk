@@ -1,7 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Glyph from '../../Components/Glyph';
-import { Button, Empty, Icon, Pager, Segmented, feeLabel } from '../../Components/ui';
+import { UnderTabs } from '../../Components/pickers';
+import { Button, Empty, Icon, Pager, feeLabel } from '../../Components/ui';
 
 const MINE = { confirmed: ['Registered', 'bg-brand-50 text-brand-800'], pending_payment: ['Payment needed', 'bg-amber-50 text-amber-800'] };
 
@@ -54,7 +55,7 @@ export default function Index({ programmes, filters, canCreate }) {
                 <Glyph name="search" weight="regular" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-zinc-400" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search programmes" className="w-full rounded-xl border-0 bg-white py-3 pl-11 pr-4 text-[15px] outline-none ring-1 ring-zinc-300 focus:ring-2 focus:ring-brand-600" />
             </form>
-            <div className="mb-5 mt-3"><Segmented options={[['all', 'Open to join'], ['mine', 'My programmes']]} value={filters.scope} onChange={(v) => go({ scope: v })} /></div>
+            <div className="mb-5 mt-3"><UnderTabs items={[['all', 'Open to join'], ['mine', 'My programmes']]} value={filters.scope} onChange={(v) => go({ scope: v })} /></div>
             {programmes.data.length
                 ? <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">{programmes.data.map((p) => <Poster key={p.id} p={p} />)}</div>
                 : <Empty icon="grid" title={filters.scope === 'mine' ? 'You have not joined a programme yet' : 'Nothing found'} hint={filters.scope === 'mine' ? 'Programmes you join will be listed here.' : 'Try a different word.'} action={filters.scope === 'mine' ? <Button href="/programmes">See what is open</Button> : null} />}

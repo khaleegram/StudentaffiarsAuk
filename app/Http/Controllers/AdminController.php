@@ -37,7 +37,7 @@ class AdminController extends Controller
 
         return Inertia::render('Admin/Users', [
             'users' => $q->paginate(20)->withQueryString()->through(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'role' => $u->role->value, 'is_active' => $u->is_active, 'student_id' => $u->student_id]),
-            'filters' => ['q' => $s ?? '', 'role' => $r ?? ''], 'roles' => array_map(fn ($r) => $r->value, Role::cases()),
+            'counts' => User::selectRaw('role, count(*) as n')->groupBy('role')->pluck('n', 'role'), 'filters' => ['q' => $s ?? '', 'role' => $r ?? ''], 'roles' => array_map(fn ($r) => $r->value, Role::cases()),
         ]);
     }
 

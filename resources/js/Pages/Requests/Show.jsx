@@ -10,7 +10,6 @@ export default function Show({ item, canRespond }) {
     return (
         <>
             <Head title={item.subject} />
-            <Link href="/requests" className="-ml-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-zinc-500"><Glyph name="chevron" weight="bold" className="h-3.5 w-3.5 rotate-180" />{canRespond ? 'Requests' : 'Help'}</Link>
 
             {canRespond && (
                 <div className="panel mb-4 flex items-center gap-3 p-3.5">

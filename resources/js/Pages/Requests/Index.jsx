@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import Glyph from '../../Components/Glyph';
-import { Badge, Chip, Empty, Pager, StatusBadge } from '../../Components/ui';
+import { Workflow } from '../../Components/pickers';
+import { Badge, Empty, Pager } from '../../Components/ui';
 
 const KINDS = [
     ['request', 'ask', 'Ask for something', 'A letter, a document, an appointment'],
@@ -31,7 +32,7 @@ function Thread({ r, admin }) {
     );
 }
 
-export default function Index({ requests, isAdmin, status, category, q, categories }) {
+export default function Index({ requests, isAdmin, status, category, q, categories, counts }) {
     const go = (extra) => router.get('/requests', { status, category, q, ...extra }, { preserveState: true, replace: true });
     const list = requests.data;
 
@@ -43,13 +44,8 @@ export default function Index({ requests, isAdmin, status, category, q, categori
                 <form className="mt-3" onSubmit={(e) => { e.preventDefault(); go({ q: new FormData(e.target).get('q') }); }}>
                     <div className="flex items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-zinc-200 focus-within:ring-2 focus-within:ring-brand-600"><Glyph name="search" className="h-5 w-5 text-zinc-400" /><input name="q" defaultValue={q} placeholder="Name, reg. number or title" className="min-h-11 w-full border-0 bg-transparent text-[15px] outline-none" /></div>
                 </form>
-                <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4">
-                    {[['', 'All'], ['open', 'Open'], ['in_review', 'In review'], ['resolved', 'Done']].map(([v, l]) => <Chip key={v} active={(status ?? '') === v} onClick={() => go({ status: v || undefined })}>{l}</Chip>)}
-                </div>
-                <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4">
-                    <Chip active={!category} onClick={() => go({ category: undefined })}>Any topic</Chip>
-                    {Object.entries(categories).map(([k, v]) => <Chip key={k} active={category === k} onClick={() => go({ category: k })}>{v}</Chip>)}
-                </div>
+                <div className="mt-3"><Workflow value={status ?? ''} onChange={(v) => go({ status: v || undefined })} items={[['', 'All', Object.values(counts ?? {}).reduce((a, b) => a + b, 0)], ['open', 'Open', counts?.open ?? 0], ['in_review', 'In review', counts?.in_review ?? 0], ['resolved', 'Done', counts?.resolved ?? 0]]} /></div>
+                <select value={category ?? ''} onChange={(e) => go({ category: e.target.value || undefined })} aria-label="Topic" className="mt-2.5 min-h-11 w-full rounded-xl border-0 bg-white px-3.5 text-[14.5px] text-zinc-800 ring-1 ring-zinc-200"><option value="">All topics</option>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                 <div className="panel mt-4 overflow-hidden">{list.length ? list.map((r) => <Thread key={r.id} r={r} admin />) : <p className="p-6 text-center text-sm text-zinc-500">No requests match.</p>}</div>
                 <Pager data={requests} />
             </>

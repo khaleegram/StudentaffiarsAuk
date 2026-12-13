@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Glyph from '../../Components/Glyph';
-import { Button, Chip, Empty, PageTitle } from '../../Components/ui';
+import { Button, Empty, PageTitle } from '../../Components/ui';
 import { post } from '../../lib/pwa';
 
 const WORD = { present: 'Here', late: 'Late', excused: 'Excused', absent: 'Absent' };
@@ -115,7 +115,6 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
             <Head title="Attendance" />
             {/* One slim strip, then the names. */}
             <div className="flex items-center gap-2">
-                <Link href={`${base}/tools`} aria-label="Back" className="-ml-1 grid h-9 w-9 shrink-0 place-items-center text-zinc-500"><Glyph name="chevron" weight="bold" className="h-4 w-4 rotate-180" /></Link>
                 <div className="min-w-0 flex-1 leading-tight">
                     <div className="truncate text-[17px] font-bold tracking-tight text-zinc-900">{group.name}</div>
                     <div className="truncate text-xs text-zinc-500">{schedule.title} · {date_label}</div>
@@ -127,12 +126,12 @@ function Sheet({ kind, group, schedules, schedule, levels = [], dates = [], date
             <div className="no-scrollbar -mx-4 mt-2.5 flex items-center gap-2 overflow-x-auto px-4">
                 {dates.length > 1 && <select value={date} onChange={(e) => go({ date: e.target.value })} className={sel} aria-label="Day">{dates.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}</select>}
                 {schedules.length > 1 && <select value={schedule.id} onChange={(e) => go({ schedule: e.target.value, date: undefined })} className={sel} aria-label="Meeting">{schedules.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>}
-                {hasGender && [['all', 'All'], ['male', 'Brothers'], ['female', 'Sisters']].map(([v, l]) => <Chip key={v} active={gender === v} onClick={() => setGender(v)}>{l}</Chip>)}
-                {levels.length > 0 && !schedule.level_id && <>
-                    <span className="mx-0.5 h-5 w-px shrink-0 bg-zinc-300" />
-                    <Chip active={level === 'all'} onClick={() => setLevel('all')}>All levels</Chip>
-                    {levels.map((l) => <Chip key={l.id} active={level === String(l.id)} onClick={() => setLevel(String(l.id))}>{l.name}</Chip>)}
-                </>}
+                {levels.length > 0 && !schedule.level_id && <select value={level} onChange={(e) => setLevel(e.target.value)} className={sel} aria-label="Level"><option value="all">All levels</option>{levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
+                {hasGender && (
+                    <div className="flex shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-300" role="group" aria-label="Brothers or sisters">
+                        {[['all', 'All'], ['male', 'Bro'], ['female', 'Sis']].map(([v, l]) => <button key={v} onClick={() => setGender(v)} aria-pressed={gender === v} className={`min-h-9 px-3 text-[13px] font-semibold ${gender === v ? 'bg-brand-700 text-white' : 'bg-white text-zinc-600'}`}>{l}</button>)}
+                    </div>
+                )}
             </div>
 
             {find && <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or reg. number" className="mt-2.5 min-h-11 w-full rounded-xl border-0 bg-white px-4 text-[15px] ring-1 ring-zinc-300 outline-none focus:ring-2 focus:ring-brand-600" />}

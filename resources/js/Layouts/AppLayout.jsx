@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { AlertsBanner, InstallBanner } from '../Components/PwaBanners';
 import { Icon } from '../Components/ui';
@@ -65,13 +65,15 @@ function BottomNav() {
 }
 
 /** The top bar: always in view while the page scrolls under it. Bell opens Alerts and News. */
-function AppBar({ wide }) {
+function AppBar({ wide, canGoBack }) {
     const { auth, unreadNotifications } = usePage().props;
+    const back = () => (window.history.length > 1 ? window.history.back() : router.visit('/dashboard'));
     const initials = (auth.user?.name || '?').replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
     return (
         <>
         <header className="fixed inset-x-0 top-0 z-30 transform-gpu border-b border-zinc-200 bg-paper pt-[env(safe-area-inset-top)]">
             <div className={`mx-auto flex h-14 items-center gap-2.5 px-5 ${wide ? 'max-w-2xl lg:max-w-5xl lg:px-10' : 'max-w-2xl px-4'}`}>
+                {canGoBack && <button onClick={back} aria-label="Back" className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-700 active:bg-zinc-200/60"><Glyph name="chevron" weight="bold" className="h-5 w-5 rotate-180" /></button>}
                 <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2.5">
                     <img src="/images/logo-128.png" alt="Al-Qalam University" className="h-8 w-8 shrink-0" />
                     <span className="min-w-0 truncate text-[14px] font-medium text-zinc-800">Student Affairs<span className="hidden text-zinc-500 lg:inline"> · Al-Qalam University, Katsina</span></span>
@@ -101,11 +103,12 @@ export default function AppLayout({ children }) {
     // A chat room fills the screen with its own header and message box.
     if (/^\/chat\/\d+/.test(path)) return <div className="min-h-screen bg-paper">{offline}{children}</div>;
 
+    const roots = ['/dashboard', ...(TABS[auth.user?.role] ?? []).map((t) => t[1])];
     const wide = path === '/dashboard';
     return (
         <div className="min-h-screen bg-paper pb-24">
             {offline}
-            <AppBar wide={wide} />
+            <AppBar wide={wide} canGoBack={!roots.includes(path)} />
             {wide ? children : (
                 <div className="mx-auto max-w-2xl px-4">
                     {path === '/dashboard' && <><InstallBanner /><AlertsBanner /></>}

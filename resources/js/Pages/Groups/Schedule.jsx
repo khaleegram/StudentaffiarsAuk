@@ -1,6 +1,7 @@
+import { DayDots } from '../../Components/pickers';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Badge, Button, Card, Chip, Empty, Field, Input, PageTitle, Section, Segmented, Select } from '../../Components/ui';
+import { Badge, Button, Card, Empty, Field, Input, PageTitle, Section, Segmented, Select } from '../../Components/ui';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -13,7 +14,7 @@ function ScheduleForm({ initial, url, method, label, prayers, levels, levelLabel
             <Field label="Name" error={f.errors.title}><Input value={f.data.title} onChange={(e) => f.setData('title', e.target.value)} /></Field>
             <div>
                 <div className="mb-1.5 text-sm font-semibold text-gray-700">Which days?</div>
-                <div className="flex flex-wrap gap-2">{DAYS.map((d, i) => <Chip key={d} active={f.data.days.includes(i)} onClick={() => toggleDay(i)}>{d}</Chip>)}</div>
+                <DayDots value={f.data.days} onChange={toggleDay} />
                 {f.errors.days && <div className="mt-1 text-sm font-medium text-rose-600">{f.errors.days}</div>}
             </div>
             <div>

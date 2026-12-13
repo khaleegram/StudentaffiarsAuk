@@ -72,7 +72,6 @@ export function Card({ className = '', children, ...p }) {
 export function PageTitle({ title, subtitle, back, action }) {
     return (
         <div className="mb-4 flex items-center gap-2">
-            {back && <Link href={back} aria-label="Back" className="-ml-1 grid h-9 w-9 shrink-0 place-items-center text-zinc-500"><Icon name="back" className="h-[18px] w-[18px]" /></Link>}
             <div className="min-w-0 flex-1 leading-tight">
                 <h1 className="truncate text-[19px] font-bold tracking-tight text-zinc-900">{title}</h1>
                 {subtitle && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-zinc-500">{subtitle}</p>}

@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import Glyph from '../../Components/Glyph';
-import { Button, Chip, Field, Input, Select, Textarea } from '../../Components/ui';
+import { Button, Field, Input, Select, Textarea } from '../../Components/ui';
 
 const initials = (name = '') => name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 const DOT = { active: 'bg-brand-600', pending: 'bg-gold-500', suspended: 'bg-rose-500' };
@@ -67,7 +67,6 @@ export default function Groups({ types, categories, associations, clubs }) {
         <>
             <Head title="Clubs and associations" />
             <div className="flex items-center gap-2">
-                <Link href="/admin" aria-label="Back" className="-ml-1 grid h-9 w-9 shrink-0 place-items-center text-zinc-500"><Glyph name="chevron" weight="bold" className="h-4 w-4 rotate-180" /></Link>
                 <div className="min-w-0 flex-1 leading-tight"><div className="text-[19px] font-bold tracking-tight text-zinc-900">Clubs & associations</div><div className="text-xs text-zinc-500">{associations.length} association{associations.length === 1 ? '' : 's'} · {clubs.length} club{clubs.length === 1 ? '' : 's'}</div></div>
                 <button onClick={() => setAdding((a) => (a ? null : 'choose'))} aria-label={adding ? 'Close' : 'Add an association or a club'} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-95 ${adding ? 'bg-zinc-200 text-zinc-700' : 'bg-brand-700 text-white'}`}><Glyph name={adding ? 'close' : 'plus'} weight="bold" className="h-5 w-5" /></button>
             </div>
@@ -121,11 +120,13 @@ export default function Groups({ types, categories, associations, clubs }) {
                 <Glyph name="search" className="h-5 w-5 text-zinc-400" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a club or association" className="min-h-11 w-full border-0 bg-transparent text-[15px] outline-none" />
             </div>
-            <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4">
-                <Chip active={view === 'all'} onClick={() => setView('all')}>All</Chip>
-                {waiting.length > 0 && <Chip active={view === 'waiting'} onClick={() => setView('waiting')}>Waiting {waiting.length}</Chip>}
-                {suspended > 0 && <Chip active={view === 'suspended'} onClick={() => setView('suspended')}>Suspended {suspended}</Chip>}
-            </div>
+            {(waiting.length > 0 || suspended > 0) && (
+                <select value={view} onChange={(e) => setView(e.target.value)} aria-label="Show" className="mt-2.5 min-h-11 w-full rounded-xl border-0 bg-white px-3.5 text-[14.5px] text-zinc-800 ring-1 ring-zinc-200">
+                    <option value="all">Show everything</option>
+                    {waiting.length > 0 && <option value="waiting">Only waiting for approval ({waiting.length})</option>}
+                    {suspended > 0 && <option value="suspended">Only suspended ({suspended})</option>}
+                </select>
+            )}
 
             {none ? <p className="mt-10 text-center text-sm text-zinc-500">{needle || view !== 'all' ? 'Nothing matches.' : 'No associations yet. Tap "Association" to add the first.'}</p> : (
                 <div className="mt-3 space-y-3">

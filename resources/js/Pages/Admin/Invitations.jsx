@@ -1,8 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import Glyph from '../../Components/Glyph';
-import { Button, Chip, Empty, Field, Input, PageTitle, Select } from '../../Components/ui';
+import { RadioList } from '../../Components/pickers';
+import { Button, Empty, Field, Input, PageTitle, Select } from '../../Components/ui';
 
 const ROLE = { student: 'Student', leader: 'Student leader', coordinator: 'Coordinator', admin: 'Admin' };
+const ABOUT = { student: ['Joins programmes and clubs', 'user'], leader: ['Runs a club or association', 'flag'], coordinator: ['Runs a programme for Student Affairs', 'attendance'], admin: ['Full access to everything', 'shield'] };
 const STATE = { pending: 'text-gold-700', accepted: 'text-brand-700', expired: 'text-zinc-400' };
 
 export default function Invitations({ roles, associations, invitations }) {
@@ -14,8 +16,8 @@ export default function Invitations({ roles, associations, invitations }) {
             <form onSubmit={(e) => { e.preventDefault(); f.post('/admin/invitations', { preserveScroll: true, onSuccess: () => f.reset('email', 'position') }); }} className="panel space-y-4 p-4">
                 <Field label="Their email" error={f.errors.email}><Input type="email" inputMode="email" value={f.data.email} onChange={(e) => f.setData('email', e.target.value)} placeholder="name@example.com" /></Field>
                 <div>
-                    <div className="mb-2 text-sm font-semibold text-zinc-800">They will be a</div>
-                    <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">{roles.map((r) => <Chip key={r} active={f.data.role === r} onClick={() => f.setData('role', r)}>{ROLE[r]}</Chip>)}</div>
+                    <div className="mb-2 text-sm font-semibold text-zinc-800">What will they do?</div>
+                    <RadioList value={f.data.role} onChange={(v) => f.setData('role', v)} items={roles.map((r) => [r, ROLE[r], ABOUT[r][0], ABOUT[r][1]])} />
                     {f.errors.role && <p className="mt-1 text-sm font-medium text-rose-600">{f.errors.role}</p>}
                 </div>
                 {f.data.role === 'leader' && (

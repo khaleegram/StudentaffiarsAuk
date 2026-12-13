@@ -1,8 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Glyph from '../../Components/Glyph';
+import { RoleCircles } from '../../Components/pickers';
 import { Chip, PageTitle, Pager } from '../../Components/ui';
 
+const ICON = { student: 'user', leader: 'flag', coordinator: 'attendance', admin: 'shield' };
 const ROLE = { student: 'Student', leader: 'Leader', coordinator: 'Coordinator', admin: 'Admin' };
 const initials = (n = '') => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
@@ -31,7 +33,7 @@ function Person({ u, roles }) {
     );
 }
 
-export default function Users({ users, filters, roles }) {
+export default function Users({ users, filters, roles, counts }) {
     const [q, setQ] = useState(filters.q ?? '');
     const go = (extra = {}) => router.get('/admin/users', { q, role: filters.role, ...extra }, { preserveState: true, replace: true });
     return (
@@ -41,10 +43,7 @@ export default function Users({ users, filters, roles }) {
             <form onSubmit={(e) => { e.preventDefault(); go(); }} className="flex items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-zinc-200 focus-within:ring-2 focus-within:ring-brand-600">
                 <Glyph name="search" className="h-5 w-5 text-zinc-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, email or reg. number" className="min-h-11 w-full border-0 bg-transparent text-[15px] outline-none" />
             </form>
-            <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4">
-                <Chip active={!filters.role} onClick={() => go({ role: undefined })}>Everyone</Chip>
-                {roles.map((r) => <Chip key={r} active={filters.role === r} onClick={() => go({ role: r })}>{ROLE[r]}s</Chip>)}
-            </div>
+            <div className="mt-3.5"><RoleCircles value={filters.role ?? ''} onChange={(v) => go({ role: v || undefined })} items={[['', 'Everyone', Object.values(counts ?? {}).reduce((a, b) => a + b, 0), 'users'], ...roles.map((r) => [r, `${ROLE[r]}s`, counts?.[r] ?? 0, ICON[r]])]} /></div>
             <ul className="panel mt-3 px-4">{users.data.map((u) => <Person key={u.id} u={u} roles={roles} />)}{!users.data.length && <li className="py-8 text-center text-sm text-zinc-500">No one matches.</li>}</ul>
             <Pager data={users} />
         </>
