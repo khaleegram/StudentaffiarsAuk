@@ -465,14 +465,14 @@ function Glance({ t }) {
 }
 
 /** Round icon shortcuts for the office's everyday jobs. */
-function OfficeIcons() {
+function OfficeIcons({ onGreen = false }) {
     const items = [['Announce', '/announcements/create', 'megaphone'], ['New programme', '/programmes/create', 'plus'], ['Clubs', '/admin/groups', 'users'], ['People', '/admin/users', 'user'], ['Invite', '/admin/invitations', 'mail'], ['Reports', '/admin/reports', 'chart']];
     return (
-        <nav aria-label="Shortcuts" className="mt-6 grid grid-cols-6 gap-1">
+        <nav aria-label="Shortcuts" className={`grid grid-cols-6 gap-1 ${onGreen ? 'mt-5 border-t border-white/15 pt-4' : 'mt-6'}`}>
             {items.map(([label, href, icon]) => (
-                <Link key={label} href={href} className="flex flex-col items-center gap-1.5 rounded-xl py-1.5 active:bg-zinc-100">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100"><Glyph name={icon} weight="regular" className="h-5 w-5" /></span>
-                    <span className="text-center text-[11px] font-medium leading-tight text-zinc-700">{label}</span>
+                <Link key={label} href={href} className={`flex flex-col items-center gap-1.5 rounded-xl py-1.5 ${onGreen ? 'active:bg-white/10' : 'active:bg-zinc-100'}`}>
+                    <span className={`flex h-11 w-11 items-center justify-center rounded-full ${onGreen ? 'bg-white/12 text-white ring-1 ring-white/25' : 'bg-brand-50 text-brand-700 ring-1 ring-brand-100'}`}><Glyph name={icon} weight="regular" className="h-5 w-5" /></span>
+                    <span className={`text-center text-[11px] font-medium leading-tight ${onGreen ? 'text-white/85' : 'text-zinc-700'}`}>{label}</span>
                 </Link>
             ))}
         </nav>
@@ -516,15 +516,25 @@ function AdminHome({ p }) {
     const approve = (id) => router.put(`/admin/groups/clubs/${id}/status`, { status: 'active' }, { preserveScroll: true });
     const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     const t = p.totals;
+    const figures = [[t.associations, 'Associations', '/admin/groups'], [t.clubs, 'Clubs', '/admin/groups'], [t.open, 'Open now', '/programmes'], [t.joined, 'Places taken', '/admin/reports']];
     return (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
-            <div>
-                <div className="mt-7">
-                    <p className="text-[13px] font-medium text-zinc-500">{`${today} · Hello, ${first}`}</p>
-                    <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-zinc-900">{waiting.length ? <>{waiting.length} {waiting.length === 1 ? 'thing needs' : 'things need'} <span className="text-gold-600">you</span></> : 'All clear'}</h1>
-                </div>
-                <OfficeIcons />
+        <>
+            <div className="-mx-5 -mt-1 rounded-b-[28px] bg-brand-800 px-5 pb-5 pt-6 text-white shadow-[0_18px_34px_-22px_rgba(8,33,26,.9)] lg:mx-0 lg:mt-6 lg:rounded-2xl lg:px-8 lg:pb-6">
+                <p className="text-[13px] font-medium text-white/65">{`${today} · Hello, ${first}`}</p>
+                <h1 className="mt-1 text-[30px] font-semibold leading-tight tracking-[-0.02em]">{waiting.length ? <>{waiting.length} {waiting.length === 1 ? 'thing needs' : 'things need'} <span className="text-gold-300">you</span></> : 'All clear'}</h1>
+                <dl className="mt-5 grid grid-cols-4 divide-x divide-white/15">
+                    {figures.map(([n, label, href]) => (
+                        <Link key={label} href={href} className="block px-2 text-center first:pl-0 last:pr-0 active:opacity-70">
+                            <dd className="text-[32px] font-semibold leading-none tabular-nums tracking-tight">{n}</dd>
+                            <dt className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.04em] text-white/60">{label}</dt>
+                        </Link>
+                    ))}
+                </dl>
+                <OfficeIcons onGreen />
+            </div>
 
+        <div className="lg:mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
+            <div>
                 {waiting.length > 0 && (
                     <div className="-mx-5 mt-6 bg-gold-100/60 px-5 pb-2 pt-4 lg:mx-0 lg:border-l-4 lg:border-gold-400 lg:bg-transparent lg:pb-0 lg:pl-4 lg:pr-0">
                         <h2 className="text-[12px] font-semibold uppercase tracking-wider text-gold-800">Waiting for you</h2>
@@ -552,7 +562,6 @@ function AdminHome({ p }) {
                         <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">Associations and clubs</h2>
                         <Link href="/admin/groups" className="shrink-0 text-[13.5px] font-medium text-brand-700">Manage</Link>
                     </div>
-                    <p className="mt-0.5 text-[13px] text-zinc-500">{`${plural(t.associations, 'association')} · ${plural(t.clubs, 'club')} · ${plural(t.joined, 'place')} taken`}</p>
                     {p.associations.length === 0 && p.independent.length === 0 && <Empty>No associations or clubs yet.</Empty>}
                     <div className="mt-2 divide-y divide-zinc-200/80">
                         {p.associations.map((a) => (
@@ -576,7 +585,7 @@ function AdminHome({ p }) {
                 </section>
             </div>
 
-            <section className="mt-9 lg:mt-7">
+            <section className="mt-9 lg:mt-0">
                 <div className="flex items-baseline justify-between gap-3">
                     <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-900">Programmes</h2>
                     <Link href="/programmes" className="shrink-0 text-[13.5px] font-medium text-brand-700">See all</Link>
@@ -604,6 +613,7 @@ function AdminHome({ p }) {
             </section>
             <div className="lg:col-span-2"><Setup /></div>
         </div>
+        </>
     );
 }
 
