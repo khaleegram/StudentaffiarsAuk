@@ -39,6 +39,7 @@ export default function Index({ counts }) {
             <Group title="Talk to students">
                 <Item href="/requests" icon="chat" label="Help requests" hint="Questions, complaints, feedback" badge={counts.open_requests} />
                 <Item href="/announcements/create" icon="megaphone" label="Announce" hint="Message students" />
+                <Item href="/admin/help-qr" icon="qr" label="Help poster (QR)" hint="Print a code students scan for help" />
                 <Item href="/admin/chats" icon="inbox" label="Chats" hint="Make a chat, share a link" />
             </Group>
             <Group title="Records">
