@@ -1,4 +1,5 @@
 import '@fontsource-variable/inter';
+import '@fontsource/amiri-quran/arabic-400.css';
 import './../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';

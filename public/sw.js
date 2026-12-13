@@ -1,8 +1,9 @@
 /* Student Affairs service worker.
  * Caches only the offline fallback and public static assets (/build, /icons).
  * Authenticated pages, Inertia XHR responses, payments and admin actions are never cached. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const STATIC_CACHE = `static-${VERSION}`;
+const QURAN_CACHE = 'quran-v1'; // the Quran text never changes; kept across updates so it is only downloaded once
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
@@ -14,7 +15,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
-            .then((keys) => Promise.all(keys.filter((k) => k !== STATIC_CACHE).map((k) => caches.delete(k))))
+            .then((keys) => Promise.all(keys.filter((k) => k !== STATIC_CACHE && k !== QURAN_CACHE).map((k) => caches.delete(k))))
             .then(() => self.clients.claim())
     );
 });
@@ -30,6 +31,17 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             caches.match(req).then((hit) => hit || fetch(req).then((res) => {
                 if (res.ok) { const copy = res.clone(); caches.open(STATIC_CACHE).then((c) => c.put(req, copy)); }
+                return res;
+            }))
+        );
+        return;
+    }
+
+    // The Quran text files (public, never change): cache-first.
+    if (url.pathname.startsWith('/quran-data/')) {
+        event.respondWith(
+            caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+                if (res.ok) { const copy = res.clone(); caches.open(QURAN_CACHE).then((c) => c.put(req, copy)); }
                 return res;
             }))
         );

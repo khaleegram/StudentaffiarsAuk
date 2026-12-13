@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AdminController, AdminChatController, ChatController, AnnouncementController, AuthController, DashboardController, FileController, GroupController, HelpController, GroupManageController, GroupToolsController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, PublicController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
+use App\Http\Controllers\{AdminController, AdminChatController, ChatController, AnnouncementController, AuthController, DashboardController, FileController, GroupController, HelpController, QuranController, GroupManageController, GroupToolsController, InviteController, PasswordResetController, NotificationController, PaymentController, ProfileController, PublicController, ProgrammeController, ProposalController, ScheduleController, StudentRequestController};
 use Illuminate\Support\Facades\Route;
 
 // Public, indexable pages (server-rendered): landing, clubs/associations directory, one page per association.
@@ -30,6 +30,7 @@ Route::get('/files/{file}', [FileController::class, 'show'])->name('files.show')
 
 // The Help door: what the poster QR code opens. Anyone can read it; sending a request needs an account.
 Route::get('/help', [HelpController::class, 'show']);
+Route::get('/quran', [QuranController::class, 'show']);
 
 // Anyone can look around: the home page, programmes, clubs and associations, and public news.
 // Joining, paying, asking for help and chatting need an account (the routes below).

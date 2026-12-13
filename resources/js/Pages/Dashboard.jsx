@@ -129,13 +129,13 @@ function Poster({ p }) {
 
 /** Shortcuts: small icons with a label, nothing more. */
 function Shortcuts({ guest }) {
-    const items = [['Programmes', '/programmes', 'grid'], ['Clubs', '/groups?tab=clubs', 'users'], ['Associations', '/groups?tab=associations', 'flag'], guest ? ['News', '/announcements', 'megaphone'] : ['My groups', '/my-groups', 'check']];
+    const items = [['Programmes', '/programmes', 'grid'], ['Clubs', '/groups?tab=clubs', 'users'], ['Associations', '/groups?tab=associations', 'flag'], guest ? ['News', '/announcements', 'megaphone'] : ['My groups', '/my-groups', 'check'], ['Quran', '/quran', 'book']];
     return (
-        <nav aria-label="Shortcuts" className="mt-6 grid grid-cols-4 gap-1">
+        <nav aria-label="Shortcuts" className="mt-6 grid grid-cols-5 gap-0.5">
             {items.map(([label, href, icon]) => (
                 <Link key={label} href={href} className="flex flex-col items-center gap-1.5 rounded-xl py-1.5 active:bg-zinc-100">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100"><Glyph name={icon} weight="regular" className="h-[22px] w-[22px]" /></span>
-                    <span className="text-[12px] font-medium text-zinc-700">{label}</span>
+                    <span className="text-[11.5px] font-medium text-zinc-700">{label}</span>
                 </Link>
             ))}
         </nav>
