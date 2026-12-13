@@ -1,6 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../Components/ui';
+
+const initials = (n = '') => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+const TONES = ['bg-brand-100 text-brand-800', 'bg-gold-100 text-gold-800', 'bg-sky-100 text-sky-800', 'bg-rose-100 text-rose-800'];
+const tone = (id) => TONES[Math.abs(Number(id) || 0) % TONES.length];
 import { post } from '../../lib/pwa';
 
 const time = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
@@ -19,6 +23,9 @@ export default function Room({ room, me, messages: first, canModerate, cannotPos
     const [open, setOpen] = useState(null);       // message whose actions are showing
     const [menu, setMenu] = useState(false);
     const [sending, setSending] = useState(false);
+    const ta = useRef(null);
+    const grow = () => { const el = ta.current; if (el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; } };
+    useEffect(grow, [text]);
     const end = useRef(null); const box = useRef(null); const lastId = useRef(first.at(-1)?.id ?? 0); const stick = useRef(true);
 
     const scrollDown = (smooth = false) => end.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'end' });
@@ -55,7 +62,7 @@ export default function Room({ room, me, messages: first, canModerate, cannotPos
             const res = await post(`/chat/${room.id}/messages`, { body });
             if (res.ok) {
                 const { message } = await res.json();
-                setText(''); stick.current = true;
+                setText(''); stick.current = true; if (ta.current) ta.current.style.height = 'auto';
                 setMessages((cur) => (cur.some((m) => m.id === message.id) ? cur : [...cur, message]));
                 lastId.current = Math.max(lastId.current, message.id);
             } else if (res.status === 403) setWhy((await res.json()).error);
@@ -69,66 +76,85 @@ export default function Room({ room, me, messages: first, canModerate, cannotPos
     };
 
     let prevDay = null; let prevUser = null;
+    const hasText = text.trim().length > 0;
     return (
         <>
             <Head title={room.name} />
-            <div className="fixed inset-0 z-30 flex flex-col bg-paper">
-                <header className="flex shrink-0 items-center gap-2 border-b border-zinc-200 bg-white px-2 pb-2.5 pt-[max(0.6rem,env(safe-area-inset-top))]">
-                    <Link href="/chat" aria-label="Back to chats" className="flex h-10 w-10 items-center justify-center text-zinc-600"><Icon name="back" className="h-5 w-5" /></Link>
-                    <div className="min-w-0 flex-1">
-                        <div className="truncate text-[15.5px] font-semibold text-zinc-900">{room.name}</div>
-                        <div className="truncate text-[12px] text-zinc-500">{room.members} {room.members === 1 ? 'member' : 'members'}{only ? ' · leaders post' : ''}</div>
+            <div className="fixed inset-0 z-30 flex flex-col bg-white">
+                <header className="flex shrink-0 items-center gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+                    <Link href="/chat" aria-label="Back to chats" className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-700 active:bg-zinc-100"><Icon name="back" className="h-5 w-5" /></Link>
+                    <div className="min-w-0 flex-1 px-1">
+                        <div className="truncate text-[16px] font-medium text-zinc-900">{room.name}</div>
+                        <div className="truncate text-[12px] text-zinc-500">{room.members} {room.members === 1 ? 'member' : 'members'}{only ? ' · only leaders post' : ''}</div>
                     </div>
                     {(canModerate || room.group_url || room.custom) && (
                         <div className="relative">
-                            <button onClick={() => setMenu((v) => !v)} aria-label="Chat options" className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-600 active:bg-zinc-100"><Icon name="gear" className="h-5 w-5" /></button>
+                            <button onClick={() => setMenu((v) => !v)} aria-label="Chat options" className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-700 active:bg-zinc-100"><Icon name="gear" className="h-5 w-5" /></button>
                             {menu && (
-                                <div className="absolute right-0 top-11 z-10 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg">
-                                    {room.group_url && <Link href={room.group_url} className="block px-4 py-3 text-[14px] text-zinc-800 hover:bg-zinc-50">Open the group</Link>}
-                                    {canModerate && <button onClick={() => { setMenu(false); router.post(`/chat/${room.id}/announcements`, { on: !only }, { preserveScroll: true }); setOnly(!only); }} className="block w-full px-4 py-3 text-left text-[14px] text-zinc-800 hover:bg-zinc-50">{only ? 'Let everyone post' : 'Only leaders can post'}</button>}
-                                    {room.custom && <button onClick={() => confirm('Leave this chat?') && router.delete(`/chat/${room.id}/leave`)} className="block w-full px-4 py-3 text-left text-[14px] text-rose-600 hover:bg-zinc-50">Leave chat</button>}
+                                <div className="absolute right-0 top-11 z-10 w-56 overflow-hidden rounded-2xl bg-white py-1.5 shadow-[0_8px_30px_rgba(0,0,0,.14)] ring-1 ring-zinc-100">
+                                    {room.group_url && <Link href={room.group_url} className="block px-4 py-3 text-[14px] text-zinc-800 active:bg-zinc-50">Open the group</Link>}
+                                    {canModerate && <button onClick={() => { setMenu(false); router.post(`/chat/${room.id}/announcements`, { on: !only }, { preserveScroll: true }); setOnly(!only); }} className="block w-full px-4 py-3 text-left text-[14px] text-zinc-800 active:bg-zinc-50">{only ? 'Let everyone post' : 'Only leaders can post'}</button>}
+                                    {room.custom && <button onClick={() => confirm('Leave this chat?') && router.delete(`/chat/${room.id}/leave`)} className="block w-full px-4 py-3 text-left text-[14px] text-rose-600 active:bg-zinc-50">Leave chat</button>}
                                 </div>
                             )}
                         </div>
                     )}
                 </header>
 
-                <div ref={box} onScroll={onScroll} onClick={() => { setMenu(false); setOpen(null); }} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
-                    {messages.length === 0 && <p className="mt-16 text-center text-[14px] text-zinc-500">No messages yet. Say salaam.</p>}
+                <div ref={box} onScroll={onScroll} onClick={() => { setMenu(false); setOpen(null); }} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2">
+                    {messages.length === 0 && (
+                        <div className="mt-20 text-center">
+                            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="chat" className="h-7 w-7" /></span>
+                            <p className="mt-4 text-[22px] font-medium text-zinc-800">Assalamu alaikum</p>
+                            <p className="mt-1 text-[14px] text-zinc-500">Be the first to say something in {room.name}.</p>
+                        </div>
+                    )}
                     {messages.map((m) => {
                         const mine = m.user_id === me;
                         const day = dayLabel(m.at); const showDay = day !== prevDay; prevDay = day;
-                        const showName = !mine && (showDay || prevUser !== m.user_id); prevUser = m.user_id;
+                        const first = showDay || prevUser !== m.user_id; prevUser = m.user_id;
                         const canAct = !m.removed && (mine || canModerate);
+                        const tap = (e) => { e.stopPropagation(); if (canAct) setOpen(open === m.id ? null : m.id); };
                         return (
                             <div key={m.id}>
-                                {showDay && <div className="my-3 text-center text-[11.5px] font-medium text-zinc-400">{day}</div>}
-                                <div className={`mt-1 flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                                    {showName && <span className="mb-0.5 ml-1 text-[11.5px] font-medium text-brand-700">{m.name}</span>}
-                                    <button type="button" onClick={(e) => { e.stopPropagation(); if (canAct) setOpen(open === m.id ? null : m.id); }} className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-left text-[14.5px] leading-snug ${m.removed ? 'bg-zinc-100 italic text-zinc-400' : mine ? 'rounded-br-md bg-brand-700 text-white' : 'rounded-bl-md bg-white text-zinc-900 ring-1 ring-zinc-200'}`}>
-                                        <span className="whitespace-pre-wrap break-words">{m.removed ? 'Message removed' : m.body}</span>
-                                        <span className={`ml-2 inline-block translate-y-0.5 text-[10.5px] ${mine && !m.removed ? 'text-white/60' : 'text-zinc-400'}`}>{time(m.at)}</span>
-                                    </button>
-                                    {open === m.id && (
-                                        <div className="mt-1 flex gap-2" onClick={(e) => e.stopPropagation()}>
-                                            <button onClick={() => confirm('Remove this message?') && act(`/chat/messages/${m.id}`, 'DELETE')} className="rounded-full bg-white px-3 py-1 text-[12.5px] font-medium text-rose-600 ring-1 ring-rose-200">Remove</button>
-                                            {canModerate && !mine && <button onClick={() => confirm(`Mute ${m.name} for 24 hours?`) && act(`/chat/${room.id}/mute`, 'POST', { user_id: m.user_id })} className="rounded-full bg-white px-3 py-1 text-[12.5px] font-medium text-zinc-700 ring-1 ring-zinc-300">Mute 24h</button>}
+                                {showDay && <div className="my-5 text-center text-[12px] font-medium text-zinc-400">{day}</div>}
+                                {mine ? (
+                                    <div className={`flex flex-col items-end ${first ? 'mt-4' : 'mt-1'}`}>
+                                        <button type="button" onClick={tap} className={`max-w-[84%] rounded-[22px] rounded-br-lg px-4 py-2.5 text-left text-[15.5px] leading-[1.5] ${m.removed ? 'bg-zinc-100 italic text-zinc-400' : 'bg-brand-50 text-brand-950'}`}>
+                                            <span className="whitespace-pre-wrap break-words">{m.removed ? 'Message removed' : m.body}</span>
+                                        </button>
+                                        {(first || open === m.id) && <span className="mr-2 mt-1 text-[11px] text-zinc-400">{time(m.at)}</span>}
+                                    </div>
+                                ) : (
+                                    <div className={`flex items-start gap-2.5 ${first ? 'mt-5' : 'mt-1'}`}>
+                                        {first ? <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold ${tone(m.user_id)}`}>{initials(m.name)}</span> : <span className="w-8 shrink-0" />}
+                                        <div className="min-w-0 max-w-[88%]">
+                                            {first && <div className="mb-0.5 flex items-baseline gap-2"><span className="text-[13px] font-medium text-zinc-800">{m.name}</span><span className="text-[11px] text-zinc-400">{time(m.at)}</span></div>}
+                                            <button type="button" onClick={tap} className={`block text-left text-[15.5px] leading-[1.6] ${m.removed ? 'italic text-zinc-400' : 'text-zinc-900'}`}>
+                                                <span className="whitespace-pre-wrap break-words">{m.removed ? 'Message removed' : m.body}</span>
+                                            </button>
                                         </div>
-                                    )}
-                                </div>
+                                    </div>
+                                )}
+                                {open === m.id && (
+                                    <div className={`mt-1.5 flex gap-1.5 ${mine ? 'justify-end' : 'ml-[2.625rem]'}`} onClick={(e) => e.stopPropagation()}>
+                                        <button onClick={() => confirm('Remove this message?') && act(`/chat/messages/${m.id}`, 'DELETE')} className="rounded-full bg-rose-50 px-3.5 py-1.5 text-[12.5px] font-medium text-rose-700 active:bg-rose-100">Remove</button>
+                                        {canModerate && !mine && <button onClick={() => confirm(`Mute ${m.name} for 24 hours?`) && act(`/chat/${room.id}/mute`, 'POST', { user_id: m.user_id })} className="rounded-full bg-zinc-100 px-3.5 py-1.5 text-[12.5px] font-medium text-zinc-700 active:bg-zinc-200">Mute 24h</button>}
+                                    </div>
+                                )}
                             </div>
                         );
                     })}
                     <div ref={end} />
                 </div>
 
-                <div className="shrink-0 border-t border-zinc-200 bg-white px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2.5">
-                    {why ? <p className="py-2 text-center text-[13.5px] text-zinc-500">{why}</p> : (
-                        <form onSubmit={send} className="flex items-end gap-2">
-                            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={1000} placeholder="Write a message"
+                <div className="shrink-0 bg-gradient-to-t from-white via-white to-white/0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+                    {why ? <p className="rounded-full bg-zinc-100 px-4 py-3 text-center text-[13.5px] text-zinc-500">{why}</p> : (
+                        <form onSubmit={send} className="flex items-end gap-1.5 rounded-[28px] bg-zinc-100 py-1.5 pl-5 pr-1.5 transition-shadow focus-within:bg-white focus-within:shadow-[0_2px_16px_rgba(0,0,0,.12)] focus-within:ring-1 focus-within:ring-zinc-200">
+                            <textarea ref={ta} value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={1000} placeholder={`Message ${room.name}`}
                                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 640) { e.preventDefault(); send(e); } }}
-                                className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border-0 bg-zinc-100 px-4 py-3 text-[15px] outline-none ring-0 placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-brand-600" />
-                            <button type="submit" disabled={!text.trim() || sending} aria-label="Send" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white active:bg-brand-800 disabled:opacity-40"><Icon name="send" className="h-5 w-5" /></button>
+                                className="max-h-36 min-h-10 flex-1 resize-none border-0 bg-transparent px-0 py-2.5 text-[16px] leading-6 text-zinc-900 outline-none ring-0 placeholder:text-zinc-500 focus:ring-0" />
+                            <button type="submit" disabled={!hasText || sending} aria-label="Send" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${hasText ? 'bg-brand-700 text-white active:scale-95 active:bg-brand-800' : 'scale-90 bg-transparent text-zinc-300'}`}><Icon name="send" className="h-5 w-5" /></button>
                         </form>
                     )}
                 </div>
