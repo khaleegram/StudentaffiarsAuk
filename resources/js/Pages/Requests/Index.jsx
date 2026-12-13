@@ -4,8 +4,8 @@ import { Workflow } from '../../Components/pickers';
 import { Badge, Empty, Pager } from '../../Components/ui';
 
 const KINDS = [
-    ['request', 'ask', 'Ask for something', 'A letter, a document, an appointment'],
     ['complaint', 'warn', 'Report a problem', 'Tell us what went wrong'],
+    ['request', 'ask', 'Ask for something', 'A letter, a document, an appointment'],
     ['feedback', 'idea', 'Share an idea', 'Say what you think'],
 ];
 const ICON = { request: 'ask', complaint: 'warn', feedback: 'idea' };

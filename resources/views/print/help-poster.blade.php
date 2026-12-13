@@ -81,7 +81,7 @@
         </div>
         <div class="body">
             <h1>Need help?</h1>
-            <p class="sub">Ask for a letter or document, report a problem, or share an idea. We reply in the app.</p>
+            <p class="sub">Report a problem, ask for something, or share an idea. We reply in the app.</p>
             <div class="qr">{!! $svg !!}</div>
             <div class="scan">Scan with your phone camera</div>
             <div class="url">{{ preg_replace('#^https?://#', '', $link) }}</div>

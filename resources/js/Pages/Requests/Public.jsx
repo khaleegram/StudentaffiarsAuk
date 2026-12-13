@@ -2,8 +2,8 @@ import { Head, Link } from '@inertiajs/react';
 import Glyph from '../../Components/Glyph';
 
 const KINDS = [
-    ['request', 'ask', 'Ask for something', 'A letter, a document, an appointment'],
     ['complaint', 'warn', 'Report a problem', 'Tell us what went wrong'],
+    ['request', 'ask', 'Ask for something', 'A letter, a document, an appointment'],
     ['feedback', 'idea', 'Share an idea', 'Say what you think'],
 ];
 
