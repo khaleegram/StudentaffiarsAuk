@@ -205,6 +205,11 @@ export function Field({ label, error, hint, children }) {
     );
 }
 export const Input = (p) => <input className={input} {...p} />;
+import { formatRegNo, REG_EXAMPLE } from '../lib/regno';
+export const RegInput = ({ value, onChange, ...p }) => (
+    <input className={input} value={value} autoCapitalize="characters" autoComplete="off" spellCheck="false" maxLength={15} placeholder={REG_EXAMPLE}
+        onChange={(e) => onChange(formatRegNo(e.target.value, e.target.value.length >= value.length))} {...p} />
+);
 export const Textarea = (p) => <textarea rows={4} className={input} {...p} />;
 export const Select = ({ children, ...p }) => <select className={input} {...p}>{children}</select>;
 

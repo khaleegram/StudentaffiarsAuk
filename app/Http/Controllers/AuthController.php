@@ -37,10 +37,11 @@ class AuthController extends Controller
     /** Self-registration always creates a student. Other roles are assigned by Student Affairs. */
     public function register(Request $request)
     {
+        $request->merge(['student_id' => \App\Rules\RegistrationNumber::clean($request->input('student_id'))]);
         $data = $request->validate([
             'name' => 'required|string|max:120',
             'email' => 'required|email|max:190|unique:users',
-            'student_id' => 'required|string|max:30|unique:users',
+            'student_id' => ['required', 'string', 'max:30', 'unique:users', new \App\Rules\RegistrationNumber],
             'gender' => 'required|in:male,female',
             'phone' => 'nullable|string|max:30',
             'password' => ['required', 'confirmed', Password::min(8)],

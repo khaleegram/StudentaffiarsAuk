@@ -29,10 +29,11 @@ class InviteController extends Controller
 
     public function accept(Request $request, string $token)
     {
+        $request->merge(['student_id' => \App\Rules\RegistrationNumber::clean($request->input('student_id'))]);
         $data = $request->validate([
             'name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30',
             'password' => ['required', 'confirmed', Password::min(8)],
-            'student_id' => ['nullable', 'string', 'max:30', 'unique:users,student_id'],
+            'student_id' => ['nullable', 'string', 'max:30', 'unique:users,student_id', new \App\Rules\RegistrationNumber],
             'gender' => 'required|in:male,female',
         ]);
         $needsReg = Invitation::where('token_hash', Invitation::hash($token))->first()?->role === \App\Enums\Role::Student;

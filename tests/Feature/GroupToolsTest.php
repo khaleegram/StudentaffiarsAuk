@@ -260,6 +260,28 @@ class GroupToolsTest extends TestCase
 
     public function test_gender_is_required_when_creating_an_account(): void
     {
-        $this->post('/register', ['name' => 'No Gender', 'email' => 'ng@x.test', 'student_id' => 'AUK/9/1', 'password' => 'password123', 'password_confirmation' => 'password123'])->assertSessionHasErrors('gender');
+        $this->post('/register', ['name' => 'No Gender', 'email' => 'ng@x.test', 'student_id' => 'AUK/CSC/24/0002', 'password' => 'password123', 'password_confirmation' => 'password123'])->assertSessionHasErrors('gender');
+    }
+
+    public function test_registration_number_must_follow_the_auk_format_and_is_saved_in_capitals(): void
+    {
+        $base = ['gender' => 'male', 'name' => 'Reg Tester', 'email' => 'reg@x.test', 'password' => 'password123', 'password_confirmation' => 'password123'];
+        foreach (['AUK/2024/0001', 'AU/CSC/24/0001', 'AUK/CSC/2/0001', 'AUK/CSC/24/001', 'AUKCSC240001'] as $bad) {
+            $this->post('/register', $base + ['student_id' => $bad])->assertSessionHasErrors('student_id');
+        }
+        $this->post('/register', $base + ['student_id' => ' auk/csc/24/0001 '])->assertSessionHasNoErrors();
+        $this->assertSame('AUK/CSC/24/0001', User::where('email', 'reg@x.test')->value('student_id'));
+    }
+
+    public function test_admin_can_create_a_club_under_an_association_or_on_its_own(): void
+    {
+        $admin = $this->user(Role::Admin);
+        $assoc = \App\Models\Association::create(['name' => 'MSS', 'slug' => 'mss', 'type' => 'general', 'status' => 'active']);
+        $club = ['category' => 'academic', 'description' => 'A weekly circle where members read together.', 'join_policy' => 'open'];
+
+        $this->actingAs($admin)->post('/clubs', $club + ['name' => 'Under MSS', 'association_id' => $assoc->id])->assertRedirect();
+        $this->actingAs($admin)->post('/clubs', $club + ['name' => 'On its own'])->assertRedirect();
+        $this->assertSame($assoc->id, Club::where('name', 'Under MSS')->value('association_id'));
+        $this->assertNull(Club::where('name', 'On its own')->value('association_id'));
     }
 }

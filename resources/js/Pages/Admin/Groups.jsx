@@ -39,11 +39,13 @@ function Item({ g, nested, last }) {
     );
 }
 
-export default function Groups({ types, associations, clubs }) {
+export default function Groups({ types, categories, associations, clubs }) {
     const [q, setQ] = useState('');
     const [view, setView] = useState('all');          // all | waiting | suspended
-    const [adding, setAdding] = useState(false);
+    const [adding, setAdding] = useState(null);       // null | 'choose' | 'association' | 'club'
     const f = useForm({ name: '', type: 'general', description: '' });
+    const c = useForm({ name: '', category: 'general', description: '', association_id: '', join_policy: 'open' });
+    const done = () => { setAdding(null); f.reset(); c.reset(); };
 
     const waiting = clubs.filter((c) => c.status === 'pending');
     const needle = q.trim().toLowerCase();
@@ -67,15 +69,44 @@ export default function Groups({ types, associations, clubs }) {
             <div className="flex items-center gap-2">
                 <Link href="/admin" aria-label="Back" className="-ml-1 grid h-9 w-9 shrink-0 place-items-center text-zinc-500"><Glyph name="chevron" weight="bold" className="h-4 w-4 rotate-180" /></Link>
                 <div className="min-w-0 flex-1 leading-tight"><div className="text-[19px] font-bold tracking-tight text-zinc-900">Clubs & associations</div><div className="text-xs text-zinc-500">{associations.length} association{associations.length === 1 ? '' : 's'} · {clubs.length} club{clubs.length === 1 ? '' : 's'}</div></div>
-                <button onClick={() => setAdding((a) => !a)} className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ${adding ? 'bg-zinc-200 text-zinc-700' : 'bg-brand-700 text-white'}`}><Glyph name="plus" weight="bold" className="h-4 w-4" />{adding ? 'Close' : 'Association'}</button>
+                <button onClick={() => setAdding((a) => (a ? null : 'choose'))} aria-label={adding ? 'Close' : 'Add an association or a club'} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-95 ${adding ? 'bg-zinc-200 text-zinc-700' : 'bg-brand-700 text-white'}`}><Glyph name={adding ? 'close' : 'plus'} weight="bold" className="h-5 w-5" /></button>
             </div>
 
-            {adding && (
-                <form onSubmit={(e) => { e.preventDefault(); f.post('/admin/associations', { onSuccess: () => { setAdding(false); f.reset(); } }); }} className="panel mt-3 space-y-3 p-4">
-                    <Field label="Association name" error={f.errors.name}><Input value={f.data.name} onChange={(e) => f.setData('name', e.target.value)} placeholder="e.g. Muslim Students' Society" /></Field>
+            {adding === 'choose' && (
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    {[['association', 'a-union', 'Association', 'A parent body, like a faculty or society'], ['club', 'c-general', 'Club', 'Under an association, or on its own']].map(([k, icon, t, sub]) => (
+                        <button key={k} onClick={() => setAdding(k)} className="panel flex flex-col items-start gap-2 p-3.5 text-left active:scale-[.98]">
+                            <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-50 text-brand-700"><Glyph name={icon} className="h-5 w-5" /></span>
+                            <span className="text-[15px] font-semibold text-zinc-900">{t}</span>
+                            <span className="text-xs leading-snug text-zinc-500">{sub}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            {adding === 'association' && (
+                <form onSubmit={(e) => { e.preventDefault(); f.post('/admin/associations', { onSuccess: done }); }} className="panel mt-3 space-y-3 p-4">
+                    <div className="text-[15px] font-semibold text-zinc-900">New association</div>
+                    <Field label="Name" error={f.errors.name}><Input value={f.data.name} onChange={(e) => f.setData('name', e.target.value)} placeholder="e.g. Muslim Students' Society" /></Field>
                     <Field label="Kind" error={f.errors.type}><Select value={f.data.type} onChange={(e) => f.setData('type', e.target.value)}>{Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
                     <Field label="About (optional)" error={f.errors.description}><Textarea rows={2} value={f.data.description} onChange={(e) => f.setData('description', e.target.value)} /></Field>
                     <Button disabled={f.processing} className="w-full">Create, then add its leaders</Button>
+                </form>
+            )}
+
+            {adding === 'club' && (
+                <form onSubmit={(e) => { e.preventDefault(); c.post('/clubs', { onSuccess: done }); }} className="panel mt-3 space-y-3 p-4">
+                    <div className="text-[15px] font-semibold text-zinc-900">New club</div>
+                    <Field label="Name" error={c.errors.name}><Input value={c.data.name} onChange={(e) => c.setData('name', e.target.value)} placeholder="e.g. Quran Recitation Circle" /></Field>
+                    <Field label="Belongs to" error={c.errors.association_id}>
+                        <Select value={c.data.association_id} onChange={(e) => c.setData('association_id', e.target.value)}>
+                            <option value="">No association (independent club)</option>
+                            {associations.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                        </Select>
+                    </Field>
+                    <Field label="Kind" error={c.errors.category}><Select value={c.data.category} onChange={(e) => c.setData('category', e.target.value)}>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+                    <Field label="What is it about?" hint="At least 20 characters, so students know what they are joining." error={c.errors.description}><Textarea rows={3} value={c.data.description} onChange={(e) => c.setData('description', e.target.value)} /></Field>
+                    <Button disabled={c.processing} className="w-full">Create club</Button>
                 </form>
             )}
 

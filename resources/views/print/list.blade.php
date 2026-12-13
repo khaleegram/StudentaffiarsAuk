@@ -73,16 +73,12 @@
             <p class="none">Nobody on this list yet.</p>
         @else
             <table>
-                <thead><tr><th>#</th><th>Full name</th><th>Reg. no.</th>@if ($hasLevels)<th>Level</th>@endif<th>Present</th><th>Signature / remark</th></tr></thead>
+                <thead><tr><th>Full name</th><th>Reg. no.</th></tr></thead>
                 <tbody>
-                @foreach ($s['rows'] as $i => $m)
+                @foreach ($s['rows'] as $m)
                     <tr>
-                        <td class="n">{{ $i + 1 }}</td>
                         <td>{{ $m['name'] }}</td>
                         <td>{{ $m['reg_no'] }}</td>
-                        @if ($hasLevels)<td>{{ $m['level'] }}</td>@endif
-                        <td class="box">{{ $m['status'] ? $word[$m['status']] : '' }}</td>
-                        <td class="sign"></td>
                     </tr>
                 @endforeach
                 </tbody>

@@ -24,7 +24,8 @@ class ProfileController extends Controller
         $u = $request->user();
         $rules = ['name' => 'required|string|max:120', 'phone' => 'nullable|string|max:30'];
         if (blank($u->student_id)) {
-            $rules['student_id'] = 'nullable|string|max:30|unique:users,student_id';
+            $request->merge(['student_id' => \App\Rules\RegistrationNumber::clean($request->input('student_id'))]);
+            $rules['student_id'] = ['nullable', 'string', 'max:30', 'unique:users,student_id', new \App\Rules\RegistrationNumber];
         }
         if (blank($u->gender)) {
             $rules['gender'] = 'nullable|in:male,female';

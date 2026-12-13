@@ -296,7 +296,7 @@ class GroupManageController extends Controller
         $row = fn ($g, $kind) => ['id' => $g->id, 'kind' => $kind, 'name' => $g->name, 'status' => $g->status, 'by' => $g->creator?->name, 'parent' => $kind === 'clubs' ? $g->association?->name : null, 'parent_id' => $kind === 'clubs' ? $g->association_id : null, 'logo' => $g->logoUrl(), 'members' => GroupService::memberCount($g), 'when' => $g->created_at->format('j M Y')];
 
         return Inertia::render('Admin/Groups', [
-            'types' => Association::TYPES,
+            'types' => Association::TYPES, 'categories' => Club::CATEGORIES,
             'associations' => Association::with('creator:id,name')->orderBy('name')->get()->map(fn ($g) => $row($g, 'associations')),
             'clubs' => Club::with('creator:id,name', 'association:id,name')->orderByRaw("status = 'pending' desc")->orderBy('name')->get()->map(fn ($g) => $row($g, 'clubs')),
         ]);
