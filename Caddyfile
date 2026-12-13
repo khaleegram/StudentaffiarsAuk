@@ -3,7 +3,11 @@
 {
 	admin off
 	auto_https off
-	frankenphp
+	# Few threads are plenty for this app and keep memory low (the default is 2 per CPU core, i.e. 16 here).
+	frankenphp {
+		num_threads 4
+		max_threads 8
+	}
 }
 
 :{$PORT:8080} {

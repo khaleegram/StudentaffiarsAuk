@@ -21,7 +21,8 @@ COPY --from=assets /app/public/build ./public/build
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
  && mkdir -p storage/framework/{cache,sessions,views} bootstrap/cache \
  && chmod -R ug+rwX storage bootstrap/cache
-ENV SERVER_NAME=":${PORT:-8080}" APP_ENV=production APP_DEBUG=false
+ENV SERVER_NAME=":${PORT:-8080}" APP_ENV=production APP_DEBUG=false \
+    MALLOC_ARENA_MAX=2
 EXPOSE 8080
 # Start-up script: migrations (if RUN_MIGRATIONS=true), caches, scheduler/queue loop, web server.
 CMD ["sh", "docker/start.sh"]
