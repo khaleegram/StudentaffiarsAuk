@@ -27,7 +27,7 @@ class AuthAndDashboardTest extends TestCase
         $club = \App\Models\Club::where('status', 'active')->first();
         $programme = \App\Models\Programme::where('status', 'open')->first();
 
-        $this->get('/')->assertRedirect('/dashboard');
+        $this->get('/')->assertOk()->assertSee('Browse without an account');
         $this->get('/dashboard')->assertOk()->assertInertia(fn ($p) => $p->component('Dashboard')->where('role', 'guest')->has('open'));
         $this->get('/programmes')->assertOk()->assertInertia(fn ($p) => $p->component('Programmes/Index'));
         $this->get("/programmes/{$programme->id}")->assertOk()->assertInertia(fn ($p) => $p->component('Programmes/Show')->where('registration', null));

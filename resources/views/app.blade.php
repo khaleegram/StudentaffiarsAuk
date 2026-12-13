@@ -23,8 +23,9 @@
     <meta name="application-name" content="Student Affairs">
     <meta name="format-detection" content="telephone=no">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" href="/favicon.ico" sizes="32x32">
-    <link rel="icon" type="image/png" href="/icons/favicon-48.png" sizes="48x48">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="/icons/favicon-96.png" sizes="96x96">
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" sizes="192x192">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">

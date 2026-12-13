@@ -4,7 +4,8 @@ use App\Http\Controllers\{AdminController, AdminChatController, ChatController, 
 use Illuminate\Support\Facades\Route;
 
 // Public, indexable pages (server-rendered): landing, clubs/associations directory, one page per association.
-Route::get('/', fn () => redirect('/dashboard'));
+// Signed-out visitors get the indexable landing page (guests can still browse via /dashboard); signed-in users go to their dashboard.
+Route::get('/', [PublicController::class, 'home']);
 Route::get('/associations', [PublicController::class, 'associations']);
 Route::get('/associations/{slug}', [PublicController::class, 'association']);
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap']);
