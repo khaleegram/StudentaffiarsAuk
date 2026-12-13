@@ -18,13 +18,14 @@ const mb = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max
  * Listen to a run of verses: one surah, verse `from` to `to`. Streams by default; verses can be saved for offline.
  * Repeat each verse (for learning), loop the whole run, and change the speed.
  */
-export default function QuranListen({ cfg, s, from, to, items: given, title, startAt = 0, onClose }) {
+export default function QuranListen({ cfg, s, from, to, items: given, title, startAt = 0, onNextPage, onClose }) {
     const reciters = cfg.reciters;
     // The verses to play: either a list of [surah, verse], or one surah from `from` to `to`.
     const items = useMemo(() => given ?? Array.from({ length: to - from + 1 }, (_, i) => [s, from + i]), [given, s, from, to]);
     const [rk, setRk] = useState(() => (reciters.some((r) => r.key === store.get('quran:reciter', '')) ? store.get('quran:reciter') : reciters[0].key));
     const [repeat, setRepeat] = useState(() => store.get('quran:repeat', 1));
     const [loop, setLoop] = useState(() => store.get('quran:loop', false));
+    const [turn, setTurn] = useState(() => store.get('quran:autoturn', true));   // go on to the next page when this one ends
     const [rate, setRate] = useState(() => store.get('quran:rate', 1));
     const [idx, setIdx] = useState(Math.min(startAt, items.length - 1));
     const [rep, setRep] = useState(1);
@@ -39,9 +40,12 @@ export default function QuranListen({ cfg, s, from, to, items: given, title, sta
 
     const audio = useRef(null);
     const blob = useRef(null);
+    const resume = useRef(false);
     const live = useRef({});
-    live.current = { idx, rep, repeat, loop, rate, urls, items };
-    const [cs, ca] = items[idx];
+    live.current = { idx, rep, repeat, loop, rate, urls, items, turn, next: onNextPage };
+    // When the page turns, `items` changes a moment before the position resets; never read past the end.
+    const at = Math.min(idx, items.length - 1);
+    const [cs, ca] = items[at];
     const info = SURAHS[cs - 1];
     const heading = title ?? `${SURAHS[items[0][0] - 1][3]} ${items[0][1]}${items.length > 1 ? `–${items[items.length - 1][1]}` : ''}`;
 
@@ -76,21 +80,42 @@ export default function QuranListen({ cfg, s, from, to, items: given, title, sta
         const el = new Audio();
         audio.current = el;
         const ended = () => {
-            const { idx: i, rep: r, repeat: times, loop: again, items: v } = live.current;
+            const { idx: i, rep: r, repeat: times, loop: again, items: v, turn: auto, next } = live.current;
             if (r < times) return play(i, r + 1);
             if (i + 1 < v.length) return play(i + 1, 1);
             if (again) return play(0, 1);
+            if (auto && next) { resume.current = true; next(); return undefined; }   // the page turns; the effect below carries on
             setPlaying(false);
         };
         const failed = () => { setPlaying(false); setProblem(navigator.onLine ? 'This verse could not be played. Try again in a moment.' : 'You are offline. Save the verses for offline while you have a connection.'); };
         el.addEventListener('ended', ended);
         el.addEventListener('error', failed);
+        // Some recordings say they are a little longer than the audio they hold, so the browser reaches the end and
+        // waits forever without saying "ended". If playback sits still right at the end, carry on ourselves.
+        let tick = Date.now(); let last = -1;
+        const moved = () => { if (el.currentTime !== last) { last = el.currentTime; tick = Date.now(); } };
+        const fresh = () => { last = -1; tick = Date.now(); };
+        el.addEventListener('timeupdate', moved); el.addEventListener('loadstart', fresh);
+        const watchdog = setInterval(() => {
+            if (el.paused || el.ended || !Number.isFinite(el.duration) || !el.src) return;
+            if (el.currentTime >= el.duration - 0.8 && Date.now() - tick > 1500) { fresh(); ended(); }
+        }, 500);
         return () => {
+            clearInterval(watchdog);
+            el.removeEventListener('timeupdate', moved); el.removeEventListener('loadstart', fresh);
             el.pause(); el.removeAttribute('src'); el.load();
             el.removeEventListener('ended', ended); el.removeEventListener('error', failed);
             if (blob.current) URL.revokeObjectURL(blob.current);
         };
     }, [play]);
+
+    // The reader turned the page for us: carry on from the first verse of the new page.
+    useEffect(() => {
+        if (!resume.current) return;
+        resume.current = false;
+        setRep(1);
+        play(0, 1);
+    }, [items, play]);
 
     // Lock-screen and headset controls.
     useEffect(() => {
@@ -142,7 +167,7 @@ export default function QuranListen({ cfg, s, from, to, items: given, title, sta
 
             <div className="mt-4 rounded-2xl bg-zinc-50 px-4 py-5 ring-1 ring-zinc-100" data-no-i18n>
                 <div className="mb-2 flex items-center justify-between text-[12.5px] text-zinc-500">
-                    <span>{`${info[3]} · verse ${ca} · ${idx + 1} of ${items.length}`}</span>
+                    <span>{`${info[3]} · verse ${ca} · ${at + 1} of ${items.length}`}</span>
                     {repeat > 1 && <span>{`Time ${rep} of ${repeat}`}</span>}
                 </div>
                 <p lang="ar" dir="rtl" style={{ ...QURAN, fontSize: 30, lineHeight: 2.1, textAlign: 'center' }} className="min-h-[3.5em] text-zinc-900">
@@ -151,13 +176,13 @@ export default function QuranListen({ cfg, s, from, to, items: given, title, sta
             </div>
 
             <div className="mt-4 flex items-center justify-center gap-5">
-                <button onClick={() => idx > 0 && play(idx - 1)} disabled={idx === 0} aria-label="Previous verse" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-700 disabled:opacity-40 active:bg-zinc-200"><Glyph name="chevron" weight="bold" className="h-5 w-5 rotate-180" /></button>
+                <button onClick={() => at > 0 && play(at - 1)} disabled={at === 0} aria-label="Previous verse" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-700 disabled:opacity-40 active:bg-zinc-200"><Glyph name="chevron" weight="bold" className="h-5 w-5 rotate-180" /></button>
                 <button onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} className="grid h-16 w-16 place-items-center rounded-full bg-brand-700 text-white shadow-lg shadow-brand-900/20 active:bg-brand-800">
                     {playing
                         ? <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
                         : <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z" /></svg>}
                 </button>
-                <button onClick={() => idx + 1 < items.length && play(idx + 1)} disabled={idx + 1 >= items.length} aria-label="Next verse" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-700 disabled:opacity-40 active:bg-zinc-200"><Glyph name="chevron" weight="bold" className="h-5 w-5" /></button>
+                <button onClick={() => at + 1 < items.length && play(at + 1)} disabled={at + 1 >= items.length} aria-label="Next verse" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-700 disabled:opacity-40 active:bg-zinc-200"><Glyph name="chevron" weight="bold" className="h-5 w-5" /></button>
             </div>
             {problem && <p role="alert" className="mt-3 text-center text-[13px] text-rose-600">{problem}</p>}
 
@@ -181,6 +206,12 @@ export default function QuranListen({ cfg, s, from, to, items: given, title, sta
                     <span className="text-[14.5px] font-semibold text-zinc-800">Play again from the start</span>
                     <Toggle on={loop} onChange={(v) => { setLoop(v); store.set('quran:loop', v); }} label="Play again from the start" />
                 </div>
+                {onNextPage && (
+                    <div className={`flex min-h-12 items-center justify-between rounded-xl bg-zinc-50 px-4 ring-1 ring-zinc-100 ${loop ? 'opacity-50' : ''}`}>
+                        <span className="min-w-0 pr-3"><span className="block text-[14.5px] font-semibold text-zinc-800">Turn the page when it ends</span>{loop && <span className="block text-[12px] text-zinc-500">Off while it plays again from the start.</span>}</span>
+                        <Toggle on={turn && !loop} disabled={loop} onChange={(v) => { setTurn(v); store.set('quran:autoturn', v); }} label="Turn the page when it ends" />
+                    </div>
+                )}
                 <div className="rounded-xl bg-zinc-50 px-4 py-3 ring-1 ring-zinc-100">
                     <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">

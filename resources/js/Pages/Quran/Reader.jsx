@@ -208,7 +208,7 @@ function Reading({ idx, page, hl, onPage, onBack }) {
             </div>
             <Attribution />
             {toast && <div role="status" className="fixed inset-x-0 bottom-24 z-40 mx-auto w-max max-w-[90%] rounded-full bg-zinc-900/90 px-4 py-2 text-[13px] font-medium text-white shadow-lg">{toast}</div>}
-            {listenAt !== null && quranAudio && <QuranListen cfg={quranAudio} items={items} title={`Page ${page}`} startAt={listenAt} onClose={() => setListenAt(null)} />}
+            {listenAt !== null && quranAudio && <QuranListen cfg={quranAudio} items={items} title={`Page ${page}`} startAt={listenAt} onNextPage={page < PAGES ? () => go(page + 1) : undefined} onClose={() => setListenAt(null)} />}
             {goto && idx && <GoTo idx={idx} juz={juz} onClose={() => setGoto(false)} onPage={(p, h) => { setGoto(false); onPage(p, h); }} />}
         </>
     );

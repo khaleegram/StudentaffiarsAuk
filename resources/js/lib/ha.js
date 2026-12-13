@@ -162,6 +162,7 @@ const pairs = [
     ['The teaching recitation, made for learners.', 'Karatun koyarwa, wanda aka yi don masu koyo.'], ['Calm and steady.', 'Mai natsuwa da tsayayye.'], ['Slower and more melodic.', 'Mai ɗan jinkiri da kyawun murya.'],
     ['This verse could not be played. Try again in a moment.', 'Ba a iya kunna wannan ayar ba. Sake gwadawa nan da ɗan lokaci.'], ['You are offline. Save the verses for offline while you have a connection.', 'Ba ka kan intanet. Ajiye ayoyin don amfani ba tare da intanet ba lokacin da kake da haɗi.'],
     ['Could not save. Check your connection and try again.', 'Ba a iya ajiyewa ba. Duba haɗinka ka sake gwadawa.'],
+    ['Turn the page when it ends', 'Juya shafi idan ya ƙare'], ['Off while it plays again from the start.', 'A kashe yayin da yake sake kunnawa daga farko.'],
 ];
 
 export const exact = Object.fromEntries(pairs);
