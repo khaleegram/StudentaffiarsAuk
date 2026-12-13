@@ -13,9 +13,7 @@ const RESULT = { passed: 'Passed', repeat: 'Repeat', absent: 'Absent', excused: 
 function MyPortion({ quran, url }) {
     const f = useForm({ quran_surah: '', quran_ayah: '', quran_direction: 'forward' });
     if (! quran.tracked) {
-        if (quran.untracked_level) {
-            return <Section title="My Quran portion"><Card><p className="text-[14px] text-zinc-600">Your level isn't tracked in the app. Your ustaz keeps your place.</p></Card></Section>;
-        }
+        if (quran.untracked_level) return null;   // reading-only levels (like Tilawa) have nothing to show
         return (
             <Section title="Where do you start in the Quran?">
                 <form onSubmit={(e) => { e.preventDefault(); f.post(`${url}/quran/start`, { preserveScroll: true }); }} className="space-y-3">
