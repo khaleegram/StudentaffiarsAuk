@@ -1,6 +1,8 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Avatar, Empty, Icon, PageTitle, Section } from '../../Components/ui';
+import Glyph from '../../Components/Glyph';
+import QuranListen from '../../Components/QuranListen';
 import QuranStart from '../../Components/QuranStart';
 
 const RESULT = { passed: 'Passed', repeat: 'Repeat', absent: 'Absent', excused: 'Excused' };
@@ -24,6 +26,8 @@ function SetPlace({ url, surahs, onDone }) {
 }
 
 function Member({ m, base, surahs }) {
+    const { quranAudio } = usePage().props;
+    const [listen, setListen] = useState(false);
     const [open, setOpen] = useState(false);
     const [setting, setSetting] = useState(false);
     const p = m.portion;
@@ -46,7 +50,10 @@ function Member({ m, base, surahs }) {
                     {p && (
                         <div className="mt-2 flex items-center justify-between gap-3">
                             <div className="min-w-0"><div className="text-[12px] font-medium uppercase tracking-wide text-zinc-500">Next</div><div className="truncate text-[14px] font-semibold text-zinc-900">{p.label}</div><div className="text-[13px] text-zinc-500">{`about ${Math.round(p.lines)} lines · going ${m.direction === 'backward' ? 'backwards' : 'forwards'}`}</div></div>
-                            <Link href={`/quran?s=${p.surah}&from=${p.from}&to=${p.to}`} className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-[13px] font-semibold text-brand-700 ring-1 ring-zinc-200"><Icon name="book" className="h-4 w-4" />Read</Link>
+                            <div className="flex shrink-0 gap-1.5">
+                                <button onClick={() => setListen(true)} className="flex h-9 items-center gap-1 rounded-full bg-brand-700 px-3 text-[13px] font-semibold text-white"><Glyph name="listen" weight="fill" className="h-4 w-4" />Listen</button>
+                                <Link href={`/quran?s=${p.surah}&from=${p.from}&to=${p.to}`} className="flex h-9 items-center gap-1 rounded-full bg-white px-3 text-[13px] font-semibold text-brand-700 ring-1 ring-zinc-200"><Icon name="book" className="h-4 w-4" />Read</Link>
+                            </div>
                         </div>
                     )}
                     {m.history.length > 0 ? (
@@ -64,6 +71,7 @@ function Member({ m, base, surahs }) {
                         : <button type="button" onClick={() => setSetting(true)} className="mt-3 min-h-10 rounded-full bg-white px-4 text-[13px] font-semibold text-zinc-800 ring-1 ring-zinc-200">{m.tracked ? 'Change place' : 'Set starting place'}</button>}
                 </div>
             )}
+            {listen && p && <QuranListen cfg={quranAudio} s={p.surah} from={p.from} to={p.to} onClose={() => setListen(false)} />}
         </div>
     );
 }

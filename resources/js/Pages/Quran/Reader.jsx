@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Glyph from '../../Components/Glyph';
+import Sheet from '../../Components/Sheet';
 import { SURAHS } from '../../lib/quranMeta';
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -48,15 +49,6 @@ const urlFor = (page) => (page ? `/quran?page=${page}` : '/quran');
 
 function Attribution() {
     return <p className="mt-8 pb-2 text-center text-[11.5px] text-zinc-400">Quran text: <a href="https://tanzil.net" target="_blank" rel="noreferrer" className="underline">Tanzil Project</a> (tanzil.net)</p>;
-}
-
-/** A sheet that slides up from the bottom, over everything. */
-function Sheet({ onClose, children }) {
-    return (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40" onClick={onClose} role="dialog" aria-modal="true">
-            <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl" onClick={(e) => e.stopPropagation()}>{children}</div>
-        </div>
-    );
 }
 
 /** "Go to": a page number, a surah and verse like 2:255, or one of the 30 parts (juz). */

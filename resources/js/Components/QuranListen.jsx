@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Glyph from './Glyph';
+import Sheet from './Sheet';
+import { Select, Toggle } from './ui';
+import { SURAHS } from '../lib/quranMeta';
+import { removeVerses, savedCount, savedUrl, saveVerses, verseUrl } from '../lib/quranAudio';
+
+const QURAN = { fontFamily: "'Amiri Quran', 'Noto Naskh Arabic', serif" };
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const toAr = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
+const store = {
+    get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
+};
+const mb = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+/**
+ * Listen to a run of verses: one surah, verse `from` to `to`. Streams by default; verses can be saved for offline.
+ * Repeat each verse (for learning), loop the whole run, and change the speed.
+ */
+export default function QuranListen({ cfg, s, from, to, onClose }) {
+    const reciters = cfg.reciters;
+    const verses = useMemo(() => Array.from({ length: to - from + 1 }, (_, i) => from + i), [from, to]);
+    const [rk, setRk] = useState(() => (reciters.some((r) => r.key === store.get('quran:reciter', '')) ? store.get('quran:reciter') : reciters[0].key));
+    const [repeat, setRepeat] = useState(() => store.get('quran:repeat', 1));
+    const [loop, setLoop] = useState(() => store.get('quran:loop', false));
+    const [rate, setRate] = useState(() => store.get('quran:rate', 1));
+    const [idx, setIdx] = useState(0);
+    const [rep, setRep] = useState(1);
+    const [playing, setPlaying] = useState(false);
+    const [problem, setProblem] = useState('');
+    const [text, setText] = useState(null);
+    const [saved, setSaved] = useState(0);
+    const [saving, setSaving] = useState(null);   // { done, total }
+    const [note, setNote] = useState('');
+    const reciter = reciters.find((r) => r.key === rk) ?? reciters[0];
+    const urls = useMemo(() => verses.map((a) => verseUrl(cfg, reciter, s, a)), [cfg, reciter, s, verses]);
+
+    const audio = useRef(null);
+    const blob = useRef(null);
+    const live = useRef({});
+    live.current = { idx, rep, repeat, loop, rate, urls, verses };
+    const info = SURAHS[s - 1];
+
+    // The verse text, from the same verified files the reader uses.
+    useEffect(() => {
+        let ok = true;
+        fetch(`/quran-data/${s}.json`).then((r) => r.json()).then((d) => ok && setText(d.a)).catch(() => {});
+        return () => { ok = false; };
+    }, [s]);
+    useEffect(() => { savedCount(urls).then(setSaved); }, [urls]);
+
+    const play = useCallback(async (i, r = 1) => {
+        const el = audio.current;
+        if (!el) return;
+        const { urls: list, rate: speed } = live.current;
+        setIdx(i); setRep(r); setProblem('');
+        const url = list[i];
+        const local = await savedUrl(url);
+        if (blob.current) URL.revokeObjectURL(blob.current);
+        blob.current = local;
+        el.src = local ?? url;
+        el.playbackRate = speed;
+        try { await el.play(); setPlaying(true); } catch { setPlaying(false); }
+        // Warm the next verse so there is no gap.
+        const next = list[i + 1];
+        if (next) { const w = new Audio(); w.preload = 'auto'; w.src = next; }
+    }, []);
+
+    // One audio element for the whole sheet; what happens when a verse ends lives in one place.
+    useEffect(() => {
+        const el = new Audio();
+        audio.current = el;
+        const ended = () => {
+            const { idx: i, rep: r, repeat: times, loop: again, verses: v } = live.current;
+            if (r < times) return play(i, r + 1);
+            if (i + 1 < v.length) return play(i + 1, 1);
+            if (again) return play(0, 1);
+            setPlaying(false);
+        };
+        const failed = () => { setPlaying(false); setProblem(navigator.onLine ? 'This verse could not be played. Try again in a moment.' : 'You are offline. Save the verses for offline while you have a connection.'); };
+        el.addEventListener('ended', ended);
+        el.addEventListener('error', failed);
+        return () => {
+            el.pause(); el.removeAttribute('src'); el.load();
+            el.removeEventListener('ended', ended); el.removeEventListener('error', failed);
+            if (blob.current) URL.revokeObjectURL(blob.current);
+        };
+    }, [play]);
+
+    // Lock-screen and headset controls.
+    useEffect(() => {
+        if (!('mediaSession' in navigator)) return undefined;
+        const ms = navigator.mediaSession;
+        ms.metadata = new window.MediaMetadata({ title: `${info[3]} ${verses[idx]}`, artist: reciter.name, album: 'Student Affairs' });
+        ms.setActionHandler('play', () => audio.current?.play().then(() => setPlaying(true)).catch(() => {}));
+        ms.setActionHandler('pause', () => { audio.current?.pause(); setPlaying(false); });
+        ms.setActionHandler('nexttrack', () => idx + 1 < verses.length && play(idx + 1));
+        ms.setActionHandler('previoustrack', () => idx > 0 && play(idx - 1));
+        return () => { ['play', 'pause', 'nexttrack', 'previoustrack'].forEach((a) => ms.setActionHandler(a, null)); };
+    }, [idx, verses, reciter, info, play]);
+
+    const toggle = () => {
+        const el = audio.current;
+        if (playing) { el.pause(); setPlaying(false); return; }
+        if (!el.src) { play(idx, rep); return; }
+        el.play().then(() => setPlaying(true)).catch(() => play(idx, rep));
+    };
+    const changeReciter = (k) => {
+        setRk(k); store.set('quran:reciter', k);
+        // Carry on from the same verse with the new reciter.
+        if (playing) setTimeout(() => play(live.current.idx, live.current.rep), 0);
+        else if (audio.current) { audio.current.pause(); audio.current.removeAttribute('src'); }
+    };
+    const changeRate = (v) => { setRate(v); store.set('quran:rate', v); if (audio.current) audio.current.playbackRate = v; };
+
+    const allSaved = saved === urls.length;
+    const save = async () => {
+        setNote(''); setSaving({ done: 0, total: urls.length });
+        try {
+            const bytes = await saveVerses(urls, (done, total) => setSaving({ done, total }));
+            setNote(bytes ? `Saved ${mb(bytes)}.` : '');
+        } catch { setNote('Could not save. Check your connection and try again.'); }
+        setSaving(null);
+        setSaved(await savedCount(urls));
+    };
+    const forget = async () => { await removeVerses(urls); setSaved(0); setNote(''); };
+
+    return (
+        <Sheet onClose={() => { onClose(); }} tall>
+            <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                    <div className="text-[12px] font-semibold uppercase tracking-wider text-zinc-500">Listen</div>
+                    <h2 className="truncate text-[18px] font-semibold text-zinc-900" data-no-i18n>{`${info[3]} ${from === to ? from : `${from}–${to}`}`}</h2>
+                </div>
+                <button onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-600 active:bg-zinc-200"><Glyph name="close" className="h-5 w-5" /></button>
+            </div>
+
+            <div className="mt-4 rounded-2xl bg-zinc-50 px-4 py-5 ring-1 ring-zinc-100" data-no-i18n>
+                <div className="mb-2 flex items-center justify-between text-[12.5px] text-zinc-500">
+                    <span>{`Verse ${verses[idx]} · ${idx + 1} of ${verses.length}`}</span>
+                    {repeat > 1 && <span>{`Time ${rep} of ${repeat}`}</span>}
+                </div>
+                <p lang="ar" dir="rtl" style={{ ...QURAN, fontSize: 30, lineHeight: 2.1, textAlign: 'center' }} className="min-h-[3.5em] text-zinc-900">
+                    {text ? <>{text[verses[idx] - 1]} <span className="text-[.6em] text-brand-700">﴿{toAr(verses[idx])}﴾</span></> : ' '}
+                </p>
+            </div>
+
+            <div className="mt-4 flex items-center justify-center gap-5">
+                <button onClick={() => idx > 0 && play(idx - 1)} disabled={idx === 0} aria-label="Previous verse" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-700 disabled:opacity-40 active:bg-zinc-200"><Glyph name="chevron" weight="bold" className="h-5 w-5 rotate-180" /></button>
+                <button onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} className="grid h-16 w-16 place-items-center rounded-full bg-brand-700 text-white shadow-lg shadow-brand-900/20 active:bg-brand-800">
+                    {playing
+                        ? <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+                        : <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z" /></svg>}
+                </button>
+                <button onClick={() => idx + 1 < verses.length && play(idx + 1)} disabled={idx + 1 >= verses.length} aria-label="Next verse" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-700 disabled:opacity-40 active:bg-zinc-200"><Glyph name="chevron" weight="bold" className="h-5 w-5" /></button>
+            </div>
+            {problem && <p role="alert" className="mt-3 text-center text-[13px] text-rose-600">{problem}</p>}
+
+            <div className="mt-5 space-y-3">
+                <div>
+                    <label className="mb-1 block text-[13px] font-semibold text-zinc-700" htmlFor="rec">Reciter</label>
+                    <Select id="rec" value={rk} onChange={(e) => changeReciter(e.target.value)}>{reciters.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</Select>
+                    <p className="mt-1 text-[12.5px] text-zinc-500">{reciter.about}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                    <div>
+                        <label className="mb-1 block text-[13px] font-semibold text-zinc-700" htmlFor="rep">Repeat each verse</label>
+                        <Select id="rep" value={repeat} onChange={(e) => { const v = Number(e.target.value); setRepeat(v); store.set('quran:repeat', v); }}>{[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n === 1 ? 'Once' : `${n} times`}</option>)}</Select>
+                    </div>
+                    <div>
+                        <label className="mb-1 block text-[13px] font-semibold text-zinc-700" htmlFor="rate">Speed</label>
+                        <Select id="rate" value={rate} onChange={(e) => changeRate(Number(e.target.value))}>{[0.75, 1, 1.25].map((n) => <option key={n} value={n}>{n === 1 ? 'Normal' : `${n}×`}</option>)}</Select>
+                    </div>
+                </div>
+                <div className="flex min-h-12 items-center justify-between rounded-xl bg-zinc-50 px-4 ring-1 ring-zinc-100">
+                    <span className="text-[14.5px] font-semibold text-zinc-800">Play again from the start</span>
+                    <Toggle on={loop} onChange={(v) => { setLoop(v); store.set('quran:loop', v); }} label="Play again from the start" />
+                </div>
+                <div className="rounded-xl bg-zinc-50 px-4 py-3 ring-1 ring-zinc-100">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="text-[14.5px] font-semibold text-zinc-800">{allSaved ? 'Saved for offline' : 'Save for offline'}</div>
+                            <div className="text-[12.5px] text-zinc-500" data-no-i18n>{saving ? `Saving ${saving.done} of ${saving.total}…` : allSaved ? `${urls.length} verses on this phone` : saved ? `${saved} of ${urls.length} verses saved` : 'Listen without data, any time.'}</div>
+                        </div>
+                        {allSaved
+                            ? <button onClick={forget} className="min-h-10 shrink-0 rounded-full bg-white px-4 text-[13px] font-semibold text-zinc-700 ring-1 ring-zinc-300">Remove</button>
+                            : <button onClick={save} disabled={!!saving} className="min-h-10 shrink-0 rounded-full bg-brand-700 px-4 text-[13px] font-semibold text-white disabled:opacity-60">Save</button>}
+                    </div>
+                    {note && <p className="mt-1.5 text-[12.5px] text-zinc-600" data-no-i18n>{note}</p>}
+                </div>
+            </div>
+        </Sheet>
+    );
+}

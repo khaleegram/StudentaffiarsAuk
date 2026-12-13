@@ -69,4 +69,21 @@ class QuranTest extends TestCase
         $this->assertSame([[1, 1, 7]], $pages[0][1]);                     // page 1 is Al-Faatiha
         $this->assertSame([[112, 1, 4], [113, 1, 5], [114, 1, 6]], $pages[603][1]);
     }
+
+    public function test_audio_reciters_come_from_config_and_reach_the_pages(): void
+    {
+        $cfg = config('quran.audio');
+        $this->assertNotEmpty($cfg['base']);
+        $keys = array_column($cfg['reciters'], 'key');
+        $this->assertCount(count($keys), array_unique($keys), 'reciter keys must be unique');
+        foreach ($cfg['reciters'] as $r) {
+            $this->assertNotEmpty($r['name']);
+            $this->assertNotEmpty($r['folder']);
+        }
+        $this->assertContains('husary-teaching', $keys);
+        $this->assertContains('minshawi', $keys);
+
+        $res = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())])->get('/quran');
+        $this->assertSame($cfg['reciters'][0]['folder'], $res->json('props.quranAudio.reciters.0.folder'));
+    }
 }

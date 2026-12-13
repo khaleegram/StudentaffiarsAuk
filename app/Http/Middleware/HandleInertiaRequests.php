@@ -21,6 +21,7 @@ class HandleInertiaRequests extends Middleware
             'unreadNotifications' => $user ? $user->unreadNotifications()->count() : 0,
             'unreadChats' => $user ? app(\App\Services\ChatService::class)->unreadFor($user) : 0,
             'vapidPublicKey' => config('webpush.vapid.public_key'),
+            'quranAudio' => config('quran.audio'),
             'flash' => ['success' => fn () => $request->session()->get('success'), 'error' => fn () => $request->session()->get('error')],
         ];
     }

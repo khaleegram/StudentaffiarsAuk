@@ -1,6 +1,8 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Avatar, Badge, Button, Card, Empty, Icon, List, PageTitle, Row, Section } from '../../Components/ui';
+import Glyph from '../../Components/Glyph';
+import QuranListen from '../../Components/QuranListen';
 import QuranStart from '../../Components/QuranStart';
 import LevelCards from './LevelCards';
 
@@ -11,6 +13,8 @@ const RESULT = { passed: 'Passed', repeat: 'Repeat', absent: 'Absent', excused: 
 
 /** The member's own place in the Quran: this week's portion, with a button that opens it in the reader. */
 function MyPortion({ quran, url }) {
+    const { quranAudio } = usePage().props;
+    const [listen, setListen] = useState(false);
     const f = useForm({ quran_surah: '', quran_ayah: '', quran_direction: 'forward' });
     if (! quran.tracked) {
         if (quran.untracked_level) return null;   // reading-only levels (like Tilawa) have nothing to show
@@ -36,7 +40,10 @@ function MyPortion({ quran, url }) {
                             <div className="mt-0.5 truncate text-[20px] font-semibold tracking-tight text-zinc-900">{p.label}</div>
                             <div className="text-[13px] text-zinc-500">{`about ${Math.round(p.lines)} lines · going ${quran.direction === 'backward' ? 'backwards' : 'forwards'}`}</div>
                         </div>
-                        <Link href={`/quran?s=${p.surah}&from=${p.from}&to=${p.to}`} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand-700 px-4 text-[14px] font-semibold text-white active:bg-brand-800"><Icon name="book" className="h-4 w-4" />Read</Link>
+                        <div className="flex shrink-0 flex-col gap-2">
+                            <button onClick={() => setListen(true)} className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-brand-700 px-4 text-[14px] font-semibold text-white active:bg-brand-800"><Glyph name="listen" weight="fill" className="h-4 w-4" />Listen</button>
+                            <Link href={`/quran?s=${p.surah}&from=${p.from}&to=${p.to}`} className="flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[14px] font-semibold text-brand-800 ring-1 ring-zinc-300 active:bg-zinc-50"><Icon name="book" className="h-4 w-4" />Read</Link>
+                        </div>
                     </div>
                 )}
                 {quran.last && (
@@ -47,6 +54,7 @@ function MyPortion({ quran, url }) {
                 )}
                 {quran.missed >= 2 && <div className="border-t border-amber-100 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900">{`You've missed ${quran.missed} meetings. Your place is kept; it only moves when you attend.`}</div>}
             </div>
+            {listen && p && <QuranListen cfg={quranAudio} s={p.surah} from={p.from} to={p.to} onClose={() => setListen(false)} />}
         </Section>
     );
 }

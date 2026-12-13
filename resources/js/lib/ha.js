@@ -157,6 +157,11 @@ const pairs = [
     ['Go to', 'Je zuwa'], ['Parts (juz)', "Sassa (juzu'i)"], ['For example 42, or 2:255.', 'Misali 42, ko 2:255.'], ['Enter a page from 1 to 604, or a verse like 2:255.', 'Shigar da shafi daga 1 zuwa 604, ko aya kamar 2:255.'],
     ['Could not load this page. Check your connection and try again.', 'Ba a iya buɗe wannan shafin ba. Duba haɗin intanet ɗinka ka sake gwadawa.'], ['Could not load the Quran. Check your connection and try again.', "Ba a iya buɗe Alƙur'ani ba. Duba haɗin intanet ɗinka ka sake gwadawa."],
     ['Start from the beginning', 'Fara daga farko'], ['Previous', 'Na baya'],
+    ['Listen', 'Saurara'], ['Reciter', 'Mai karatu'], ['Repeat each verse', 'Maimaita kowace aya'], ['Speed', 'Gudu'], ['Once', 'Sau ɗaya'], ['Normal', 'Na yau da kullum'],
+    ['Play again from the start', 'Sake kunnawa daga farko'], ['Save for offline', "Ajiye don amfani ba tare da intanet ba"], ['Saved for offline', "An ajiye don amfani ba tare da intanet ba"], ['Listen without data, any time.', 'Saurara ba tare da data ba, a kowane lokaci.'],
+    ['The teaching recitation, made for learners.', 'Karatun koyarwa, wanda aka yi don masu koyo.'], ['Calm and steady.', 'Mai natsuwa da tsayayye.'], ['Slower and more melodic.', 'Mai ɗan jinkiri da kyawun murya.'],
+    ['This verse could not be played. Try again in a moment.', 'Ba a iya kunna wannan ayar ba. Sake gwadawa nan da ɗan lokaci.'], ['You are offline. Save the verses for offline while you have a connection.', 'Ba ka kan intanet. Ajiye ayoyin don amfani ba tare da intanet ba lokacin da kake da haɗi.'],
+    ['Could not save. Check your connection and try again.', 'Ba a iya ajiyewa ba. Duba haɗinka ka sake gwadawa.'],
 ];
 
 export const exact = Object.fromEntries(pairs);
