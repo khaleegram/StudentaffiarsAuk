@@ -119,7 +119,7 @@
         .band ol{list-style:none;margin:0 0 2.2rem;padding:0;counter-reset:s}.band li{counter-increment:s;display:flex;gap:.7rem;align-items:flex-start;margin:.55rem 0;font-size:.95rem;color:#e3efe6}
         .band li:before{content:counter(s);flex:0 0 26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:800;font-size:.82rem}
         .band svg{width:132px;height:auto;display:block;margin-bottom:-3px}
-        .about{max-width:40rem;margin:0 auto;padding:3rem 22px 0}.about p{color:#33443a;font-size:1.04rem;margin-top:.9rem}.about .faq{margin-top:1.6rem}
+        .about{max-width:40rem;margin:0 auto;padding:3rem 22px 0}.about p:not(.kick){color:#33443a;font-size:1.04rem;margin-top:.9rem}.about .faq{margin-top:1.6rem}
         @media (min-width:860px){.lhero{padding-top:120px}.lhero .in{max-width:62rem;display:grid;grid-template-columns:1.05fr 1fr;column-gap:2rem;align-items:center}.lhero .in>.txt{grid-column:1}.scene{width:100%;max-width:560px;margin:0 auto;grid-column:2;grid-row:1}.lhero{padding-bottom:0}.sec,.about{max-width:46rem}.band .in{max-width:46rem}}
         @supports (animation-timeline:view()){@keyframes rise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}.feat,.rows .row,.tl li,.rail,.faq details{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}}
         @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

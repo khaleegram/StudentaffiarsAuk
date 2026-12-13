@@ -54,19 +54,19 @@
     <path d="M11 -2c5-5 7-10 6-15" stroke="#a9714b" stroke-width="4" stroke-linecap="round" fill="none"/>
   </g>
   <!-- floating chips -->
-  <g class="f1" transform="translate(24 64)">
+  <g transform="translate(24 64)"><g class="f1">
     <rect width="56" height="60" rx="14" fill="#fffdf8"/><path d="M0 20V15A14 14 0 0 1 14 1H42A14 14 0 0 1 56 15V20Z" fill="#b3261e"/>
     <rect x="15" y="-5" width="5" height="12" rx="2.5" fill="#0d2e1f"/><rect x="36" y="-5" width="5" height="12" rx="2.5" fill="#0d2e1f"/>
     <text x="28" y="15" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff" letter-spacing="1.6" font-family="ui-sans-serif,system-ui,sans-serif">DEC</text>
     <text x="28" y="48" text-anchor="middle" font-size="27" font-weight="800" fill="#0d2e1f" font-family="ui-sans-serif,system-ui,sans-serif">14</text>
-  </g>
-  <g class="f2" transform="translate(112 26)">
+  </g></g>
+  <g transform="translate(112 26)"><g class="f2">
     <circle cx="22" cy="22" r="22" fill="#d6a23f"/>
     <g transform="translate(22 22)"><path d="M0-11C-6-11-9.5-6-9.5 0V6L-12.5 10H12.5L9.5 6V0C9.5-6 6-11 0-11Z" fill="#fffdf8"/><circle cx="0" cy="13.5" r="3" fill="#fffdf8"/></g>
     <circle cx="36" cy="8" r="7" fill="#b3261e" stroke="#fffdf8" stroke-width="2.5"/>
-  </g>
-  <g class="f3" transform="translate(322 128)">
+  </g></g>
+  <g transform="translate(322 128)"><g class="f3">
     <path d="M0 13A13 13 0 0 1 13 0H47A13 13 0 0 1 60 13V29A13 13 0 0 1 47 42H26L10 53V42H13A13 13 0 0 1 0 29Z" fill="#fffdf8"/>
     <circle cx="19" cy="21" r="3.4" fill="#2f7550"/><circle cx="30" cy="21" r="3.4" fill="#d6a23f"/><circle cx="41" cy="21" r="3.4" fill="#b3261e"/>
-  </g>
+  </g></g>
 </svg>
