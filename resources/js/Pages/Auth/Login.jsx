@@ -32,6 +32,38 @@ export function AuthShell({ title, subtitle, children }) {
     );
 }
 
+/** Small round illustrations for the state screens (sent, expired, key). */
+export function AuthArt({ kind }) {
+    const wrap = 'mx-auto mb-5 grid h-28 w-28 place-items-center rounded-full';
+    if (kind === 'sent') return (
+        <div className={wrap} style={{ background: 'radial-gradient(circle at 30% 25%, #fbefcf, #f6e8c3)' }}>
+            <svg viewBox="0 0 96 96" className="h-20 w-20" aria-hidden="true">
+                <rect x="12" y="26" width="72" height="50" rx="9" fill="#fffdf8" /><path d="M12 34l36 26 36-26" fill="none" stroke="#d6a23f" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="76" cy="26" r="13" fill="#2f7550" stroke="#fffdf8" strokeWidth="4" /><path d="M70 26.5l4.2 4.2 7.6-8.4" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        </div>
+    );
+    if (kind === 'expired') return (
+        <div className={wrap} style={{ background: 'radial-gradient(circle at 30% 25%, #f9e5dc, #f3dcd2)' }}>
+            <svg viewBox="0 0 96 96" className="h-20 w-20" aria-hidden="true">
+                <path d="M28 14h40M28 82h40" stroke="#0d2e1f" strokeWidth="6" strokeLinecap="round" />
+                <path d="M32 14c0 20 12 24 16 34-4 10-16 14-16 34h32c0-20-12-24-16-34 4-10 16-14 16-34Z" fill="#fffdf8" stroke="#0d2e1f" strokeWidth="4" strokeLinejoin="round" />
+                <path d="M38 22h20c-2 8-6 12-10 16-4-4-8-8-10-16Z" fill="#d6a23f" /><path d="M42 76c1-6 4-9 6-12 2 3 5 6 6 12Z" fill="#d6a23f" />
+                <circle cx="74" cy="72" r="13" fill="#b3261e" stroke="#fffdf8" strokeWidth="4" /><path d="M69 67l10 10M79 67L69 77" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
+            </svg>
+        </div>
+    );
+    return (
+        <div className={wrap} style={{ background: 'radial-gradient(circle at 30% 25%, #d9e9df, #bcd6c6)' }}>
+            <svg viewBox="0 0 96 96" className="h-20 w-20" aria-hidden="true">
+                <circle cx="34" cy="48" r="20" fill="#d6a23f" /><circle cx="34" cy="48" r="8" fill="#f6e8c3" />
+                <path d="M52 48h32v10M70 48v10" fill="none" stroke="#a8741a" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="76" cy="22" r="11" fill="#174c33" stroke="#fffdf8" strokeWidth="4" /><circle cx="76" cy="22" r="3" fill="#fffdf8" />
+            </svg>
+        </div>
+    );
+}
+
 export default function Login() {
     const { data, setData, post, processing, errors } = useForm({ email: '', password: '', remember: true });
     return (

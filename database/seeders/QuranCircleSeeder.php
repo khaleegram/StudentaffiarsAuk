@@ -47,7 +47,7 @@ class QuranCircleSeeder extends Seeder
 
         // Each block is added only if a block with that title is missing, so leaders' later edits are never overwritten.
         $blocks = [
-            ['Our method', 'book', 0, 'The circle follows the Dariqatul Kamsaniya approach to hadda (memorisation), taught level by level.'],
+            ['Our method', 'book', 0, 'The circle follows al-Ṭarīqa al-Khamsīniyya (الطريقة الخمسينية): each verse is recited 50 times every day until it is firmly memorised, then the student moves on to the next.'],
             ['Pick your level', 'target', 1, 'Choose the level that matches how much hadda you do in a day. Not sure? Choose the closest one.'],
             ['Move any time', 'swap', 2, 'Ask a leader to move you up or down at any time.'],
             ['No paper', 'phone', 3, "Attendance is taken on the leaders' phones. Nothing to sign and no paper to bring."],
