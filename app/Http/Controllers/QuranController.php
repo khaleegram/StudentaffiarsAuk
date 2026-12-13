@@ -15,4 +15,10 @@ class QuranController extends Controller
 
         return Inertia::render('Quran/Reader', ['start' => $start]);
     }
+
+    /** A plain-words guide to the tajweed rules. Open to everyone; the text is in the page itself. */
+    public function tajweed()
+    {
+        return Inertia::render('Quran/Tajweed');
+    }
 }

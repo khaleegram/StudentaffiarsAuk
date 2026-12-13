@@ -30,4 +30,24 @@ class QuranTest extends TestCase
         $this->get('/quran?s=67&from=3&to=8')->assertOk()->assertInertia(fn ($p) => $p->where('start', ['s' => 67, 'from' => 3, 'to' => 8]));
         $this->get('/quran?s=999')->assertOk()->assertInertia(fn ($p) => $p->where('start', null));
     }
+
+    public function test_the_tajweed_guide_is_open_to_everyone_and_only_points_at_real_verses(): void
+    {
+        $this->get('/quran/tajweed')->assertOk();
+
+        // Every example in the guide must be a real verse (the guide types no Quran text of its own).
+        $js = file_get_contents(base_path('resources/js/lib/tajweedGuide.js'));
+        preg_match_all('/ex: \[\[([^\]]+(?:\],\s*\[[^\]]+)*)\]\]/', $js, $m);
+        $pairs = [];
+        foreach ($m[1] as $list) {
+            foreach (explode('], [', $list) as $p) {
+                [$s, $a] = array_map('intval', explode(',', $p));
+                $pairs[] = [$s, $a];
+            }
+        }
+        $this->assertNotEmpty($pairs);
+        foreach ($pairs as [$s, $a]) {
+            $this->assertTrue(\App\Services\QuranPlanner::valid($s, $a), "Guide example {$s}:{$a} is not a real verse");
+        }
+    }
 }

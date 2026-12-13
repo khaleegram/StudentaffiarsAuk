@@ -31,6 +31,7 @@ Route::get('/files/{file}', [FileController::class, 'show'])->name('files.show')
 // The Help door: what the poster QR code opens. Anyone can read it; sending a request needs an account.
 Route::get('/help', [HelpController::class, 'show']);
 Route::get('/quran', [QuranController::class, 'show']);
+Route::get('/quran/tajweed', [QuranController::class, 'tajweed']);
 
 // Anyone can look around: the home page, programmes, clubs and associations, and public news.
 // Joining, paying, asking for help and chatting need an account (the routes below).

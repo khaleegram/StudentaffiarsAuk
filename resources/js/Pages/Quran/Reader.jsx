@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Glyph from '../../Components/Glyph';
 import { SURAHS } from '../../lib/quranMeta';
@@ -176,6 +176,12 @@ function Surahs({ onOpen }) {
                     <Glyph name="arrow" weight="bold" className="h-5 w-5 text-gold-700" /><span className="text-[15px] font-semibold text-gold-900">Open {SURAHS[+jump[1] - 1][3]}, verse {Math.min(+jump[2], SURAHS[+jump[1] - 1][1])}</span>
                 </button>
             )}
+
+            <Link href="/quran/tajweed" className="mt-3 flex min-h-12 items-center gap-3 rounded-xl bg-white px-4 ring-1 ring-zinc-200 active:bg-zinc-50">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700"><Glyph name="info" className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-zinc-900">Tajweed guide</span><span className="block text-[12.5px] text-zinc-500">The rules for reciting well, in plain words.</span></span>
+                <Glyph name="chevron" weight="bold" className="h-4 w-4 text-zinc-400" />
+            </Link>
 
             <ul className="panel mt-4 overflow-hidden" data-no-i18n>
                 {list.map((s) => (
